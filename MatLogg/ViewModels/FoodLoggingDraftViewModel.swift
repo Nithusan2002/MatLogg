@@ -200,7 +200,8 @@ final class FoodLoggingDraftViewModel: ObservableObject {
                           mealType: snapshot.mealType, amountG: Float(amount), amountUnit: product.amountUnit,
                           portionSelection: amountModel.portion, nutritionPreparation: product.nutritionPreparation, nutritionSource: product.nutritionSource, loggedDate: Calendar.current.startOfDay(for: snapshot.date),
                           calories: nutrition.calories, proteinG: nutrition.protein,
-                          carbsG: nutrition.carbs, fatG: nutrition.fat)
+                          carbsG: nutrition.carbs, fatG: nutrition.fat,
+                          additionalNutrients: product.additionalNutrients(amount: Float(amount)))
         do {
             try await repository.completeLoggingDraft(snapshot, log: log)
             guard generation == request else { return nil }

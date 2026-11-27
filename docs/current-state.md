@@ -630,6 +630,16 @@ overføring uten nye UUID-er og sletting av alle egne testposter bestod på
 iPhone 17 / iOS 27.3 i isolert QA-app. UI-flyten bestod også på telefonen.
 Se testing.md for resultater; nytt TestFlight-bygg er fortsatt ikke verifisert.
 
+
+### Utvidet næringseksport – 2026-11-19 (lokal implementering)
+
+Eksporten støtter 39 HealthKit-næringstyper når gyldige verdier finnes, med
+snapshots for nye logger, mengdeskalert redigering/gjenbruk og ettereksport av
+hele historikken. For eldre logger vises rekonstruksjon fra samsvarende lokal
+katalog eksplisitt. Mangler og ukjente enheter utelates. Historikk og nye
+næringstillatelser krever fortsatt brukerhandling. Ingen serverkontrakt eller
+produksjonssynk er endret. Ikke distribuert; fysisk QA og release-go/no-go gjenstår.
+
 ### Spor-integrasjon på maskotbranchen – 25. november 2026
 
 Spor er integrert i introduksjonen, Hjem og tomme favoritter/lagrede måltider.

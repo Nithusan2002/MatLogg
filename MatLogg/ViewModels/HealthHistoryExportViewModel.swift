@@ -3,8 +3,8 @@ import Combine
 
 @MainActor
 final class HealthHistoryExportViewModel: ObservableObject {
-    enum Period: String, CaseIterable { case week = "Siste 7 dager", month = "Siste 30 dager", custom = "Velg periode" }
-    @Published var period: Period = .month { didSet { invalidatePreview() } }
+    enum Period: String, CaseIterable { case week = "Siste 7 dager", month = "Siste 30 dager", all = "Hele historikken", custom = "Velg periode" }
+    @Published var period: Period = .all { didSet { invalidatePreview() } }
     @Published var startDate = Date() { didSet { invalidatePreview() } }
     @Published var endDate = Date() { didSet { invalidatePreview() } }
     @Published var nutrition = false { didSet { invalidatePreview() } }
@@ -48,6 +48,7 @@ final class HealthHistoryExportViewModel: ObservableObject {
         switch period {
         case .week: first = calendar.date(byAdding: .day, value: -6, to: today) ?? today
         case .month: first = calendar.date(byAdding: .day, value: -29, to: today) ?? today
+        case .all: first = .distantPast
         case .custom: first = calendar.startOfDay(for: startDate)
         }
         guard last <= today, let end = calendar.date(byAdding: .day, value: 1, to: last) else { return nil }

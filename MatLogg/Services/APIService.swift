@@ -596,7 +596,7 @@ nonisolated private enum OpenFoodFactsParser {
             productQuantityUnit: product.productQuantityUnit
         )
 
-        return Product(
+        var result = Product(
             id: barcode.map { Product.catalogID(source: "openfoodfacts", externalID: $0) } ?? UUID(),
             name: name,
             brand: product.brands,
@@ -631,6 +631,8 @@ nonisolated private enum OpenFoodFactsParser {
             dataQualityWarnings: (product.dataQualityErrors ?? []) + (product.dataQualityWarnings ?? []),
             packageQuantityLabel: product.quantity
         )
+        result.additionalNutrientsPer100 = DietaryNutrients.openFoodFacts(nutriments?.additionalValues ?? [:], prepared: usesPrepared)
+        return result
     }
 
     private static func preparedNutritionBasis(_ raw: String?) -> NutritionBasis? {
@@ -944,6 +946,7 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
     let sugars100g: Double?
     let fiber100g: Double?
     let sodium100g: Double?
+    var additionalValues: [String: Double]? = nil
 
     var energyKcalPrepared100g: Double? = nil
     var proteinPrepared100g: Double? = nil
@@ -954,7 +957,39 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
     var sodiumPrepared100g: Double? = nil
 
     var preparedValues: Self {
-        Self(energyKcal100g: energyKcalPrepared100g, protein100g: proteinPrepared100g, carbs100g: carbsPrepared100g, fat100g: fatPrepared100g, sugars100g: sugarsPrepared100g, fiber100g: fiberPrepared100g, sodium100g: sodiumPrepared100g)
+        var result = Self(energyKcal100g: energyKcalPrepared100g, protein100g: proteinPrepared100g, carbs100g: carbsPrepared100g, fat100g: fatPrepared100g, sugars100g: sugarsPrepared100g, fiber100g: fiberPrepared100g, sodium100g: sodiumPrepared100g)
+        result.additionalValues = additionalValues
+        return result
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        energyKcal100g = try c.decodeIfPresent(Double.self, forKey: .energyKcal100g)
+        protein100g = try c.decodeIfPresent(Double.self, forKey: .protein100g)
+        carbs100g = try c.decodeIfPresent(Double.self, forKey: .carbs100g)
+        fat100g = try c.decodeIfPresent(Double.self, forKey: .fat100g)
+        sugars100g = try c.decodeIfPresent(Double.self, forKey: .sugars100g)
+        fiber100g = try c.decodeIfPresent(Double.self, forKey: .fiber100g)
+        sodium100g = try c.decodeIfPresent(Double.self, forKey: .sodium100g)
+        energyKcalPrepared100g = try c.decodeIfPresent(Double.self, forKey: .energyKcalPrepared100g)
+        proteinPrepared100g = try c.decodeIfPresent(Double.self, forKey: .proteinPrepared100g)
+        carbsPrepared100g = try c.decodeIfPresent(Double.self, forKey: .carbsPrepared100g)
+        fatPrepared100g = try c.decodeIfPresent(Double.self, forKey: .fatPrepared100g)
+        sugarsPrepared100g = try c.decodeIfPresent(Double.self, forKey: .sugarsPrepared100g)
+        fiberPrepared100g = try c.decodeIfPresent(Double.self, forKey: .fiberPrepared100g)
+        sodiumPrepared100g = try c.decodeIfPresent(Double.self, forKey: .sodiumPrepared100g)
+        let raw = try decoder.singleValueContainer().decode([String: FlexibleDouble].self)
+        additionalValues = raw.compactMapValues(\.value)
+    }
+
+    init(energyKcal100g: Double?, protein100g: Double?, carbs100g: Double?, fat100g: Double?, sugars100g: Double?, fiber100g: Double?, sodium100g: Double?) {
+        self.energyKcal100g = energyKcal100g
+        self.protein100g = protein100g
+        self.carbs100g = carbs100g
+        self.fat100g = fat100g
+        self.sugars100g = sugars100g
+        self.fiber100g = fiber100g
+        self.sodium100g = sodium100g
     }
 
     enum CodingKeys: String, CodingKey {

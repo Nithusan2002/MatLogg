@@ -7,15 +7,15 @@ struct HealthExportSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Kalorier og makroer", isOn: $model.choices.shareNutrition)
+                Toggle("Alle tilgjengelige næringsverdier", isOn: $model.choices.shareNutrition)
                     .accessibilityIdentifier("health-share-nutrition")
                 Toggle("Vekt registrert i Spor Mat", isOn: $model.choices.shareWeight)
                     .accessibilityIdentifier("health-share-weight")
-                Button("Lagre valg") { Task { await model.connect() } }
+                Button("Lagre valg og be om tilgang") { Task { await model.connect() } }
                     .disabled(!(model.choices.shareNutrition || model.choices.shareWeight))
                     .accessibilityIdentifier("health-connect")
             } footer: {
-                Text("Nye og endrede registreringer deles. Eldre historikk deles ikke automatisk. Du styrer tilgang i Helse, også for andre apper som kan lese dataene.")
+                Text("Kalorier, makroer, vitaminer og mineraler deles når de finnes og støttes av Apple Helse. Manglende verdier gjettes ikke. Etter en oppdatering kan du trykke «Lagre valg og be om tilgang» for å tillate nye næringstyper. Nye og endrede registreringer deles. Eldre historikk deles ikke automatisk. Du styrer tilgang i Helse, også for andre apper som kan lese dataene.")
             }
             .disabled(model.isBusy || !model.isAvailable)
             .listRowBackground(AppColors.surface)

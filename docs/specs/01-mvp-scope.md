@@ -258,3 +258,12 @@ Release er avslått. Dagens lesing fra Helse beholdes uendret. Ingen automatisk
 historikkeksport, vektimport til domenelagring eller endring av onboarding.
 Se beslutningen 2026-11-14 i `docs/decisions.md` og eksportflyten i
 `docs/design-and-user-flow.md`. Produksjon krever separat fysisk QA og go/no-go.
+
+
+### Utvidet lokal Helse-eksport (2026-11-19)
+
+Eksisterende Release-funksjon fra 2.0 utvides lokalt til alle støttede
+næringstyper med kjent datagrunnlag. Tidligere logger omfattes via eksplisitt
+forhåndsvisning og bekreftelse av hele historikken eller valgt periode.
+Se design-and-user-flow.md og beslutningen 2026-11-19. Ingen automatisk
+historikkdeling eller serveropplasting. Ny fysisk QA kreves før distribusjon.

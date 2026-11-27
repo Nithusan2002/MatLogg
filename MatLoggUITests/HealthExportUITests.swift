@@ -41,12 +41,12 @@ final class HealthExportUITests: XCTestCase {
         let confirm = app.buttons.matching(identifier: "health-history-confirm").firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
-        let transferred = app.staticTexts["5 Helse-verdier er overført, inkludert verdier som var delt fra før."]
+        let transferred = app.staticTexts["8 Helse-verdier er overført, inkludert verdier som var delt fra før."]
         reveal(transferred)
         XCTAssertTrue(transferred.waitForExistence(timeout: 5))
         reveal(preview, upwards: false)
         preview.tap()
-        let unchanged = app.staticTexts["5 Helse-verdier. 5 er allerede overført eller ligger i kø uten endringer."]
+        let unchanged = app.staticTexts["8 Helse-verdier. 8 er allerede overført eller ligger i kø uten endringer."]
         reveal(unchanged)
         XCTAssertTrue(unchanged.waitForExistence(timeout: 5))
         let attachment = XCTAttachment(screenshot: app.screenshot())

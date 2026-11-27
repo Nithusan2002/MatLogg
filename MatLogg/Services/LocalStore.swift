@@ -1716,7 +1716,7 @@ private nonisolated struct ExplicitNullableString: Codable {
 // MARK: - Local-only HealthKit outbox (same transaction as domain writes)
 extension LocalStore {
 
-    private struct HistoryValue {
+    private nonisolated struct HistoryValue {
         let entity: UUID
         let kind: HealthDataKind
         let value: Double
@@ -1730,15 +1730,27 @@ extension LocalStore {
         }
     }
 
-    nonisolated func previewHealthHistory(owner: UUID, request: HealthHistoryRequest) throws -> HealthHistoryPreview {
-        try queue.sync { try healthHistoryLocked(owner: owner, request: request).0 }
+    nonisolated func previewHealthHistory(owner: UUID, request: HealthHistoryRequest, catalog: [UUID: Product] = [:]) throws -> HealthHistoryPreview {
+        try queue.sync { try healthHistoryLocked(owner: owner, request: request, catalog: catalog).0 }
     }
 
-    nonisolated func queueHealthHistory(owner: UUID, preview: HealthHistoryPreview) throws -> HealthHistoryPreview {
+    nonisolated func queueHealthHistory(owner: UUID, preview: HealthHistoryPreview, catalog: [UUID: Product] = [:]) throws -> HealthHistoryPreview {
         var result: HealthHistoryPreview?
         try performTransaction {
-            let (current, values) = try healthHistoryLocked(owner: owner, request: preview.request)
+            let (current, values, snapshots) = try healthHistoryLocked(owner: owner, request: preview.request, catalog: catalog)
             guard current.signature == preview.signature else { throw HealthIntegrationError.historyChanged }
+            // Capture the explicitly approved reconstruction for later edits/copies.
+            // Only local supplemental JSON changes; the canonical server payload is unchanged.
+            for snapshot in snapshots {
+                var stmt: OpaquePointer?
+                guard sqlite3_prepare_v2(db, "UPDATE logs SET json = ? WHERE id = ? AND userId = ?;", -1, &stmt, nil) == SQLITE_OK else { throw databaseError() }
+                defer { sqlite3_finalize(stmt) }
+                bindBlob(stmt, index: 1, data: try encoder.encode(snapshot))
+                sqlite3_bind_text(stmt, 2, snapshot.id.uuidString, -1, SQLITE_TRANSIENT)
+                sqlite3_bind_text(stmt, 3, owner.uuidString, -1, SQLITE_TRANSIENT)
+                try requireDone(sqlite3_step(stmt))
+                guard sqlite3_changes(db) == 1 else { throw HealthIntegrationError.historyChanged }
+            }
             for value in values {
                 try enqueueHealthValueLocked(owner: owner, entity: value.entity, kind: value.kind,
                     value: value.value, date: value.date, source: value.source, amount: value.amount, unit: value.unit)
@@ -1770,7 +1782,7 @@ extension LocalStore {
         return rows
     }
 
-    private nonisolated func healthHistoryLocked(owner: UUID, request: HealthHistoryRequest) throws -> (HealthHistoryPreview, [HistoryValue]) {
+    private nonisolated func healthHistoryLocked(owner: UUID, request: HealthHistoryRequest, catalog: [UUID: Product]) throws -> (HealthHistoryPreview, [HistoryValue], [FoodLog]) {
         guard healthWritesEnabled, request.isValid else { throw HealthIntegrationError.invalidSample }
         let settings = try healthSettingsLocked(owner: owner)
         guard settings.isConnected, !request.nutrition || settings.shareNutrition,
@@ -1778,9 +1790,23 @@ extension LocalStore {
         let logs = request.nutrition ? try historyRowsLocked(FoodLog.self, table: "logs", dateColumn: "loggedDate", owner: owner, request: request) : []
         let weights = request.weight ? try historyRowsLocked(WeightEntry.self, table: "weights", dateColumn: "date", owner: owner, request: request) : []
         var candidates: [HistoryValue] = []
-        for log in logs {
-            guard log.userId == owner else { throw HealthIntegrationError.staleContext }
-            for (kind, value) in [(HealthDataKind.energy, log.calories), (.protein, log.proteinG), (.carbohydrates, log.carbsG), (.fat, log.fatG)] {
+        var snapshots: [FoodLog] = []
+        var reconstructed = 0
+        var withoutDetails = 0
+        for original in logs {
+            guard original.userId == owner else { throw HealthIntegrationError.staleContext }
+            var log = original
+            if log.additionalNutrients == nil, let product = try healthHistoryProductLocked(log: log, catalog: catalog) {
+                let values = product.additionalNutrients(amount: log.amountG)
+                if !values.isEmpty {
+                    log.additionalNutrients = values
+                    log.additionalNutrientsReconstructed = true
+                    snapshots.append(log)
+                }
+            }
+            if log.additionalNutrientsReconstructed == true { reconstructed += 1 }
+            if log.additionalNutrients?.isEmpty != false { withoutDetails += 1 }
+            for (kind, value) in log.healthNutrientValues {
                 candidates.append(HistoryValue(entity: log.id, kind: kind, value: Double(value), date: log.healthExportTimestamp(),
                     source: log.nutritionSource, amount: log.amountG, unit: log.resolvedAmountUnit.rawValue))
             }
@@ -1790,7 +1816,7 @@ extension LocalStore {
             candidates.append(HistoryValue(entity: weight.id, kind: .weight, value: weight.weightKg, date: weight.date))
         }
         let existing = Dictionary(uniqueKeysWithValues: try healthExportsLocked(owner: owner).map { ($0.id, $0) })
-        var signature = [owner.uuidString, settings.connectionID?.uuidString ?? "", settings.exportNamespace.uuidString]
+        var signature = [owner.uuidString, settings.connectionID?.uuidString ?? "", settings.exportNamespace.uuidString, String(reconstructed), String(withoutDetails)]
         var values: [HistoryValue] = []
         var ids: [String] = []
         var unchanged = 0
@@ -1805,9 +1831,40 @@ extension LocalStore {
                 unchanged += 1
             } else { values.append(value) }
         }
-        let preview = HealthHistoryPreview(request: request, signature: healthFingerprint(signature), foodCount: logs.count,
+        var preview = HealthHistoryPreview(request: request, signature: healthFingerprint(signature), foodCount: logs.count,
             weightCount: weights.count, sampleCount: candidates.count, unchangedCount: unchanged, recordIDs: ids)
-        return (preview, values)
+        preview.reconstructedFoodCount = reconstructed
+        preview.foodWithoutAdditionalNutrientsCount = withoutDetails
+        return (preview, values, snapshots)
+    }
+
+    /// Reconstruction is explicit in the preview and requires matching source, basis, preparation and macros.
+    /// No network lookup and no change to historical log totals. Missing/changed products are skipped.
+    private nonisolated func healthHistoryProductLocked(log: FoodLog, catalog: [UUID: Product]) throws -> Product? {
+        guard let source = log.nutritionSource, log.amountG.isFinite, log.amountG > 0 else { return nil }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT json FROM products WHERE id = ?;", -1, &stmt, nil) == SQLITE_OK else { throw databaseError() }
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, log.productId.uuidString, -1, SQLITE_TRANSIENT)
+        let status = sqlite3_step(stmt)
+        let stored: Product?
+        if status == SQLITE_DONE { stored = nil }
+        else {
+            guard status == SQLITE_ROW, let data = readBlob(stmt, index: 0) else { throw databaseError() }
+            stored = try decoder.decode(Product.self, from: data)
+        }
+        let catalogID = stored?.externalID.map { Product.catalogID(source: "matvaretabellen", externalID: $0) } ?? log.productId
+        let candidate = source == .matvaretabellen ? catalog[catalogID] ?? stored : stored
+        guard let product = candidate, product.nutritionSource == source, product.amountUnit == log.resolvedAmountUnit,
+              (product.nutritionPreparation ?? .asSold) == (log.nutritionPreparation ?? .asSold),
+              product.sourceUpdatedAt.map({ $0 <= log.createdAt }) ?? true,
+              let scaled = NutritionCalculator.validatedCalculation(per100: NutritionBreakdown(
+                calories: product.caloriesPer100g, protein: product.proteinGPer100g,
+                carbs: product.carbsGPer100g, fat: product.fatGPer100g), amount: log.amountG) else { return nil }
+        let pairs: [(Float, Float)] = [(scaled.calories, log.calories), (scaled.protein, log.proteinG),
+            (scaled.carbs, log.carbsG), (scaled.fat, log.fatG)]
+        guard pairs.allSatisfy({ abs($0.0 - $0.1) <= max(0.0001, abs($0.1) * 0.00001) }) else { return nil }
+        return product
     }
 
     nonisolated func healthSettings(owner: UUID) throws -> HealthIntegrationSettings {
@@ -1954,7 +2011,10 @@ extension LocalStore {
     }
 
     private nonisolated func enqueueHealthLogLocked(_ log: FoodLog) throws {
-        let values: [(HealthDataKind, Float)] = [(.energy, log.calories), (.protein, log.proteinG), (.carbohydrates, log.carbsG), (.fat, log.fatG)]
+        let values = log.healthNutrientValues
+        let present = Set(values.map { $0.0 })
+        try enqueueHealthDeletionLocked(owner: log.userId, entity: log.id,
+            kinds: HealthDataKind.allCases.filter { $0 != .weight && !present.contains($0) })
         for (kind, value) in values {
             try enqueueHealthValueLocked(owner: log.userId, entity: log.id, kind: kind, value: Double(value), date: log.healthExportTimestamp(),
                                          source: log.nutritionSource, amount: log.amountG, unit: log.resolvedAmountUnit.rawValue)

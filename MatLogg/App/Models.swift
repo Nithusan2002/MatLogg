@@ -140,6 +140,7 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
     let proteinGPer100g: Float
     let carbsGPer100g: Float
     let fatGPer100g: Float
+    var additionalNutrientsPer100: [String: Double]? = nil
     let sugarGPer100g: Float?
     let fiberGPer100g: Float?
     let sodiumMgPer100g: Int?
@@ -540,6 +541,8 @@ nonisolated struct FoodLog: Codable, Identifiable, Sendable {
     let proteinG: Float
     let carbsG: Float
     let fatG: Float
+    var additionalNutrients: [String: Double]? = nil
+    var additionalNutrientsReconstructed: Bool? = nil
     
     let createdAt: Date
     let isSynced: Bool
@@ -560,6 +563,8 @@ nonisolated struct FoodLog: Codable, Identifiable, Sendable {
         proteinG: Float,
         carbsG: Float,
         fatG: Float,
+        additionalNutrients: [String: Double]? = nil,
+        additionalNutrientsReconstructed: Bool? = nil,
         createdAt: Date = Date(),
         isSynced: Bool = false
     ) {
@@ -578,6 +583,8 @@ nonisolated struct FoodLog: Codable, Identifiable, Sendable {
         self.proteinG = proteinG
         self.carbsG = carbsG
         self.fatG = fatG
+        self.additionalNutrients = additionalNutrients
+        self.additionalNutrientsReconstructed = additionalNutrientsReconstructed
         self.createdAt = createdAt
         self.isSynced = isSynced
     }
@@ -643,6 +650,8 @@ nonisolated struct SavedMealItem: Codable, Identifiable, Equatable, Sendable {
     var proteinG: Float
     var carbsG: Float
     var fatG: Float
+    var additionalNutrients: [String: Double]? = nil
+    var additionalNutrientsReconstructed: Bool? = nil
     let nutritionSource: NutritionSource
     var sortIndex: Int
 
@@ -658,6 +667,8 @@ nonisolated struct SavedMealItem: Codable, Identifiable, Equatable, Sendable {
         proteinG: Float,
         carbsG: Float,
         fatG: Float,
+        additionalNutrients: [String: Double]? = nil,
+        additionalNutrientsReconstructed: Bool? = nil,
         nutritionSource: NutritionSource,
         sortIndex: Int
     ) {
@@ -672,6 +683,8 @@ nonisolated struct SavedMealItem: Codable, Identifiable, Equatable, Sendable {
         self.proteinG = proteinG
         self.carbsG = carbsG
         self.fatG = fatG
+        self.additionalNutrients = additionalNutrients
+        self.additionalNutrientsReconstructed = additionalNutrientsReconstructed
         self.nutritionSource = nutritionSource
         self.sortIndex = sortIndex
     }

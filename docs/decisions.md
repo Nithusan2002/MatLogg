@@ -1142,6 +1142,37 @@ kan prøve dem igjen. UI-QA bruker disponibel database og simulert native
 klient, isolert fra vanlig app og ekte Helse-data. Nytt distribusjonsbygg og
 native historikk-QA kreves før funksjonen sendes til testerne.
 
+
+## 2026-11-19 – Alle tilgjengelige næringsverdier til Apple Helse
+
+Utvid lokal eksport til alle 39 dietary quantity-typer i Apple SDK, uten ny
+servertransport eller aktivering av domenesynk. Nye logger og lagrede måltider
+bevarer valgfri detaljnæring som mengdeskalert snapshot. Ukjente verdier og
+uavklarte enheter utelates, dokumentert null bevares. Alle masseverdier bruker
+gram; vannvolum krever eksplisitt ml-grunnlag. Vannmasse/glassantall er ikke volum.
+Matvaretabellens RAE/RE/mg-ATE og IU blir ikke gjettet til vitaminmasse.
+
+Brukerkravet inkluderer tidligere registreringer. «Hele historikken» er standard
+for brukerinitiert eksport, fortsatt med oversikt og bekreftelse. Eldre logger
+kan etterfylles fra samsvarende produktgrunnlag med eksplisitt opplysning om
+rekonstruksjon; manglende grunnlag rapporteres. Ingen historisk makroverdi, mengde eller dato omskrives. Stabil identitet, revisjon, atomisk kølegging og eksisterende
+fingeravtrykk gjenbrukes, så nye næringstyper tilføyes uten nye makroduplikater.
+Utvidede HealthKit-tillatelser forespørres ved lagring av valg/bekreftet historikk.
+
+Bundlet katalog er beriket fra offentlige foods.json/nutrients.json hentet
+2026-11-19; alle opprinnelige felt for 2118 matvarer er uendret og kontrollert
+mot kildeverdiene. Bare kjente masseenheter (g/mg/µg) importeres.
+Kilder: https://www.matvaretabellen.no/api/nb/foods.json og
+https://www.matvaretabellen.no/api/nb/nutrients.json.
+Apple-typeoversikt: https://developer.apple.com/documentation/healthkit/nutrition-type-identifiers.
+OFF normaliserte 100g-felt: https://openfoodfacts.github.io/documentation/docs/Product-Opener/schemas/schemas/product/.
+
+Ingen arkitekturavvik: feature-state i ViewModels, IO via repository/lagringsactor,
+atomisk domeneskriving og Helse-outbox. Eksplisitte serverpayloads og kontrakt v1
+er uendret. Fysisk kontroll av nye typer og tillatelsesoppgradering samt eget
+go/no-go kreves før distribusjon; eksisterende fysisk QA dekker ikke utvidelsen.
+
+
 ## 2026-11-25 – Avgrenset Spor-integrasjon på maskotbranchen
 
 Brukeren ba om implementering av maskotplanen på

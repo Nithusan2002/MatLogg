@@ -603,6 +603,14 @@ operativ varsling og hosted restore krever fortsatt egne resultater.
 
 ## Fast kontroll av strekkodedekning
 
+Nummerbasert kontroll 17. november 2026: 35 offentlige strekkoder fra sju
+varegrupper ga 35 katalogtreff; appens faktiske parser godtok 32 og avviste
+tre som ufullstendige. Alle HTTP 429 var løst ved nye forsøk. Se
+[rapport og etterprøvbart materiale](qa/barcode-coverage-2026-11-17/README.md).
+Dette er en API-/parserkontroll uten kamera eller UI-inntasting, og erstatter
+ikke pakningssammenligningen nedenfor. Numeriske kildeforskjeller og uklare
+enhetsgrunnlag er oppfølgingspunkter, ikke bekreftede feil mot pakning.
+
 Før pilot etableres et fast utvalg på 30–50 norske butikkvarer, fordelt på
 meieri, brød/korn, drikke, ferdigmat, pålegg, snacks og plantebaserte varer.
 Bruk faktisk strekkode fra pakken og kontroller næringsgrunnlag og enhet mot

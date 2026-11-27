@@ -860,3 +860,19 @@ manglende pakningstekst fra samme ID/strekkode, også etter sammenslåing med
 lokale treff. Næringsverdier, enheter, lokal identitet, brukeroppgitte data og
 allerede dokumentert pakning beholdes. Denne visningsberikelsen skriver
 ikke til cache eller outbox. Eldre offline-cache kan fortsatt mangle teksten.
+
+
+### Lokale næringssnapshots og Helse-eksport (2026-11-19)
+
+Product har valgfritt `additionalNutrientsPer100` med stabile næringsnøkler;
+FoodLog og SavedMealItem har valgfritt `additionalNutrients` for faktisk mengde.
+Masse normaliseres til g, vannvolum til ml; basis er produktets 100 g eller
+100 ml. Fravær (`nil`) betyr eldre snapshot, mens tom samling betyr at ingen
+ekstra verdier var tilgjengelige. Dokumentert null beholdes. Kopiering og
+mengdeendring bruker snapshot, ikke dagens katalog.
+Feltene lagres i eksisterende lokal JSON og krever ingen SQL-migrasjon.
+De eksplisitte server-DTO-ene og synkkontrakt v1 er uendret; disse feltene
+lastes ikke opp. Helse-outbox følger samme domenetransaksjon; bortfall av et
+tidligere eksportert næringsstoff kølegger sletting av den egne verdien.
+Historikk kan bruke samsvarende lagret produkt eller bundlet Matvaretabellen
+etter forhåndsvisning/bekreftelse; godkjent detaljgrunnlag og rekonstruert-opphav lagres i lokal logg-JSON atomisk med Helse-køen, uten nye serverhendelser. Historiske makroer, mengder og datoer beholdes.

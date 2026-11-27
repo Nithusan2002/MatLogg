@@ -4,7 +4,8 @@ import CryptoKit
 /// Local HealthKit routing. These types are deliberately absent from sync-contract v1.
 nonisolated enum HealthDataKind: String, Codable, CaseIterable, Sendable {
     case energy, protein, carbohydrates, fat, weight
-    var unit: String { self == .energy ? "kcal" : self == .weight ? "kg" : "g" }
+    case sugar, fiber, sodium, saturatedFat, monounsaturatedFat, polyunsaturatedFat, cholesterol, vitaminA, thiamin, riboflavin, niacin, pantothenicAcid, vitaminB6, biotin, folate, vitaminB12, vitaminC, vitaminD, vitaminE, vitaminK, calcium, chloride, iron, magnesium, phosphorus, potassium, zinc, chromium, copper, iodine, manganese, molybdenum, selenium, caffeine, water
+    var unit: String { self == .energy ? "kcal" : self == .weight ? "kg" : self == .water ? "ml" : "g" }
 }
 
 nonisolated struct HealthIntegrationSettings: Codable, Equatable, Sendable {
@@ -71,6 +72,8 @@ nonisolated struct HealthHistoryPreview: Equatable, Sendable {
     let sampleCount: Int
     let unchangedCount: Int
     let recordIDs: [String]
+    var reconstructedFoodCount = 0
+    var foodWithoutAdditionalNutrientsCount = 0
     var registrationSummary: String {
         "\(foodCount) \(foodCount == 1 ? "matregistrering" : "matregistreringer") og \(weightCount) \(weightCount == 1 ? "vektregistrering" : "vektregistreringer")"
     }
@@ -85,4 +88,16 @@ nonisolated func healthFingerprint(_ values: [String]) -> String {
     // Length prefixes avoid ambiguity without retaining another nutrition snapshot.
     let text = values.map { "\($0.utf8.count):\($0)" }.joined()
     return SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+}
+
+extension FoodLog {
+    nonisolated var healthNutrientValues: [(HealthDataKind, Double)] {
+        var values: [(HealthDataKind, Double)] = [(.energy, Double(calories)), (.protein, Double(proteinG)),
+            (.carbohydrates, Double(carbsG)), (.fat, Double(fatG))]
+        for nutrient in DietaryNutrient.allCases {
+            if let value = additionalNutrients?[nutrient.rawValue], value.isFinite, value >= 0,
+               let kind = HealthDataKind(rawValue: nutrient.rawValue) { values.append((kind, value)) }
+        }
+        return values
+    }
 }

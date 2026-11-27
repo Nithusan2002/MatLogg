@@ -12,7 +12,8 @@ struct HealthHistoryQARoot: View {
             let store = try LocalStore(databaseURL: FileManager.default.temporaryDirectory.appendingPathComponent("health-history-\(UUID()).sqlite"), healthWritesEnabled: true)
             let day = Calendar.current.startOfDay(for: Date())
             try store.saveLogs([FoodLog(userId: owner, productId: UUID(), mealType: "frokost", amountG: 100,
-                loggedDate: day, calories: 120, proteinG: 4, carbsG: 8, fatG: 3)])
+                loggedDate: day, calories: 120, proteinG: 4, carbsG: 8, fatG: 3,
+                additionalNutrients: ["fiber": 2, "vitaminC": 0.012, "sodium": 0.1])])
             try store.saveWeightEntry(WeightEntry(userId: owner, date: day, weightKg: 72))
             var settings = HealthIntegrationSettings()
             settings.shareNutrition = true

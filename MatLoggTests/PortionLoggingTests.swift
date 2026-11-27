@@ -174,7 +174,8 @@ struct PortionLoggingTests {
     @Test func historicalLogSurvivesReopenEditCopyUndoAndSavedMeal() async throws {
         try await withDatabase { store, database, url in
             let owner = UUID()
-            let item = product()
+            var item = product()
+            item.additionalNutrientsPer100 = ["fiber": 2, "vitaminC": 0.02]
             try store.cacheCatalogProduct(item)
             let amount = AmountSelectionViewModel(unit: .grams, servings: item.servings ?? [])
             amount.select(try #require(item.servings?.first))
@@ -197,6 +198,7 @@ struct PortionLoggingTests {
             #expect(edited.portionSelection?.count == 3)
             #expect(edited.amountG == 112.5)
             #expect(edited.calories == 292.5)
+            #expect(abs((edited.additionalNutrients?["vitaminC"] ?? -1) - 0.0225) < 0.000001)
             #expect(await vm.updateLog(edited, amountG: 112.5, mealType: "lunsj", userId: owner))
             #expect(try store.loadAllLogs(userId: owner).first?.portionSelection?.count == 3)
             #expect(await vm.deleteWithUndo(edited, userId: owner))
@@ -209,8 +211,10 @@ struct PortionLoggingTests {
             #expect(await meals.saveFromLogs(name: "Testmåltid", mealType: "frokost", logs: [restored], userId: owner))
             let meal = try #require(try store.loadSavedMeals(userId: owner).first)
             #expect(meal.items.first?.portionSelection?.count == 3)
+            #expect(abs((meal.items.first?.additionalNutrients?["vitaminC"] ?? -1) - 0.0225) < 0.000001)
             #expect(await meals.log(meal, mealType: "middag", date: Date(), amounts: [meal.items[0].id: 75], userId: owner))
             #expect(try store.loadAllLogs(userId: owner).first(where: { $0.mealType == "middag" })?.portionSelection?.count == 2)
+            #expect(abs((try store.loadAllLogs(userId: owner).first(where: { $0.mealType == "middag" })?.additionalNutrients?["vitaminC"] ?? -1) - 0.015) < 0.000001)
             #expect(await vm.updateLog(restored, amountG: 100, mealType: "lunsj", userId: owner, clearPortion: true))
             let direct = try #require(try store.loadAllLogs(userId: owner).first(where: { $0.id == restored.id }))
             #expect(direct.portionSelection == nil)

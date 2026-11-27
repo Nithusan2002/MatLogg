@@ -6,6 +6,140 @@ import Testing
 
 @MainActor
 struct HealthExportTests {
+    @Test func additionalSnapshotExportsWithOriginalDateAndStableIdentity() async throws {
+        try await withStore { store, url in
+            let owner = UUID()
+            try store.setHealthSettings(settings(), owner: owner)
+            let entry = FoodLog(userId: owner, productId: UUID(), mealType: "lunsj", amountG: 50,
+                nutritionSource: .user, loggedDate: Date(), calories: 100, proteinG: 1, carbsG: 2, fatG: 3,
+                additionalNutrients: ["fiber": 0, "vitaminC": 0.012, "water": 25])
+            try store.saveLog(entry)
+            let event = try #require(store.fetchPendingEvents(ownerUserId: owner, limit: 10).first)
+            let payload = try #require(JSONSerialization.jsonObject(with: event.payload) as? [String: Any])
+            #expect(payload["additionalNutrients"] == nil && event.schemaVersion == 1)
+            let first = try store.healthExports(owner: owner)
+            #expect(first.count == 7)
+            let vitamin = try #require(first.first { $0.kind == .vitaminC })
+            #expect(vitamin.value == 0.012)
+            #expect(vitamin.timestamp == entry.healthExportTimestamp())
+            #expect(try AppleHealthKitClient.makeSample(vitamin).quantity.doubleValue(for: .gramUnit(with: .milli)) == 12)
+            let water = try #require(first.first { $0.kind == .water })
+            #expect(try AppleHealthKitClient.makeSample(water).quantity.doubleValue(for: .literUnit(with: .milli)) == 25)
+            let reopened = try LocalStore(databaseURL: url, healthWritesEnabled: true)
+            let request = HealthHistoryRequest(start: Date().addingTimeInterval(-86400), end: Date().addingTimeInterval(86400), nutrition: true, weight: false)
+            let preview = try reopened.previewHealthHistory(owner: owner, request: request)
+            #expect(preview.sampleCount == 7 && preview.unchangedCount == 7)
+            _ = try reopened.queueHealthHistory(owner: owner, preview: preview)
+            #expect(try reopened.healthExports(owner: owner).map(\.eventID) == first.map(\.eventID))
+        }
+    }
+
+    @Test func historyReconstructsMatchingLegacyProductsAndKeepsExistingMacros() async throws {
+        try await withStore { store, _ in
+            let owner = UUID()
+            var product = Product(name: "Historikk", caloriesPer100g: 100, proteinGPer100g: 2,
+                carbsGPer100g: 3, fatGPer100g: 4, nutritionSource: .matvaretabellen)
+            product.additionalNutrientsPer100 = ["vitaminC": 0.02, "fiber": 0]
+            try store.cacheCatalogProduct(product)
+            let day = Date().addingTimeInterval(-365 * 86400)
+            let entry = FoodLog(userId: owner, productId: product.id, mealType: "lunsj", amountG: 50,
+                nutritionSource: .matvaretabellen, loggedDate: day, loggedTime: day,
+                calories: 50, proteinG: 1, carbsG: 1.5, fatG: 2)
+            try store.saveLog(entry)
+            try store.setHealthSettings(settings(), owner: owner)
+            let events = store.fetchPendingEvents(ownerUserId: owner, limit: 100).map(\.eventId)
+            let request = HealthHistoryRequest(start: .distantPast, end: Date(), nutrition: true, weight: false)
+            let preview = try store.previewHealthHistory(owner: owner, request: request)
+            #expect(preview.foodCount == 1 && preview.reconstructedFoodCount == 1 && preview.sampleCount == 6)
+            _ = try store.queueHealthHistory(owner: owner, preview: preview)
+            let records = try store.healthExports(owner: owner)
+            #expect(records.first { $0.kind == .vitaminC }?.value == 0.01)
+            #expect(records.allSatisfy { $0.timestamp == day })
+            for record in records { try store.completeHealthExport(record, owner: owner, at: Date()) }
+            let again = try store.previewHealthHistory(owner: owner, request: request)
+            #expect(again.unchangedCount == 6)
+            _ = try store.queueHealthHistory(owner: owner, preview: again)
+            #expect(try store.healthExports(owner: owner).allSatisfy { !$0.pending })
+            let enriched = try #require(try store.loadAllLogs(userId: owner).first)
+            #expect(enriched.additionalNutrients?["vitaminC"] == 0.01)
+            #expect(enriched.additionalNutrientsReconstructed == true)
+            #expect(store.fetchPendingEvents(ownerUserId: owner, limit: 100).map(\.eventId) == events)
+            var changed = product
+            changed.additionalNutrientsPer100 = ["vitaminC": 0.03]
+            try store.cacheCatalogProduct(changed)
+            let unchanged = try store.previewHealthHistory(owner: owner, request: request)
+            #expect(unchanged.unchangedCount == 6 && unchanged.reconstructedFoodCount == 1)
+            let model = LogViewModel(repository: DatabaseService(store: store))
+            #expect(await model.updateLog(enriched, amountG: 100, mealType: "lunsj", userId: owner))
+            #expect(try store.healthExports(owner: owner).first { $0.kind == .vitaminC }?.value == 0.02)
+            do { _ = try store.queueHealthHistory(owner: owner, preview: again); Issue.record("Stale log accepted") }
+            catch HealthIntegrationError.historyChanged {}
+        }
+    }
+
+    @Test func missingOrChangedHistoricalBasisDoesNotInventNutrients() async throws {
+        try await withStore { store, _ in
+            let owner = UUID()
+            let product = Product(name: "Endret", caloriesPer100g: 900, proteinGPer100g: 9,
+                carbsGPer100g: 9, fatGPer100g: 9, fiberGPer100g: 3, nutritionSource: .user)
+            try store.cacheCatalogProduct(product)
+            try store.saveLog(FoodLog(userId: owner, productId: product.id, mealType: "lunsj", amountG: 100,
+                nutritionSource: .user, loggedDate: Date(), calories: 100, proteinG: 1, carbsG: 2, fatG: 3))
+            try store.setHealthSettings(settings(), owner: owner)
+            let preview = try store.previewHealthHistory(owner: owner,
+                request: HealthHistoryRequest(start: .distantPast, end: Date().addingTimeInterval(86400), nutrition: true, weight: false))
+            #expect(preview.sampleCount == 4 && preview.reconstructedFoodCount == 0 && preview.foodWithoutAdditionalNutrientsCount == 1)
+        }
+    }
+
+    @Test func removingNutrientQueuesDeletionAndDatabaseFailureRollsBackEverything() async throws {
+        try await withStore { store, url in
+            let owner = UUID(), id = UUID()
+            try store.setHealthSettings(settings(), owner: owner)
+            var entry = FoodLog(id: id, userId: owner, productId: UUID(), mealType: "lunsj", amountG: 100,
+                loggedDate: Date(), calories: 100, proteinG: 1, carbsG: 2, fatG: 3, additionalNutrients: ["vitaminC": 0.01])
+            try store.saveLog(entry)
+            for record in try store.healthExports(owner: owner) { try store.completeHealthExport(record, owner: owner, at: Date()) }
+            entry.additionalNutrients = [:]
+            try store.saveLog(entry)
+            #expect(try store.healthExports(owner: owner).first { $0.kind == .vitaminC }?.isDeletion == true)
+            var db: OpaquePointer?
+            #expect(sqlite3_open(url.path, &db) == SQLITE_OK)
+            defer { sqlite3_close(db) }
+            #expect(sqlite3_exec(db, "CREATE TRIGGER fail_vitamin BEFORE INSERT ON health_exports WHEN NEW.id LIKE '%.vitaminC' BEGIN SELECT RAISE(ABORT, 'QA'); END;", nil, nil, nil) == SQLITE_OK)
+            let before = try store.loadAllLogs(userId: owner).count
+            do {
+                try store.saveLog(FoodLog(userId: owner, productId: UUID(), mealType: "lunsj", amountG: 100,
+                    loggedDate: Date(), calories: 100, proteinG: 1, carbsG: 2, fatG: 3, additionalNutrients: ["vitaminC": 0.03]))
+                Issue.record("Expected atomic rollback")
+            } catch {}
+            #expect(try store.loadAllLogs(userId: owner).count == before)
+            #expect(try store.healthExports(owner: owner).count == 5)
+        }
+    }
+
+    @Test func historyRequestsNewNutrientPermissionsAndRetriesOnlyDeniedType() async throws {
+        try await withStore { store, _ in
+            let owner = UUID(), client = ExportTestClient()
+            try store.saveLog(FoodLog(userId: owner, productId: UUID(), mealType: "lunsj", amountG: 100,
+                loggedDate: Date(), calories: 100, proteinG: 1, carbsG: 2, fatG: 3,
+                additionalNutrients: ["vitaminC": 0.01]))
+            try store.setHealthSettings(settings(), owner: owner)
+            let repo = DefaultHealthIntegrationRepository(store: LocalHealthExportStorage(store: store), client: client, enabled: { true })
+            repo.selectOwner(owner)
+            client.denied = [.vitaminC]
+            let preview = try await repo.previewHistory(owner: owner,
+                request: HealthHistoryRequest(start: .distantPast, end: Date().addingTimeInterval(86400), nutrition: true, weight: false))
+            let first = try await repo.shareHistory(owner: owner, preview: preview)
+            #expect(client.accessRequests == 1)
+            #expect(first.transferred == 4 && first.pending == 1)
+            client.denied = []
+            try await repo.refresh(owner: owner)
+            #expect(client.saved.count == 5)
+            #expect(try store.healthExports(owner: owner).allSatisfy { !$0.pending })
+        }
+    }
+
     @Test func healthSharingRequiresProfileOptInAndNeverEnablesServerSync() {
         #if DEBUG
         #expect(FeatureFlags.healthIntegrationEnabled == ProcessInfo.processInfo.arguments.contains("--enable-healthkit-export"))
@@ -98,8 +232,9 @@ struct HealthExportTests {
         try await withStore { store, _ in
             let owner = UUID(), id = UUID(), today = Date()
             let yesterday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: today))
-            let product = Product(id: id, name: "Kildetest", caloriesPer100g: 100,
+            var product = Product(id: id, name: "Kildetest", caloriesPer100g: 100,
                 proteinGPer100g: 1, carbsGPer100g: 2, fatGPer100g: 3, nutritionSource: .openFoodFacts)
+            product.additionalNutrientsPer100 = ["vitaminC": 0.02]
             try store.cacheCatalogProduct(product)
             try store.setHealthSettings(settings(), owner: owner)
             let model = LogViewModel(repository: DatabaseService(store: store))
@@ -111,6 +246,7 @@ struct HealthExportTests {
             #expect(await model.copyLogs(from: today, to: yesterday, userId: owner))
             let copy = try #require(try store.loadAllLogs(userId: owner).first { Calendar.current.isDate($0.loggedDate, inSameDayAs: yesterday) })
             #expect(copy.nutritionSource == .openFoodFacts && copy.calories == 50)
+            #expect(copy.additionalNutrients?["vitaminC"] == 0.01)
             #expect(await model.deleteWithUndo(copy, userId: owner))
             #expect(await model.undoDeletion(userId: owner))
             #expect(try store.loadAllLogs(userId: owner).allSatisfy { $0.nutritionSource == .openFoodFacts })
@@ -356,7 +492,11 @@ struct HealthExportTests {
     @Test func historyBatchRollsBackOnDatabaseFailure() async throws {
         try await withStore { store, url in
             let owner = UUID()
-            try store.saveLogs([log(owner: owner)])
+            let product = Product(name: "Historisk QA", caloriesPer100g: 100, proteinGPer100g: 1,
+                carbsGPer100g: 2, fatGPer100g: 3, fiberGPer100g: 2, nutritionSource: .user)
+            try store.cacheCatalogProduct(product)
+            try store.saveLog(FoodLog(userId: owner, productId: product.id, mealType: "lunsj", amountG: 100,
+                nutritionSource: .user, loggedDate: Date(), calories: 100, proteinG: 1, carbsG: 2, fatG: 3))
             try store.setHealthSettings(settings(), owner: owner)
             let request = HealthHistoryRequest(start: Date().addingTimeInterval(-86400), end: Date().addingTimeInterval(86400), nutrition: true, weight: false)
             let preview = try store.previewHealthHistory(owner: owner, request: request)
@@ -367,6 +507,7 @@ struct HealthExportTests {
             do { _ = try store.queueHealthHistory(owner: owner, preview: preview); Issue.record("Expected rollback") } catch {}
             #expect(try store.healthExports(owner: owner).isEmpty)
             #expect(try store.loadAllLogs(userId: owner).count == 1)
+            #expect(try store.loadAllLogs(userId: owner).first?.additionalNutrients == nil)
         }
     }
 
@@ -483,12 +624,13 @@ struct HealthExportTests {
 @MainActor
 private final class ExportTestClient: HealthKitClient {
     var isAvailable = true
+    var accessRequests = 0
     var denied: Set<HealthDataKind> = []
     var saved: [String: HealthExportRecord] = [:]
     var deleted: [String] = []
     var saveCalls = 0
     var onSave: ((HealthExportRecord) async -> Void)?
-    func requestAccess(settings: HealthIntegrationSettings) async throws {}
+    func requestAccess(settings: HealthIntegrationSettings) async throws { accessRequests += 1 }
     func canWrite(_ kind: HealthDataKind) -> Bool { !denied.contains(kind) }
     func save(_ record: HealthExportRecord) async throws {
         let operation = onSave

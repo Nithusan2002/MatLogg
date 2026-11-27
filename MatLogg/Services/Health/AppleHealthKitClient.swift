@@ -14,6 +14,41 @@ final class AppleHealthKitClient: HealthKitClient {
         case .carbohydrates: identifier = .dietaryCarbohydrates
         case .fat: identifier = .dietaryFatTotal
         case .weight: identifier = .bodyMass
+        case .sugar: identifier = .dietarySugar
+        case .fiber: identifier = .dietaryFiber
+        case .sodium: identifier = .dietarySodium
+        case .saturatedFat: identifier = .dietaryFatSaturated
+        case .monounsaturatedFat: identifier = .dietaryFatMonounsaturated
+        case .polyunsaturatedFat: identifier = .dietaryFatPolyunsaturated
+        case .cholesterol: identifier = .dietaryCholesterol
+        case .vitaminA: identifier = .dietaryVitaminA
+        case .thiamin: identifier = .dietaryThiamin
+        case .riboflavin: identifier = .dietaryRiboflavin
+        case .niacin: identifier = .dietaryNiacin
+        case .pantothenicAcid: identifier = .dietaryPantothenicAcid
+        case .vitaminB6: identifier = .dietaryVitaminB6
+        case .biotin: identifier = .dietaryBiotin
+        case .folate: identifier = .dietaryFolate
+        case .vitaminB12: identifier = .dietaryVitaminB12
+        case .vitaminC: identifier = .dietaryVitaminC
+        case .vitaminD: identifier = .dietaryVitaminD
+        case .vitaminE: identifier = .dietaryVitaminE
+        case .vitaminK: identifier = .dietaryVitaminK
+        case .calcium: identifier = .dietaryCalcium
+        case .chloride: identifier = .dietaryChloride
+        case .iron: identifier = .dietaryIron
+        case .magnesium: identifier = .dietaryMagnesium
+        case .phosphorus: identifier = .dietaryPhosphorus
+        case .potassium: identifier = .dietaryPotassium
+        case .zinc: identifier = .dietaryZinc
+        case .chromium: identifier = .dietaryChromium
+        case .copper: identifier = .dietaryCopper
+        case .iodine: identifier = .dietaryIodine
+        case .manganese: identifier = .dietaryManganese
+        case .molybdenum: identifier = .dietaryMolybdenum
+        case .selenium: identifier = .dietarySelenium
+        case .caffeine: identifier = .dietaryCaffeine
+        case .water: identifier = .dietaryWater
         }
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { throw HealthIntegrationError.unavailable }
         return type
@@ -40,7 +75,7 @@ final class AppleHealthKitClient: HealthKitClient {
     static func makeSample(_ record: HealthExportRecord) throws -> HKQuantitySample {
         guard let value = record.value, value.isFinite, value >= 0, let date = record.timestamp,
               date.timeIntervalSince1970.isFinite else { throw HealthIntegrationError.invalidSample }
-        let unit = record.kind == .energy ? HKUnit.kilocalorie() : record.kind == .weight ? .gramUnit(with: .kilo) : .gram()
+        let unit = record.kind == .energy ? HKUnit.kilocalorie() : record.kind == .weight ? .gramUnit(with: .kilo) : record.kind == .water ? .literUnit(with: .milli) : .gram()
         var metadata: [String: Any] = [HKMetadataKeySyncIdentifier: record.id, HKMetadataKeySyncVersion: record.revision]
         if let source = record.nutritionSource { metadata["MatLoggNutritionSource"] = source.rawValue }
         if let amount = record.amount { metadata["MatLoggAmount"] = Double(amount) }

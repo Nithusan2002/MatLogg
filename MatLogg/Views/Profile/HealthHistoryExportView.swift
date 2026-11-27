@@ -24,16 +24,27 @@ struct HealthHistoryExportView: View {
                     .accessibilityIdentifier("health-history-preview")
             } footer: {
                 if let message = model.validationMessage { Text(message) }
-                Text("Bare datagrupper du har aktivert deling for kan velges. Registreringene i Spor Mat endres ikke.")
+                Text("Bare datagrupper du har aktivert deling for kan velges. Datoer, mengder, kalorier og makroer beholdes.")
             }
             .disabled(model.isBusy)
             .listRowBackground(AppColors.surface)
 
             if let preview = model.preview {
                 Section("Dette deler du") {
-                    Text("\(preview.request.start.formatted(date: .abbreviated, time: .omitted)) – \(model.endDateForPreview(preview).formatted(date: .abbreviated, time: .omitted))")
+                    if model.period == .all {
+                        Text("Hele historikken til og med \(model.endDateForPreview(preview).formatted(date: .abbreviated, time: .omitted))")
+                    } else {
+                        Text("\(preview.request.start.formatted(date: .abbreviated, time: .omitted)) – \(model.endDateForPreview(preview).formatted(date: .abbreviated, time: .omitted))")
+                    }
                     Text(preview.registrationSummary)
                     Text("\(preview.sampleCount) Helse-verdier. \(preview.unchangedCount) er allerede overført eller ligger i kø uten endringer.")
+                    Text("Bare tilgjengelige næringsverdier deles. Manglende verdier fylles ikke med null.")
+                    if preview.reconstructedFoodCount > 0 {
+                        Text("For \(preview.reconstructedFoodCount) eldre matregistreringer beregnes ekstra næringsverdier fra lagrede produktopplysninger som samsvarer med registreringen. Dette er ikke et opprinnelig næringssnapshot. Grunnlaget lagres lokalt når du bekrefter, slik at senere redigering bruker samme verdier.")
+                    }
+                    if preview.foodWithoutAdditionalNutrientsCount > 0 {
+                        Text("\(preview.foodWithoutAdditionalNutrientsCount) matregistreringer mangler grunnlag for ekstra næringsverdier. Bare kalorier og makroer deles for disse.")
+                    }
                     if preview.sampleCount == 0 { Text("Ingen registreringer i denne perioden.") }
                     Button("Del til Apple Helse") { confirmShare = true }
                         .disabled(model.isBusy || preview.sampleCount == 0)
@@ -72,7 +83,7 @@ struct HealthHistoryExportView: View {
             Button("Del til Apple Helse") { Task { await model.share() } }
                 .accessibilityIdentifier("health-history-confirm")
         } message: {
-            Text("Opprinnelige datoer og verdier beholdes. Gjentatt overføring bruker samme identiteter for å unngå duplikater. Dette endrer ikke matloggen.")
+            Text("Opprinnelige datoer, kalorier og makroer beholdes. Ekstra næringsverdier for eldre registreringer kan være beregnet fra lagrede produktopplysninger som vist i oversikten. Gjentatt overføring bruker samme identiteter for å unngå duplikater. Ekstra næringsgrunnlag lagres lokalt for senere redigering.")
         }
     }
 }

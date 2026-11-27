@@ -1140,7 +1140,7 @@ Se [lagrede måltider](saved-meals.md#del-måltidskort) for feiltilstander og in
 
 I Release fra versjon 2.0, og i Debug med `--enable-healthkit-export`, viser Apple Helse-innstillingene
 «Del til Apple Helse». Skjermen bruker eksisterende Form, semantiske tokens og
-bunnmenyklaring. To brytere velger kalorier/makroer og manuelt registrert vekt;
+bunnmenyklaring. To brytere velger alle tilgjengelige næringsverdier og manuelt registrert vekt;
 «Lagre valg og be om tilgang» innhenter bare valgt skrivetilgang. Dagens
 lesebrytere er uavhengige. Nye/endrede registreringer deles, uten automatisk
 historikkeksport. Status skiller ventende overføring fra sist fullførte overføring;
@@ -1154,19 +1154,42 @@ tilgjengelighet med største tekststørrelse må verifiseres før release.
 ### Brukerinitiert Helse-historikk – 16. november 2026
 
 Under Apple Helse → Del til Apple Helse finnes «Del tidligere registreringer»
-når profilen har aktiv deling. Egen skjerm velger siste 7 eller 30 kalenderdager
+når profilen har aktiv deling. Egen skjerm velger hele historikken (standard), siste 7 eller 30 kalenderdager
 (inkludert i dag), eller fra/til og med. Fremtidige dager og omvendt periode
 kan ikke overføres. Bare aktivt delte datagrupper kan velges: matlogger med
-kalorier/makroer og manuelt registrert vekt, aldri Helse-leste målinger.
+tilgjengelige næringsverdier og manuelt registrert vekt, aldri Helse-leste målinger.
 «Vis oversikt» viser periode, antall mat-/vektregistreringer og antall
-Helse-verdier som allerede er delt eller kølagt uten endringer. Hver matlogg
-utgjør fire Helse-verdier. Tom periode har deaktivert delingsknapp.
+Helse-verdier som allerede er delt eller kølagt uten endringer. Antall Helse-verdier per matlogg avhenger av tilgjengelig næringsgrunnlag. Tom periode har deaktivert delingsknapp.
 En separat bekreftelse kreves før «Del til Apple Helse». Historikken leses på
 nytt atomisk ved kølegging; endret/slettet grunnlag krever ny oversikt.
 Resultatet skiller overførte fra ventende verdier. Retry bruker eksisterende
 «Prøv igjen». Å lukke skjermen angrer ikke kølegging; allerede delte verdier
 kan slettes med eksisterende profilomfattende Helse-sletting. Ingen ny
 batch-angreknapp eller automatisk historikk ved aktivering.
+
+
+### Utvidet næringseksport – 19. november 2026
+
+«Alle tilgjengelige næringsverdier» omfatter de 39 kostholdsdatatypene i
+HealthKit når registreringen har gyldig datagrunnlag. Kalorier, makroer,
+fiber, sukker, fettsyregrupper, kolesterol, vitaminer, mineraler, koffein og
+vannvolum har eksplisitt type/enhet. Ingen manglende verdi fylles med null.
+Matvaretabellens vannmasse og appens glass uten volum blir ikke tolket som ml.
+Enheter som IU, RAE, RE og mg-ATE uten avklart mapping utelates; ingen
+konvertering fra vitaminforløpere eller aktivitetsenheter gjettes.
+
+«Lagre valg og be om tilgang» ber også eksisterende brukere om nye typer.
+Bekreftet historikkdeling gjør det samme før kølegging; avslåtte typer forblir
+ventende uten å blokkere øvrige typer. Ingen historikk overføres automatisk.
+«Hele historikken» velger alle tilgjengelige lokale dager til og med i dag.
+Forhåndsvisningen skiller eldre logger med rekonstruert detaljnæring fra logger
+uten detaljgrunnlag. Rekonstruksjon bruker kun kjent kilde, samsvarende mengdeenhet,
+tilberedning og eksisterende makroverdier. Oppdatert produkt etter logging
+avvises når kildens oppdateringsdato er kjent. Udatert produktgrunnlag omtales
+som rekonstruksjon, ikke som opprinnelig snapshot. Brukeren bekrefter oversikten.
+Ved bekreftelse lagres det ekstra grunnlaget og rekonstruert-opphav lokalt for senere redigering og gjenbruk. Opprinnelig dato, mengde, kalorier og makroer endres ikke. Bekreftelsen leser grunnlaget
+på nytt; endringer krever ny oversikt. Samme registrering/næringsstoff beholder
+identitet også ved etterfylling av historikk.
 
 ## Spor-maskot – 25. november 2026
 

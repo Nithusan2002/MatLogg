@@ -242,7 +242,8 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
                           portionSelection: candidate.log.portionSelection,
                           nutritionPreparation: candidate.product.nutritionPreparation, nutritionSource: candidate.product.nutritionSource, loggedDate: Calendar.current.startOfDay(for: date), loggedTime: Date(),
                           calories: nutrition.calories, proteinG: nutrition.protein,
-                          carbsG: nutrition.carbs, fatG: nutrition.fat)
+                          carbsG: nutrition.carbs, fatG: nutrition.fat,
+                          additionalNutrients: candidate.product.additionalNutrients(amount: candidate.log.amountG))
         try await recentFoods.saveLog(log)
         return .logged(candidate.product, log)
     }
@@ -333,7 +334,7 @@ nonisolated enum FoodSearchMatcher {
 
 nonisolated enum FoodSearchCatalog {
     static func product(_ item: MatvaretabellenProduct) -> Product {
-        Product(
+        var product = Product(
             id: Product.catalogID(source: "matvaretabellen", externalID: item.id),
             name: item.name,
             brand: item.brand,
@@ -359,6 +360,8 @@ nonisolated enum FoodSearchCatalog {
             nutritionBasis: .per100g,
             fetchedAt: Date()
         )
+        product.additionalNutrientsPer100 = item.additionalNutrientsPer100
+        return product
     }
 
 }

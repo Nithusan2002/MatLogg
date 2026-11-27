@@ -14,14 +14,26 @@ nonisolated protocol HealthIntegrationStorage: Sendable {
 /// SQLite work runs on this actor, never on the UI actor.
 actor LocalHealthExportStorage: HealthIntegrationStorage {
     private let store: LocalStore
-    init(store: LocalStore) { self.store = store }
+    private let catalog: MatvaretabellenService
+    init(store: LocalStore, catalog: MatvaretabellenService = MatvaretabellenService()) {
+        self.store = store
+        self.catalog = catalog
+    }
+    private func historyCatalog() async throws -> [UUID: Product] {
+        let products = try await catalog.fetchCommonFoods().map(FoodSearchCatalog.product)
+        return Dictionary(uniqueKeysWithValues: products.map { ($0.id, $0) })
+    }
     func healthSettings(owner: UUID) throws -> HealthIntegrationSettings { try store.healthSettings(owner: owner) }
     func setHealthSettings(_ settings: HealthIntegrationSettings, owner: UUID) throws { try store.setHealthSettings(settings, owner: owner) }
     func healthExport(id: String, owner: UUID) throws -> HealthExportRecord? { try store.healthExport(id: id, owner: owner) }
     func healthExports(owner: UUID) throws -> [HealthExportRecord] { try store.healthExports(owner: owner) }
     func completeHealthExport(_ record: HealthExportRecord, owner: UUID, at date: Date) throws { try store.completeHealthExport(record, owner: owner, at: date) }
-    func previewHealthHistory(owner: UUID, request: HealthHistoryRequest) throws -> HealthHistoryPreview { try store.previewHealthHistory(owner: owner, request: request) }
-    func queueHealthHistory(owner: UUID, preview: HealthHistoryPreview) throws -> HealthHistoryPreview { try store.queueHealthHistory(owner: owner, preview: preview) }
+    func previewHealthHistory(owner: UUID, request: HealthHistoryRequest) async throws -> HealthHistoryPreview {
+        try await store.previewHealthHistory(owner: owner, request: request, catalog: historyCatalog())
+    }
+    func queueHealthHistory(owner: UUID, preview: HealthHistoryPreview) async throws -> HealthHistoryPreview {
+        try await store.queueHealthHistory(owner: owner, preview: preview, catalog: historyCatalog())
+    }
     func queueHealthCleanup(owner: UUID) throws { try store.queueHealthCleanup(owner: owner) }
 }
 
@@ -192,6 +204,10 @@ final class DefaultHealthIntegrationRepository: HealthIntegrationRepository {
         let context = contextID
         let settings = try await store.healthSettings(owner: owner)
         try await check(owner: owner, context: context, connection: settings.connectionID)
+        // Confirmed history sharing also requests newly introduced nutrition write types.
+        try await withClientOperation(owner: owner, context: context, connection: settings.connectionID) {
+            try await client.requestAccess(settings: settings)
+        }
         let queued = try await store.queueHealthHistory(owner: owner, preview: preview)
         try await check(owner: owner, context: context, connection: settings.connectionID)
         try await refresh(owner: owner)

@@ -1554,6 +1554,46 @@ Manuell VoiceOver, faktisk kameradeteksjon og separat release-go/no-go gjenstår
 Ingen backenddeploy, auth-endring, legacyavvikling eller opplasting inngår.
 Skills brukt: offline-sync, backend-api, ios-swiftui, nutrition-privacy,
 product-design og qa-release.
+### Utvidet næringseksport og hele historikken – 2026-11-19
+
+Verifisert lokalt på `main`, Xcode 27 / QA-simulatoren
+«Spor Mat Split Sync QA 20261117» (iOS 18.6). Isolerte, syntetiske databaser;
+ingen produksjonsdata, reset eller ekte HealthKit-skriving.
+
+86 forskjellige målrettede enhetstester bestod på tvers av kjøringene:
+HealthExportTests, DietaryNutritionTests, MealReuseTests, SavedMealDetailTests,
+RepeatFoodTests, PortionLoggingTests og LoggingDraftTests. Den siste kjøringen
+av HealthExportTests + DietaryNutritionTests hadde 36 beståtte tester, inkludert
+nye tillatelser/delvis avslag, faktisk etterfylling fra bundlet katalog,
+atomisk rollback av rekonstruert snapshot og eksportkø, snapshot ved senere
+redigering, stabil identitet/retry, enheter og alle 39 kostholdstyper.
+Øvrige suiter ble bare kjørt igjen når berørt kode endret seg.
+
+To HealthExportUITests bestod: historikk med bekreftelse/gjentatt eksport,
+og samme flyt med største Dynamic Type. UI-fixturen har åtte verdier inkludert
+fiber, vitamin C og natrium. Skjermbilder er visuelt kontrollert. UI-kjøring:
+`/tmp/matlogg-nutrition-build/Logs/Test/Test-MatLogg-2026.11.19_21-43-29-+0100.xcresult`.
+Siste enhetskjøring:
+`/tmp/matlogg-nutrition-build/Logs/Test/Test-MatLogg-2026.11.19_21-47-14-+0100.xcresult`.
+Kommando: `xcodebuild test -project MatLogg.xcodeproj -scheme MatLogg`
+med simulator-ID `4D089150-1993-458E-BC33-FB93A33352AF`,
+`-only-testing:MatLoggTests/<suite>`, `-parallel-testing-enabled NO`
+og `CODE_SIGNING_ALLOWED=NO`; UI-scenarioene ble valgt med tilsvarende filter.
+
+En tidligere bredere APIServiceTests-kjøring hadde én feil i den uendrede
+`loginUsesServerAuthMetadata`: dekoding av ISO8601-testdato med brøksekunder.
+Innloggingskoden og denne testen er ikke endret i næringsarbeidet. Målrettede
+OFF-tester for både søk/strekkode og solgt/tilberedt grunnlag bestod i
+DietaryNutritionTests. Ingen full testpakke eller release-bygg er kjørt.
+`git diff --check` og `plutil -lint MatLogg.xcodeproj/project.pbxproj` bestod.
+Alle opprinnelige katalogfelt for 2118 matvarer er kontrollert uendret mot HEAD
+og kilden; bare ekstra masseenheter med dokumentert mapping er lagt til.
+
+Arkitekturkontroll: View → ViewModel → Repository → lagringsactor/service,
+local-first og eksisterende eierskap bevares. Bekreftet lokal snapshot-beriking
+og Helse-outbox skriver atomisk; canonical serverpayload og kontrakt v1 er
+uendret. Ingen arkitekturavvik. Nye native næringstyper, tillatelsesoppgradering,
+VoiceOver og låst telefon må kontrolleres fysisk før separat release-go/no-go.
 
 ## Spor-tomtilstander – 26. november 2026
 
@@ -1719,3 +1759,16 @@ var tilgjengelig. Visuell QA og manuell VoiceOver gjenstår for denne layouten.
 Logger: `/tmp/spor-empty-polish-build.log` og `/tmp/spor-empty-polish-qa-build.log`.
 Arkitektur: rent visuelt fellesview, eksisterende navigasjonshandlinger og
 uendrede data-/feilkontrakter. Ingen ny animasjon, renderer eller IO-grense.
+
+### Commitkontroll av utvidet næringseksport – 2026-11-27
+
+På arbeidskopien basert på `d8b39bd` med de lokale helse-/ernæringsendringene
+bestod 50 tester i `HealthExportTests`, `DietaryNutritionTests` og
+`PortionLoggingTests`. Kjørt på iPhone 17 i separat QA-app
+`com.nithusan.MatLogg.spor-integration-qa`, med syntetiske testdata.
+Resultat: `/tmp/MatLoggSporIntegration/Logs/Test/Test-MatLogg-2026.11.27_16-51-44-+0100.xcresult`.
+Katalogkontroll bekreftet at alle opprinnelige felt for 2118 matvarer er
+uendret; bare detaljnæring er lagt til. `git diff --check` bestod.
+Dette er commitkontroll, ikke releasegodkjenning. Native tillatelsesoppgradering,
+reell eksport av de nye næringstypene og manuell tilgjengelighetskontroll
+er fortsatt åpne før distribusjon.

@@ -12,6 +12,7 @@ nonisolated struct MatvaretabellenProduct: Codable, Equatable, Sendable {
     let sugarGPer100g: Float?
     let fiberGPer100g: Float?
     let sodiumMgPer100g: Int?
+    var additionalNutrientsPer100: [String: Double]? = nil
 }
 
 /// Provides the official Norwegian food table as a bundled, searchable snapshot.
@@ -108,7 +109,7 @@ nonisolated enum MatvaretabellenResponseParser {
             let sodium = number(in: nutrients, keys: ["sodium_mg_100g", "natrium"])
                 ?? extractNutrient(dict, keys: ["sodium_mg_100g", "natrium"], nutrientIds: ["Na"])
 
-            return MatvaretabellenProduct(
+            var result = MatvaretabellenProduct(
                 id: id,
                 name: name,
                 brand: brand,
@@ -121,6 +122,8 @@ nonisolated enum MatvaretabellenResponseParser {
                 fiberGPer100g: fiber,
                 sodiumMgPer100g: sodium.map { Int($0.rounded()) }
             )
+            result.additionalNutrientsPer100 = DietaryNutrients.matvaretabellen(dict["constituents"] as? [[String: Any]] ?? [])
+            return result
         }
 
         if let array = json as? [[String: Any]] { return array.compactMap(mapDict) }
