@@ -1,6 +1,17 @@
 import XCTest
 
 final class ProductSearchRetryUITests: XCTestCase {
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        #if DEBUG
+        let testBundleID = Bundle(for: ProductSearchRetryUITests.self).bundleIdentifier
+        try XCTSkipUnless(testBundleID == "com.nithusan.MatLogg.searchqa20261128.MatLoggUITests",
+            "Requires the isolated search QA configuration; no app will be launched.")
+        #else
+        throw XCTSkip("The search retry fixture is available only in Debug QA builds.")
+        #endif
+    }
+
     private let slowMessage = "Søket tar litt tid. Vi prøver fortsatt …"
     private let failureMessage = "Kunne ikke hente nye treff akkurat nå. Du kan fortsatt bruke lagrede matvarer."
 
@@ -98,7 +109,7 @@ final class ProductSearchRetryUITests: XCTestCase {
     @MainActor
     private func launch(mode: String, largeText: Bool = false) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
+        let app = XCUIApplication(bundleIdentifier: "com.nithusan.MatLogg.searchqa20261128.MatLogg")
         app.launchArguments = ["--skip-auth", "--product-search-retry-qa", "-demoModeActive", "NO"]
         if largeText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

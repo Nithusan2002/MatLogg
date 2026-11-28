@@ -1925,3 +1925,29 @@ Arkitektur og local-first-policy er gjennomgått igjen: QA-injeksjonen skjer
 ved app-roten, HTTP-fixturen utfører ingen domeneskriving, og retry endrer
 ikke eierskap, transaksjoner eller synkpolicy. Skills: ios-swiftui,
 backend-api, product-design, product-review og qa-release.
+
+### Review-oppfølging: avgrens retry-UI-suiten til QA
+
+Kandidat: `5ffce5e` med lokal endring i ProductSearchRetryUITests.
+`setUpWithError()` hopper nå over suiten med XCTSkip før appoppstart dersom
+testbundle-ID ikke er `com.nithusan.MatLogg.searchqa20261128.MatLoggUITests`
+eller bygget ikke er Debug. Ved riktig oppsett starter testene eksplisitt
+`com.nithusan.MatLogg.searchqa20261128.MatLogg`. Standard scheme/testkjøring
+kan dermed ikke falle tilbake til ekte nettverkskall i denne suiten.
+
+Verifisert 28. november 2026: Den faktiske setUpWithError-metoden ble kopiert
+uendret til et midlertidig macOS XCTest-harness. Feil bundle-ID ga én skipped
+test uten å kjøre testkroppen; eksakt QA-ID ga én bestått test med testkroppen
+utført. iOS Simulator build-for-testing bestod med både standardoppsett og
+QA-xcconfig, CODE_SIGNING_ALLOWED=NO. `git diff --check` bestod.
+Logger: `/tmp/matlogg-search-gate-default.log`,
+`/tmp/matlogg-search-gate-isolated.log`,
+`/tmp/matlogg-search-gate-build.log` og
+`/tmp/matlogg-search-gate-isolated-build.log`.
+
+iPhonen var utilgjengelig og simulator-runtime manglet. Brukeren ba om å
+fortsette uten fysisk kjøring; ny iOS-runtime/UI-kjøring er derfor ikke utført.
+De tidligere 80/8 fysiske resultatene gjelder kandidaten før denne testrettelsen.
+Ingen app-/domenekode eller arkitekturgrense endres; QA-isolasjonen beholdes.
+Skills: ios-swiftui og qa-release. Tidligere åpne visuelle/VoiceOver-punkter
+står ved lag.
