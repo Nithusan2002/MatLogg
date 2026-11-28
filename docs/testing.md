@@ -1951,3 +1951,28 @@ De tidligere 80/8 fysiske resultatene gjelder kandidaten før denne testrettelse
 Ingen app-/domenekode eller arkitekturgrense endres; QA-isolasjonen beholdes.
 Skills: ios-swiftui og qa-release. Tidligere åpne visuelle/VoiceOver-punkter
 står ved lag.
+
+### Stabilisering av eksisterende oppgraderingstest
+
+På `7336fbe` bestod UI-smoke i push-kjøring 46175265497, mens PR-kjøring
+46175269595 fikk timeout i testMisconfiguredUpgradeDoesNotReplaceExistingData.
+Loggene viste 18 rullebevegelser i begge kjøringer. Den grønne testen tok
+122,8 sekunder; den røde nådde 180-sekundersgrensen mens revealDiaryElement
+kontrollerte/rullet etter den opprinnelige rad-ID-en etter korrigert oppstart.
+Blokkeringsskjermen for manglende kontooppsett var allerede kontrollert.
+Resultatpakken bekreftet timeout som eneste feil; det er ikke påvist datatap.
+
+Testen venter nå høyst ti sekunder på hver av de to registreringsradene,
+uten å kreve full visuell plassering før ID og innhold leses. Den eksakte
+opprinnelige rad-ID-en og identisk label kontrolleres fortsatt etter omstart,
+og kontrollene av blokkert oppstart beholdes. Ved manglende rad feiler testen
+og stopper. Delt rullehjelper, øvrige tester og CI-tidsgrenser er uendret.
+
+Verifisert: iOS Simulator build-for-testing (MatLogg, standard Debug,
+generic/platform=iOS Simulator, CODE_SIGNING_ALLOWED=NO) og git diff --check
+bestod. Bygglogg: `/tmp/matlogg-pr12-persistence-build.log`.
+Ny iOS-runtime-kjøring er ikke utført lokalt; simulator-runtime mangler og
+brukeren har bedt om å fortsette uten fysisk kjøring. Ny CI-kjøring kreves
+for å bekrefte at timeouten er eliminert. Skills: ios-swiftui og qa-release.
+Arkitekturvurdering: bare UI-testens venting endres; appkode, local-first,
+eierskap, lagring og transaksjonsgrenser berøres ikke.

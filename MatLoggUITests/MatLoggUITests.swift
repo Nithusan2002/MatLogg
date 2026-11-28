@@ -1558,8 +1558,11 @@ final class MatLoggUITests: XCTestCase {
         logPortionTestBread(in: app, returningTo: app.buttons["home-select"])
         let original = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH 'home-log-row-' AND label CONTAINS[c] 'Porsjonstestbrød'")).firstMatch
-        revealDiaryElement(original, in: app)
-        XCTAssertTrue(original.exists)
+        // Persistence is checked through accessibility identity/content; no tap needs a fully visible row.
+        guard original.waitForExistence(timeout: 10) else {
+            XCTFail("Den nye registreringen ble ikke tilgjengelig før omstart.")
+            return
+        }
         let originalID = original.identifier
         let originalLabel = original.label
         app.terminate()
@@ -1579,8 +1582,10 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-log-food"].waitForExistence(timeout: 10))
         for _ in 0..<daysBack { selectPreviousDiaryDay(in: app) }
         let recovered = app.buttons[originalID]
-        revealDiaryElement(recovered, in: app)
-        XCTAssertTrue(recovered.exists)
+        guard recovered.waitForExistence(timeout: 10) else {
+            XCTFail("Den samme registreringen ble ikke gjenfunnet etter korrigert oppstart.")
+            return
+        }
         XCTAssertEqual(recovered.label, originalLabel)
         XCTAssertFalse(blocked.exists)
         attachSearchScreenshot(app, name: "Korrigert oppdatering – samme registrering bevart")
