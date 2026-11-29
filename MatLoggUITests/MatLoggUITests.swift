@@ -601,7 +601,7 @@ final class MatLoggUITests: XCTestCase {
     }
 
     @MainActor
-    private func logPortionTestBread(in app: XCUIApplication, returningTo destination: XCUIElement) {
+    private func logPortionTestBread(in app: XCUIApplication, returningTo destination: XCUIElement, meal: String? = nil) {
         let openLogging = app.buttons["tab-log-food"]
         openLogging.tap()
         let searchAction = app.textFields["food-search-field"]
@@ -620,6 +620,17 @@ final class MatLoggUITests: XCTestCase {
         result.tap()
         let save = app.buttons["product-log-save"]
         XCTAssertTrue(save.waitForExistence(timeout: 8))
+        if let meal {
+            let chip = app.buttons[meal]
+            XCTAssertTrue(chip.waitForExistence(timeout: 5))
+            for _ in 0..<3 {
+                if chip.isHittable { break }
+                app.swipeUp()
+            }
+            XCTAssertTrue(chip.isHittable)
+            chip.tap()
+            XCTAssertTrue(chip.isSelected)
+        }
         save.tap()
         XCTAssertTrue(app.buttons["tab-log-food"].waitForExistence(timeout: 8))
         revealDiaryElement(app.buttons["home-select"], in: app)
@@ -1555,11 +1566,14 @@ final class MatLoggUITests: XCTestCase {
             daysBack += 1
         }
         XCTAssertTrue(app.buttons["home-log-food"].exists)
-        logPortionTestBread(in: app, returningTo: app.buttons["home-select"])
+        logPortionTestBread(in: app, returningTo: app.buttons["home-select"], meal: "Frokost")
         let original = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH 'home-log-row-' AND label CONTAINS[c] 'Porsjonstestbrød'")).firstMatch
-        revealDiaryElement(original, in: app)
-        XCTAssertTrue(original.exists)
+        // List rows may be virtualized; materialize only as far as this identity check needs.
+        guard findUpgradeDiaryRow(original, in: app) else {
+            XCTFail("Den nye registreringen ble ikke tilgjengelig før omstart.")
+            return
+        }
         let originalID = original.identifier
         let originalLabel = original.label
         app.terminate()
@@ -1579,11 +1593,26 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-log-food"].waitForExistence(timeout: 10))
         for _ in 0..<daysBack { selectPreviousDiaryDay(in: app) }
         let recovered = app.buttons[originalID]
-        revealDiaryElement(recovered, in: app)
-        XCTAssertTrue(recovered.exists)
+        guard findUpgradeDiaryRow(recovered, in: app) else {
+            XCTFail("Den samme registreringen ble ikke gjenfunnet etter korrigert oppstart.")
+            return
+        }
         XCTAssertEqual(recovered.label, originalLabel)
         XCTAssertFalse(blocked.exists)
         attachSearchScreenshot(app, name: "Korrigert oppdatering – samme registrering bevart")
+    }
+
+    @MainActor
+    private func findUpgradeDiaryRow(_ row: XCUIElement, in app: XCUIApplication) -> Bool {
+        if row.waitForExistence(timeout: 2) { return true }
+        let diary = app.collectionViews.firstMatch
+        guard diary.exists else { return false }
+        for _ in 0..<4 {
+            diary.swipeUp()
+            if row.waitForExistence(timeout: 1) { return true }
+        }
+        attachSearchScreenshot(app, name: "Oppgraderingstest – forventet registrering mangler")
+        return false
     }
 
     @MainActor
