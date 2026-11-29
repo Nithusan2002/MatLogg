@@ -1976,3 +1976,32 @@ brukeren har bedt om å fortsette uten fysisk kjøring. Ny CI-kjøring kreves
 for å bekrefte at timeouten er eliminert. Skills: ios-swiftui og qa-release.
 Arkitekturvurdering: bare UI-testens venting endres; appkode, local-first,
 eierskap, lagring og transaksjonsgrenser berøres ikke.
+
+### Oppfølging av rad som ikke var materialisert – 29. november 2026
+
+Omkjøring 2 av PR-jobb 46182685099 på `bed72da` bestod oppstart-/lesefeiltesten,
+men oppgraderingstesten fant ikke brødraden før omstart. Resultatpakken
+(artifact 15281681333) viser valgt tom testdag med 98 kcal i dagsoversikten,
+som samsvarer med testbrødets 37,5 g ved 260 kcal/100 g. Tilgjengelighetstreet
+inneholder tom frokost, lunsj og middag, men ikke Snacks-seksjonen eller
+registreringsraden. Listen materialiserer ikke nødvendigvis rader utenfor
+utsnittet. AppState velger dessuten måltid etter klokkeslett, med Snacks fra
+klokken 21; testen lot tidligere dette valget styre plasseringen.
+
+Testen velger nå Frokost eksplisitt i den eksisterende produktflyten og
+kontrollerer at måltidsknappen er valgt. Bare dette testkallet bruker det nye,
+valgfrie måltidsargumentet. Dersom forventet rad ennå ikke finnes, rulles
+selve dagslisten oppover høyst fire ganger, med korte eksistensventer.
+Det kreves fortsatt ikke at hele raden er visuelt over bunnmenyen.
+Manglende rad gir screenshot og testfeil; samme opprinnelige rad-ID,
+identisk innhold og blokkert oppstart kontrolleres fortsatt. Ingen tidsgrenser
+eller CI-kontroller er utvidet eller fjernet.
+
+Verifisert: Simulator build-for-testing (standard Debug, generic iOS Simulator,
+CODE_SIGNING_ALLOWED=NO) og git diff --check bestod. Logg:
+`/tmp/matlogg-pr12-deterministic-meal-build.log`. Ny runtime-verifisering
+krever CI; lokal simulator-runtime mangler, og fysisk kjøring er fortsatt
+utelatt etter brukerens instruksjon. Nytt resultat skal ikke utledes fra
+tidligere grønne kjøringer. Appkode, lagring, eierskap og synkpolicy er
+uendret. Arkitekturvurdering: bare testens UI-valg og radlokalisering endres.
+Skills: ios-swiftui og qa-release.
