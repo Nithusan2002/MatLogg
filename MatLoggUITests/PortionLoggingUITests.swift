@@ -63,10 +63,9 @@ final class PortionLoggingUITests: XCTestCase {
         app.launchArguments = ["--portion-qa", "-ml_local_profile", "", "-ml_local_mode_active", "NO",
                                "-demoModeActive", "NO", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-skip-intro"].waitForExistence(timeout: 10))
-        app.buttons["onboarding-skip-intro"].tap()
-        XCTAssertTrue(app.buttons["first-log-skip"].waitForExistence(timeout: 8))
-        app.buttons["first-log-skip"].tap()
+        let home = app.buttons["onboarding-go-home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.tap()
         openBreakfast(app)
         let add = app.buttons["home-meal-add-frokost"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))

@@ -631,20 +631,25 @@ final class MatLoggUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO"]
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-skip-intro"].waitForExistence(timeout: 10))
-        app.buttons["onboarding-skip-intro"].tap()
-        XCTAssertTrue(app.buttons["first-log-login"].waitForExistence(timeout: 10))
-        app.buttons["first-log-login"].tap()
-        XCTAssertTrue(app.buttons["Logg inn med Apple"].waitForExistence(timeout: 10))
+        let appleLogin = app.buttons["Logg inn med Apple"]
+        XCTAssertTrue(appleLogin.waitForExistence(timeout: 10))
+        XCTAssertTrue(appleLogin.isHittable)
+        XCTAssertGreaterThan(appleLogin.frame.minY, app.buttons["onboarding-go-home"].frame.maxY)
+        let storageNote = app.staticTexts["onboarding-local-storage-note"]
+        XCTAssertTrue(storageNote.exists)
+        XCTAssertGreaterThanOrEqual(storageNote.frame.minY, appleLogin.frame.maxY)
+        XCTAssertFalse(app.navigationBars["Konto"].exists)
         XCTAssertFalse(app.textFields["navn@eksempel.no"].exists)
         XCTAssertFalse(app.secureTextFields["Passord"].exists)
         XCTAssertFalse(app.buttons["Logg inn med e-post"].exists)
         XCTAssertFalse(app.buttons["Ny i Spor Mat? Opprett konto med e-post"].exists)
-        let accountBar = app.navigationBars["Konto"]
-        XCTAssertTrue(accountBar.buttons.firstMatch.isHittable)
-        accountBar.buttons.firstMatch.tap()
+        let start = app.buttons["onboarding-start-logging"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["onboarding-go-home"].isHittable)
+        start.tap()
         XCTAssertTrue(app.textFields["food-search-field"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["first-log-skip"].isHittable)
+        XCTAssertTrue(app.navigationBars["Søk"].exists)
+        XCTAssertFalse(appleLogin.exists)
     }
 
     @MainActor
@@ -816,28 +821,18 @@ final class MatLoggUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO"]
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-next"].waitForExistence(timeout: 10))
-        app.swipeLeft()
-        XCTAssertTrue(app.buttons["onboarding-start-logging"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "uten skybackup")).firstMatch.isHittable)
-        app.swipeRight()
-        XCTAssertTrue(app.buttons["onboarding-next"].waitForExistence(timeout: 5))
-        app.buttons["onboarding-next"].tap()
         let start = app.buttons["onboarding-start-logging"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(app.buttons["onboarding-go-home"].isHittable)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "uten skybackup")).firstMatch.isHittable)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         start.tap()
         let field = app.textFields["food-search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["local-storage-explanation"].exists)
-        XCTAssertTrue(app.buttons["first-log-login"].exists)
-        XCTAssertTrue(app.buttons["first-log-skip"].exists)
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        app.buttons["Ferdig"].tap()
-        let keyboardDismissed = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [keyboardDismissed], timeout: 5), .completed)
+        XCTAssertTrue(app.navigationBars["Søk"].exists)
+        XCTAssertTrue(app.buttons["tab-log-food"].isHittable)
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("havregryn")
@@ -853,34 +848,52 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
         XCTAssertTrue(app.buttons["Angre"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["first-log-skip"].exists)
+        XCTAssertFalse(start.exists)
         app.buttons["Angre"].tap()
         app.terminate()
         app.launchArguments = []
         app.launch()
         XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
-        XCTAssertFalse(app.buttons["first-log-skip"].exists)
+        XCTAssertFalse(start.exists)
     }
 
     @MainActor
-    func testUnfinishedOnboardingReturnsToIntroduction() throws {
+    func testOpeningSearchCompletesOnboardingWithoutLogging() {
+        XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO"]
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-next"].waitForExistence(timeout: 10))
-        app.buttons["onboarding-next"].tap()
         let start = app.buttons["onboarding-start-logging"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
         XCTAssertTrue(app.textFields["food-search-field"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Søk"].exists)
+        XCTAssertTrue(app.buttons["tab-log-food"].isHittable)
+
         app.terminate()
         app.launchArguments = []
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-next"].waitForExistence(timeout: 10))
-        app.buttons["onboarding-skip-intro"].tap()
-        XCTAssertTrue(app.buttons["first-log-skip"].waitForExistence(timeout: 5))
-        app.buttons["first-log-skip"].tap()
         XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
+        XCTAssertFalse(start.exists)
+        XCTAssertFalse(app.textFields["food-search-field"].exists)
+    }
+
+    @MainActor
+    func testOnboardingReturnsUntilHomeIsChosen() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO"]
+        app.launch()
+        let start = app.buttons["onboarding-start-logging"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        let home = app.buttons["onboarding-go-home"]
+        XCTAssertTrue(home.isHittable)
+        home.tap()
+        XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.textFields["food-search-field"].exists)
         app.terminate()
         app.launch()
         XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
@@ -892,10 +905,9 @@ final class MatLoggUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO"]
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-skip-intro"].waitForExistence(timeout: 10))
-        app.buttons["onboarding-skip-intro"].tap()
-        XCTAssertTrue(app.buttons["first-log-skip"].waitForExistence(timeout: 5))
-        app.buttons["first-log-skip"].tap()
+        let home = app.buttons["onboarding-go-home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.tap()
         XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
         app.buttons["Profil"].tap()
         let settings = app.buttons["Innstillinger"]
@@ -918,7 +930,7 @@ final class MatLoggUITests: XCTestCase {
         }
         XCTAssertTrue(status.exists)
         let noBackup = app.staticTexts["Ingen skybackup. Data kan gå tapt hvis du sletter appen eller mister telefonen."]
-        let noImport = app.staticTexts["Eksporten er en kopi for innsyn og deling. Den kan ikke importeres tilbake i Spor Mat."]
+        let noImport = app.staticTexts["Du kan lagre eller dele en kopi av dataene dine. Du kan ikke importere kopien tilbake i Spor Mat."]
         for _ in 0..<8 {
             if noImport.isHittable { break }
             app.swipeUp()
@@ -934,15 +946,26 @@ final class MatLoggUITests: XCTestCase {
     }
 
     @MainActor
-    func testFirstLogCanBeSkippedWithLargeText() throws {
+    func testOnboardingOpensRegularSearchWithLargeText() throws {
+        XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-next"].waitForExistence(timeout: 10))
-        app.buttons["onboarding-next"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let intro = app.scrollViews["onboarding-introduction"]
+        XCTAssertTrue(intro.waitForExistence(timeout: 10))
+        let home = app.buttons["onboarding-go-home"]
+        for _ in 0..<5 {
+            if home.isHittable { break }
+            intro.swipeUp()
+        }
+        XCTAssertTrue(home.isHittable)
         let start = app.buttons["onboarding-start-logging"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        for _ in 0..<5 {
+            if start.isHittable { break }
+            intro.swipeDown()
+        }
+        XCTAssertTrue(start.isHittable)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         start.tap()
         let field = app.textFields["food-search-field"]
@@ -968,14 +991,99 @@ final class MatLoggUITests: XCTestCase {
         screenshot.name = "Første logging – stor tekst"
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        XCTAssertTrue(app.buttons["first-log-skip"].isHittable)
-        app.buttons["first-log-skip"].tap()
-        XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
-        app.terminate()
-        app.launchArguments = []
+        let homeTab = app.buttons["Hjem"]
+        XCTAssertTrue(homeTab.isHittable)
+        homeTab.tap()
+        XCTAssertTrue(app.buttons["Forrige dag"].waitForExistence(timeout: 8))
+        XCTAssertFalse(start.exists)
+    }
+
+    @MainActor
+    func testOnboardingActionsReachableInLandscapeAtLargestText() throws {
+        addTeardownBlock {
+            await MainActor.run { XCUIDevice.shared.orientation = .portrait }
+        }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
+        let intro = app.scrollViews["onboarding-introduction"]
+        XCTAssertTrue(intro.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+
+        let start = app.buttons["onboarding-start-logging"]
+        for _ in 0..<5 {
+            if start.isHittable { break }
+            intro.swipeUp()
+        }
+        XCTAssertTrue(start.isHittable)
+
+        let home = app.buttons["onboarding-go-home"]
+        for _ in 0..<5 {
+            if home.isHittable { break }
+            intro.swipeUp()
+        }
+        XCTAssertTrue(home.isHittable)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Intro – liggende visning med største tekststørrelse"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        home.tap()
         XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
-        XCTAssertFalse(app.buttons["first-log-skip"].exists)
+    }
+
+    @MainActor
+    func testOnboardingVoiceOverReadsBothActionsInOrder() throws {
+        #if compiler(>=6.4)
+        guard #available(iOS 27.0, *) else { throw XCTSkip("VoiceOver speech automation requires iOS 27") }
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO"]
+        app.launch()
+        XCTAssertTrue(app.buttons["onboarding-start-logging"].waitForExistence(timeout: 10))
+
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        if !voiceOver.isEnabled {
+            addTeardownBlock { @MainActor in
+                try voiceOver.disable()
+                XCTAssertFalse(voiceOver.isEnabled)
+            }
+            try voiceOver.enable()
+        }
+
+        let heading = "velkommen til spor mat"
+        var reachedHeading = false
+        for _ in 0..<12 {
+            if try voiceOver.moveBackward().utterance.lowercased().contains(heading) {
+                reachedHeading = true
+                break
+            }
+        }
+        if !reachedHeading {
+            for _ in 0..<12 {
+                if try voiceOver.moveForward().utterance.lowercased().contains(heading) {
+                    reachedHeading = true
+                    break
+                }
+            }
+        }
+        XCTAssertTrue(reachedHeading)
+
+        var actions: [String] = []
+        for _ in 0..<8 {
+            let speech = try voiceOver.moveForward().utterance.lowercased()
+            if speech.contains("logg første matvare") {
+                actions.append("logg første matvare")
+            } else if speech.contains("gå til hjem") {
+                actions.append("gå til hjem")
+            }
+            if actions.count == 2 { break }
+        }
+        XCTAssertEqual(actions, ["logg første matvare", "gå til hjem"])
+        #else
+        throw XCTSkip("VoiceOver speech automation requires the Xcode 27.2 SDK")
+        #endif
     }
 
     @MainActor
@@ -1081,10 +1189,9 @@ final class MatLoggUITests: XCTestCase {
         app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
-        XCTAssertTrue(app.buttons["onboarding-skip-intro"].waitForExistence(timeout: 10))
-        app.buttons["onboarding-skip-intro"].tap()
-        XCTAssertTrue(app.buttons["first-log-skip"].waitForExistence(timeout: 5))
-        app.buttons["first-log-skip"].tap()
+        let home = app.buttons["onboarding-go-home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.tap()
         XCTAssertTrue(app.buttons["Forrige dag"].waitForExistence(timeout: 8))
         app.buttons["Forrige dag"].tap()
         let dateLabel = app.buttons["day-navigation-date"].label
@@ -1582,7 +1689,7 @@ final class MatLoggUITests: XCTestCase {
         let blocked = app.descendants(matching: .any)["account-configuration-unavailable"].firstMatch
         XCTAssertTrue(blocked.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["onboarding-start-logging"].exists)
-        XCTAssertFalse(app.buttons["onboarding-next"].exists)
+        XCTAssertFalse(app.buttons["onboarding-go-home"].exists)
         XCTAssertFalse(app.buttons["tab-log-food"].exists)
         attachSearchScreenshot(app, name: "Feilkonfigurert oppdatering – data beskyttet")
         app.terminate()

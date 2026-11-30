@@ -55,6 +55,7 @@ final class HomeOverviewViewModel: ObservableObject {
         observe(logs.$mutationRevision.removeDuplicates())
         observe(savedMeals.$mutationRevision.removeDuplicates())
         observe(health.$currentGoal)
+        observe(health.$goalLoadedOwnerID.removeDuplicates())
         observe(health.$personalDetails)
         observe(preferences.$showGoalStatusOnHome.removeDuplicates())
     }

@@ -1,0 +1,106 @@
+import AuthenticationServices
+import CryptoKit
+import Security
+import SwiftUI
+
+struct AppleSignInSection: View {
+    @EnvironmentObject private var authViewModel: AuthViewModel
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var appleNonce = ""
+    @State private var showLocalDataLinkAlert = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if authViewModel.isLoading {
+                ProgressView("Logger inn …")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if let error = authViewModel.errorMessage {
+                ErrorMessageView(error)
+                    .font(AppTypography.body)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(AppColors.warmSurface, in: RoundedRectangle(cornerRadius: 12))
+            }
+
+            if authViewModel.pendingLocalDataSummary != nil {
+                Button("Bekreft kontokobling") { showLocalDataLinkAlert = true }
+                    .font(AppTypography.bodyEmphasis)
+                    .frame(minHeight: 44)
+                    .disabled(authViewModel.isLoading)
+            }
+
+            SignInWithAppleButton(.signIn) { request in
+                let nonce = Self.randomNonceString()
+                appleNonce = nonce
+                request.requestedScopes = [.fullName, .email]
+                request.nonce = Self.sha256(nonce)
+            } onCompletion: { result in
+                handleAppleResult(result)
+            }
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .disabled(authViewModel.isLoading)
+            .accessibilityLabel("Logg inn med Apple")
+        }
+        .onChange(of: authViewModel.pendingLocalDataSummary != nil) { _, hasPendingLink in
+            showLocalDataLinkAlert = hasPendingLink
+        }
+        .onAppear { showLocalDataLinkAlert = authViewModel.pendingLocalDataSummary != nil }
+        .alert("Knytt lokale data til kontoen?", isPresented: $showLocalDataLinkAlert) {
+            Button("Knytt til konto") { Task { await authViewModel.confirmLocalDataLink() } }
+            if authViewModel.canCancelLocalDataLink {
+                Button("Avbryt", role: .cancel) { Task { await authViewModel.cancelLocalDataLink() } }
+            }
+        } message: {
+            Text(localDataSummaryText)
+        }
+    }
+
+    private var localDataSummaryText: String {
+        guard let summary = authViewModel.pendingLocalDataSummary else { return "" }
+        return "Denne iPhonen har \(summary.logs) loggføringer, \(summary.favorites) favoritter, \(summary.savedMeals) lagrede måltider, \(summary.products) egne produkter og \(summary.weights) vektregistreringer. De knyttes til kontoen først når du bekrefter, og blir fortsatt lagret bare på denne enheten. Dette gir ingen skybackup."
+    }
+
+    private func handleAppleResult(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let tokenData = credential.identityToken,
+                  let identityToken = String(data: tokenData, encoding: .utf8) else {
+                authViewModel.reportAuthenticationError("Apple-innloggingen manglet en gyldig identitet. Prøv igjen.")
+                return
+            }
+            let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+            let nonce = appleNonce
+            let sharedName = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }
+            Task { await authViewModel.loginWithApple(identityToken: identityToken, authorizationCode: code, nonce: nonce, sharedName: sharedName) }
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code != .canceled {
+                authViewModel.reportAuthenticationError("Kunne ikke logge inn med Apple. Prøv igjen.")
+            }
+        }
+    }
+
+    private static func sha256(_ input: String) -> String {
+        SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func randomNonceString(length: Int = 32) -> String {
+        let characters = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
+        var result = ""
+        var remaining = length
+        while remaining > 0 {
+            var bytes = [UInt8](repeating: 0, count: 16)
+            guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return UUID().uuidString }
+            for byte in bytes where byte < characters.count {
+                result.append(characters[Int(byte)])
+                remaining -= 1
+                if remaining == 0 { break }
+            }
+        }
+        return result
+    }
+}

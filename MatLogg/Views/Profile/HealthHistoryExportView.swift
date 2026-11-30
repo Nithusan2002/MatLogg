@@ -24,7 +24,7 @@ struct HealthHistoryExportView: View {
                     .accessibilityIdentifier("health-history-preview")
             } footer: {
                 if let message = model.validationMessage { Text(message) }
-                Text("Bare datagrupper du har aktivert deling for kan velges. Registreringene i Spor Mat endres ikke.")
+                Text("Du kan dele matregistreringer og vekt du har slått på deling for. Det du har registrert i Spor Mat, beholdes.")
             }
             .disabled(model.isBusy)
             .listRowBackground(AppColors.surface)

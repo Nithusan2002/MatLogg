@@ -37,7 +37,7 @@ final class HealthHistoryExportViewModel: ObservableObject {
         if period == .custom && calendar.startOfDay(for: startDate) > calendar.startOfDay(for: endDate) {
             return "Fra-datoen må være før eller lik til-datoen."
         }
-        if !nutrition && !weight { return "Velg minst én datagruppe." }
+        if !nutrition && !weight { return "Velg matregistreringer eller vekt." }
         return nil
     }
     var canPreview: Bool { repository.isAvailable && !isBusy && request != nil }

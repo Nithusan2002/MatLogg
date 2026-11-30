@@ -72,24 +72,17 @@ sammenfoldet status til VoiceOver. Animasjon respekterer Reduser bevegelse.
 
 ### Første logging
 
-To sveipbare introsider viser «Matlogging gjort enkelt» med et fotografi av
-en frokostskål og «Oversikt på dine premisser» med et pizzafoto. Native
-sidevisning følger sveiping kontinuerlig. Begge har
-kort, sentrert tekst og «Uten konto. Lagres på denne iPhonen.». Innholdet er
-rullbart uten fast sidehøyde. Sideindikatorene er knapper med VoiceOver-labels.
-«Neste» åpner side 2; «Logg din første matvare» og «Hopp over intro» åpner logging.
-Knappene ligger over nederste safe area. «Gå til Hjem» finnes på loggingssteget.
-Informasjon om manglende skybackup, eksport og personvern følger søket.
+Introen «Spor Mat» samler logo, kort forklaring og to valg i én rullbar
+skjerm. «Logg første matvare» er primærknappen, med tekstknappen «Gå til Hjem»
+rett under. Apples egen «Logg inn med Apple»-knapp ligger nederst og åpner
+Apples dialog direkte i piloten. Teksten under knappen forklarer valgfri konto
+og lokal lagring uten skybackup.
 
-«Logg din første matvare» åpner deretter søk med fokus. Kort informasjon om lokal lagring,
-valgfri konto/mål og personvernlenke ligger sammen med søkekontrollene i
-en rullbar liste. «Søk», «Skann» og «Manuelt» står på samme flate; store
-tekststørrelser bruker vertikal layout. Lokale treff prioriteres foran
-forklaringstekst og tomme favoritt-/historikkseksjoner.
-
-«Logg inn» er sekundær. «Gå til Hjem» avslutter førstegangsvisningen uten
-mål eller logging. Produktkortet gjenbrukes, og vellykket lokal lagring
-åpner Hjem med kvittering og Angre. Ingen oppsummering krever nytt trykk.
+«Logg første matvare» åpner den vanlige Søk-fanen. Bunnmenyen vises, og
+tastaturet åpnes ved trykk på søkefeltet. «Gå til Hjem» åpner Hjem direkte.
+Begge valg fullfører førstegangsvisningen. Lokal lagring fra Søk viser vanlig
+kvittering med Angre på fanen. Personvernerklæringen ligger under
+Profil → Innstillinger → Personvern og valg.
 
 Makroene i energikortet på Hjem viser registrert mengde og mål på samme
 linje, for eksempel «65 / 120 g», under næringsstoffets navn. Uten mål vises
@@ -634,8 +627,8 @@ vare som ikke lenger er favoritt forsvinner med en gang. En tom liste viser
 
 ```text
 App-rot: sesjonsgjenoppretting
-├─ Ny lokal profil → Første måltid
-│  ├─ Søk / Skann / Manuelt → produktkort → lokal logging → Hjem med Angre
+├─ Ny lokal profil → Introen «Spor Mat»
+│  ├─ Logg første matvare → Søk-fanen
 │  ├─ Gå til Hjem → Hjem
 │  └─ Logg inn → valgfri kontoflyt
 ├─ Kjent konto med mislykket gjenoppretting → eksplisitt innlogging
@@ -720,7 +713,7 @@ elastisk sprett brukes bare når innholdet overstiger tilgjengelig størrelse,
 slik at korte lister ikke kan dras elastisk sideveis.
 
 
-### Første logging – kompakt hierarki (2026-10-05)
+### Tidligere separat førstegangsskjerm (2026-10-05)
 
 Navigasjonslinjen viser «MatLogg», «Hjem» (VoiceOver: «Gå til Hjem») og
 «Logg inn». Før søk vises full overskrift «Logg din første matvare» og en

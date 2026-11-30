@@ -161,11 +161,10 @@ Se [implementeringsplanen](portion-logging-implementation-plan.md).
 
 ### iOS
 
-- Førstegangsbruk viser to korte, sveipbare introsider før matvaresøk med automatisk lokal profil, kort
-  personverninformasjon og valgfri innlogging. Skann/manuell finnes på samme
-  flate. Bekreftet lokal logging eller «Gå til Hjem» avslutter onboarding;
-  måloppsett finnes under Profil → Daglige mål. Tidligere fullført onboarding
-  bevares. Ingen nye mål opprettes automatisk.
+- Førstegangsbruk oppretter automatisk en lokal profil og viser én intro med
+  kort personverninformasjon og valgfri innlogging. «Logg første matvare»
+  åpner den vanlige Søk-fanen. «Gå til Hjem» åpner Hjem direkte. Begge valg
+  fullfører onboarding per profil. Måloppsett finnes under Profil → Daglige mål.
 
 - Morgensjekk er tatt ut av Hjem inntil videre (2026-10-03). Vektregistrering
   og eksisterende historikk beholdes i Utvikling. Innsjekkimplementasjonen og

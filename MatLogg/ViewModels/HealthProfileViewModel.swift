@@ -9,6 +9,7 @@ final class HealthProfileViewModel: ObservableObject {
     @Published private(set) var isLoadingWeights = true
     @Published private(set) var personalDetailsLoadError: String?
     @Published private(set) var goalLoadError: String?
+    @Published private(set) var goalLoadedOwnerID: UUID?
     @Published private(set) var weightLoadError: String?
     @Published private(set) var errorMessage: String?
 
@@ -54,6 +55,7 @@ final class HealthProfileViewModel: ObservableObject {
     }
 
     func loadGoal(userId: UUID) async {
+        goalLoadedOwnerID = nil
         if activeUserId != userId { currentGoal = nil; personalDetails = .empty }
         activeUserId = userId
         let request = UUID()
@@ -75,6 +77,12 @@ final class HealthProfileViewModel: ObservableObject {
         }
         guard goalRequestID == request, activeUserId == userId, !Task.isCancelled else { return }
         currentGoal = loaded
+        goalLoadedOwnerID = userId
+    }
+
+    func shouldOfferGoalSetup(to owner: UUID?) -> Bool {
+        guard let owner, goalLoadedOwnerID == owner else { return false }
+        return currentGoal == nil
     }
 
     func useDevelopmentGoalIfMissing(userId: UUID) {
@@ -179,6 +187,7 @@ final class HealthProfileViewModel: ObservableObject {
         weightOwner = nil
         isLoadingWeights = false
         activeUserId = nil
+        goalLoadedOwnerID = nil
         currentGoal = nil
         personalDetails = .empty
         weightEntries = []

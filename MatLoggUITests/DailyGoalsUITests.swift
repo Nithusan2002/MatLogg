@@ -48,6 +48,66 @@ final class DailyGoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testHomeOffersGoalSetupUntilGoalIsSaved() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO",
+                               "-showGoalStatusOnHome", "YES"]
+        app.launch()
+        let home = app.buttons["onboarding-go-home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.tap()
+
+        let setup = app.buttons["home-setup-daily-goals"]
+        let editor = app.navigationBars["Daglige mål"]
+        XCTAssertTrue(setup.waitForExistence(timeout: 10))
+        scrollAboveTabBar(setup, in: app)
+        setup.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let suggest = app.buttons["daily-goals-suggest"]
+        let manual = app.staticTexts["Skriv inn egne mål"]
+        XCTAssertTrue(suggest.isHittable)
+        XCTAssertTrue(manual.exists)
+        XCTAssertLessThan(suggest.frame.maxY, manual.frame.minY)
+        suggest.tap()
+        let calculator = app.navigationBars["Beregn forslag"]
+        XCTAssertTrue(calculator.waitForExistence(timeout: 5))
+        calculator.buttons["Avbryt"].tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.buttons["Avbryt"].tap()
+        XCTAssertTrue(setup.waitForExistence(timeout: 5))
+        scrollAboveTabBar(setup, in: app)
+        setup.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+
+        for (field, value) in [("calories", "2000"), ("protein", "100"), ("carbs", "250"), ("fat", "70")] {
+            let input = app.textFields["daily-goals-\(field)"]
+            XCTAssertTrue(input.waitForExistence(timeout: 5))
+            replace(input, with: value)
+        }
+        save(app)
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(setup.exists)
+        let status = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "kcal igjen")).firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testHomeOmitsGoalSetupWhenEnergyIsHidden() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-ml_local_profile", "", "-ml_local_mode_active", "NO", "-demoModeActive", "NO",
+                               "-showGoalStatusOnHome", "NO"]
+        app.launch()
+        let home = app.buttons["onboarding-go-home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.tap()
+        XCTAssertTrue(app.buttons["Forrige dag"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["home-setup-daily-goals"].exists)
+        openGoals(app)
+    }
+
+    @MainActor
     func testEditSaveAndRelaunchPreservesCustomMacros() {
         let app = XCUIApplication()
         app.launchArguments.append("--skip-auth")
@@ -102,12 +162,36 @@ final class DailyGoalsUITests: XCTestCase {
         app.launchArguments += ["--skip-auth", "-personalDetails.00000000-0000-4000-8000-000000000001", encodedDetails]
         app.launch()
         openGoals(app)
-        let original = app.textFields["daily-goals-calories"].value as! String
+        let calories = app.textFields["daily-goals-calories"]
+        let suggest = app.buttons["daily-goals-suggest"]
+        let original = calories.value as! String
+        XCTAssertTrue(calories.isHittable)
+        XCTAssertFalse(app.staticTexts["Skriv inn egne mål"].exists)
+        XCTAssertTrue(suggest.exists)
+        XCTAssertLessThan(calories.frame.maxY, suggest.frame.minY)
         app.swipeUp()
         app.buttons["daily-goals-suggest"].tap()
-        app.buttons["Se forslag"].tap()
+        let see = app.buttons["Se forslag"]
+        let gain = app.buttons["goal-suggestion-intent-gain"]
+        let maintain = app.buttons["goal-suggestion-intent-maintain"]
+        let lose = app.buttons["goal-suggestion-intent-lose"]
+        let pace = app.descendants(matching: .any).matching(identifier: "goal-suggestion-pace").firstMatch
+        XCTAssertTrue(see.isHittable)
+        XCTAssertTrue(maintain.isHittable)
+        XCTAssertTrue(lose.isHittable)
+        XCTAssertTrue(gain.isHittable)
+        maintain.tap()
+        XCTAssertFalse(pace.exists)
+        gain.tap()
+        XCTAssertTrue(pace.exists)
+        see.tap()
         XCTAssertTrue(app.buttons["daily-goals-apply-suggestion"].waitForExistence(timeout: 3))
-        app.navigationBars["Beregn nytt forslag"].buttons["Avbryt"].tap()
+        let back = app.buttons["Tilbake"]
+        if !back.isHittable { app.swipeUp() }
+        back.tap()
+        XCTAssertTrue(pace.exists)
+        see.tap()
+        app.navigationBars["Beregn forslag"].buttons["Avbryt"].tap()
         app.swipeDown()
         XCTAssertEqual(app.textFields["daily-goals-calories"].value as? String, original)
         app.swipeUp()
@@ -118,6 +202,53 @@ final class DailyGoalsUITests: XCTestCase {
         openGoals(app)
         XCTAssertEqual(app.textFields["daily-goals-calories"].value as? String, original)
         app.navigationBars["Daglige mål"].buttons["Avbryt"].tap()
+    }
+
+    @MainActor
+    func testSuggestionAcceptsMissingInputsInlineAndDiscardsThemWhenReopened() throws {
+        let app = XCUIApplication()
+        let details = try JSONSerialization.data(withJSONObject: ["heightCm": 170, "gender": "kvinne"])
+        let encodedDetails = "<" + details.map { String(format: "%02x", $0) }.joined() + ">"
+        app.launchArguments += ["--skip-auth", "-personalDetails.00000000-0000-4000-8000-000000000001", encodedDetails]
+        app.launch()
+        openGoals(app)
+        let suggest = app.buttons["daily-goals-suggest"]
+        scrollAboveTabBar(suggest, in: app)
+        suggest.tap()
+
+        let calculator = app.navigationBars["Beregn forslag"]
+        XCTAssertTrue(calculator.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["goal-suggestion-height"].exists)
+        XCTAssertFalse(app.buttons["goal-suggestion-formula"].exists)
+        let see = app.buttons["Se forslag"]
+        XCTAssertTrue(see.waitForExistence(timeout: 3))
+        XCTAssertFalse(see.isEnabled)
+        let weight = app.buttons["goal-suggestion-weight"]
+        let age = app.buttons["goal-suggestion-age"]
+        let field = app.textFields["goal-measurement-value"]
+        let apply = app.buttons["goal-measurement-apply"]
+        for (button, value, unit) in [(weight, "72,5", "kg"), (age, "31", "år")] {
+            for _ in 0..<5 where !button.isHittable { app.swipeUp() }
+            XCTAssertTrue(button.isHittable)
+            button.tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 3))
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "measurement-picker-ruler").firstMatch.exists)
+            XCTAssertFalse(see.exists)
+            replace(field, with: value)
+            app.buttons["goal-suggestion-hide-keyboard"].tap()
+            for _ in 0..<5 where !apply.isHittable { app.swipeUp() }
+            apply.tap()
+            XCTAssertEqual(button.value as? String, "\(value) \(unit)")
+        }
+        XCTAssertTrue(see.isEnabled)
+        see.tap()
+        XCTAssertTrue(app.buttons["daily-goals-apply-suggestion"].waitForExistence(timeout: 5))
+        app.buttons["daily-goals-apply-suggestion"].tap()
+
+        scrollAboveTabBar(suggest, in: app)
+        suggest.tap()
+        XCTAssertTrue(calculator.waitForExistence(timeout: 5))
+        XCTAssertFalse(see.isEnabled)
     }
 
     @MainActor

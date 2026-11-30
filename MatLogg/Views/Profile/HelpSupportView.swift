@@ -14,7 +14,7 @@ struct HelpSupportView: View {
                 answer("Hva gjør jeg hvis matvaren mangler?", text: "Prøv å søke etter varen. Hvis du ikke finner den, kan du legge den inn manuelt. Bruk næringsverdiene fra emballasjen når du har dem.")
                 answer("Kan jeg bruke Spor Mat uten nett?", text: "Du kan logge mat med matvarer som finnes på enheten, og legge inn mat manuelt. Oppslag etter nye strekkoder og eksterne bilder trenger nett.")
                 answer("Hvor lagres dataene mine?", text: "Matloggene dine lagres på denne enheten. Vi tilbyr ikke skybackup eller synkronisering mellom enheter. Data kan gå tapt hvis du sletter appen eller mister telefonen. En konto gir ikke skybackup.")
-                answer("Hvordan eksporterer jeg data?", text: "Gå til Profil → Innstillinger → Data og lagring → Eksporter data. Eksporten er en JSON-kopi for innsyn og deling. Den kan ikke importeres tilbake i Spor Mat.")
+                answer("Hvordan eksporterer jeg data?", text: "Gå til Profil → Innstillinger → Data og lagring → Eksporter data. Du kan lagre eller dele kopien som en JSON-fil. Du kan ikke importere den tilbake i Spor Mat.")
             }
             .listRowBackground(AppColors.surface)
 

@@ -62,4 +62,28 @@ struct MeasurementPickerTests {
         picker.adjust(by: 1)
         #expect(picker.confirmedText() == "20,1")
     }
+
+    @Test func agePickerUsesWholeYearsWithinTheCalculationRange() {
+        let picker = MeasurementPickerViewModel(measurement: .age, initialText: "",
+                                                allowedRange: PersonalMeasurement.age.goalBounds)
+        #expect(picker.text == "30")
+        picker.select(tick: 0)
+        #expect(picker.confirmedText() == "18")
+        picker.text = "17"
+        #expect(picker.confirmedText() == nil)
+        picker.text = "30,5"
+        #expect(picker.confirmedText() == nil)
+        picker.text = "120"
+        picker.adjust(by: 1)
+        #expect(picker.confirmedText() == "120")
+    }
+
+    @Test func goalWeightPickerPreservesManualPrecisionWithinTheCalculationRange() {
+        let picker = MeasurementPickerViewModel(measurement: .weight, initialText: "350,25",
+                                                allowedRange: PersonalMeasurement.weight.goalBounds)
+        picker.select(tick: picker.selectedTick)
+        #expect(picker.confirmedText() == "350,25")
+        picker.text = "501"
+        #expect(picker.confirmedText() == nil)
+    }
 }

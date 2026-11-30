@@ -134,7 +134,8 @@ struct LoadingStateTests {
         #expect(try await repository.loadSummaries(userId: owner, dates: []).isEmpty)
     }
 
-    @Test func healthResetRejectsDelayedGoalAndWeightResponses() async throws {
+    @Test(arguments: [false, true])
+    func healthResetRejectsDelayedGoalAndWeightResponses(hasGoal: Bool) async throws {
         let repository = LoadingHealthRepository()
         let model = HealthProfileViewModel(repository: repository)
         let owner = UUID()
@@ -142,13 +143,16 @@ struct LoadingStateTests {
         let weights = Task { await model.loadWeightEntries(userId: owner) }
         try await waitUntil { repository.goalRequest != nil && repository.weightRequest != nil }
         #expect(model.isLoadingWeights)
+        #expect(!model.shouldOfferGoalSetup(to: owner))
         model.resetUserState()
-        repository.goalRequest?.resume(returning: Goal(userId: owner, goalType: "maintain", dailyCalories: 2000,
-            proteinTargetG: 100, carbsTargetG: 200, fatTargetG: 70))
+        let goal = hasGoal ? Goal(userId: owner, goalType: "maintain", dailyCalories: 2000,
+                                  proteinTargetG: 100, carbsTargetG: 200, fatTargetG: 70) : nil
+        repository.goalRequest?.resume(returning: goal)
         repository.weightRequest?.resume(returning: [WeightEntry(userId: owner, date: Date(), weightKg: 75)])
         await goals.value
         await weights.value
         #expect(model.currentGoal == nil)
+        #expect(!model.shouldOfferGoalSetup(to: owner))
         #expect(model.weightEntries.isEmpty)
         #expect(!model.isLoadingWeights)
     }

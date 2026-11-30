@@ -51,6 +51,36 @@ struct DomainReadFlowTests {
         #expect(model.goalLoadError == nil && model.weightLoadError == nil)
     }
 
+    @Test func goalSetupRequiresSuccessfulEmptyReadForCurrentOwner() async {
+        let repo = DomainHealthRepository()
+        let owner = UUID(), other = UUID()
+        let model = HealthProfileViewModel(repository: repo, personalDetailsStore: DomainDetailsStore())
+        #expect(!model.shouldOfferGoalSetup(to: owner))
+        #expect(!model.shouldOfferGoalSetup(to: nil))
+        await model.loadGoal(userId: owner)
+        #expect(model.shouldOfferGoalSetup(to: owner))
+        #expect(!model.shouldOfferGoalSetup(to: other))
+
+        repo.fails = true
+        await model.loadGoal(userId: owner)
+        #expect(!model.shouldOfferGoalSetup(to: owner))
+        #expect(model.goalLoadError != nil)
+
+        repo.fails = false
+        await model.loadGoal(userId: other)
+        #expect(!model.shouldOfferGoalSetup(to: owner))
+        #expect(model.shouldOfferGoalSetup(to: other))
+        let goal = Goal(userId: other, goalType: "maintain", dailyCalories: 2000,
+                        proteinTargetG: 100, carbsTargetG: 250, fatTargetG: 70)
+        model.acceptSavedGoal(goal)
+        #expect(!model.shouldOfferGoalSetup(to: other))
+
+        repo.goal = goal
+        await model.loadGoal(userId: other)
+        #expect(model.currentGoal?.id == goal.id)
+        #expect(!model.shouldOfferGoalSetup(to: other))
+    }
+
     @Test func favoritesRefreshFailureKeepsListAndRetryRecovers() async throws {
         try await withStore { store, url in
             let database = DatabaseService(store: store), owner = UUID()

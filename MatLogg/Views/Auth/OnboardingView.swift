@@ -1,134 +1,93 @@
 import SwiftUI
 
-/// First use reuses the ordinary search, amount selection and local save flow.
 struct OnboardingView: View {
     @EnvironmentObject private var auth: AuthViewModel
-    @StateObject private var flow = FirstLoggingFlowViewModel()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @State private var showScanner = false
-    let onLogComplete: (ReceiptPayload) -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    let onContinue: (AppTab) -> Void
 
     var body: some View {
         NavigationStack {
-            Group {
-                switch flow.step {
-                case .introduction:
-                    introduction
-                case .logging:
-                    FoodSearchView(
-                        focusOnAppear: true,
-                        isFirstLog: true,
-                        onScan: { showScanner = true },
-                        onLogComplete: onLogComplete
-                    )
-                }
-            }
-            .navigationTitle(flow.step == .introduction ? "Spor Mat" : "")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if flow.step == .logging {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Gå til Hjem") { auth.finishOnboarding() }
-                            .accessibilityIdentifier("first-log-skip")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink("Logg inn") { LoginView() }
-                        .accessibilityIdentifier("first-log-login")
-                }
-            }
+            introduction
+                .toolbar(.hidden, for: .navigationBar)
         }
         .tint(AppColors.action)
-        .fullScreenCover(isPresented: $showScanner) {
-            CameraView(onLogComplete: onLogComplete)
-        }
     }
 
     private var introduction: some View {
-        TabView(selection: Binding(
-            get: { flow.introPage },
-            set: { flow.selectPage($0) }
-        )) {
-            ForEach(FirstLoggingFlowViewModel.IntroPage.allCases, id: \.rawValue) { page in
-                introductionPage(page)
-                    .tag(page)
-            }
-        }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .background(AppColors.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) {
-            if verticalSizeClass != .compact {
-                introductionActions(for: flow.introPage)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 12)
-                    .frame(maxWidth: 560)
-                    .frame(maxWidth: .infinity)
-                    .background(AppColors.background)
-            }
-        }
-    }
-
-    private func introductionActions(for page: FirstLoggingFlowViewModel.IntroPage) -> some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 4) {
-                ForEach(FirstLoggingFlowViewModel.IntroPage.allCases, id: \.rawValue) { target in
-                    Button { changePage(target) } label: {
-                        Capsule()
-                            .fill(page == target ? AppColors.action : AppColors.separator)
-                            .frame(width: page == target ? 28 : 8, height: 8)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 0) {
+                    VStack(spacing: 8) {
+                        Image("MatLoggStartupLogo")
+                            .renderingMode(colorScheme == .dark ? .template : .original)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 100, height: 100)
+                            .foregroundStyle(AppColors.ink)
+                            .background {
+                                Circle()
+                                    .fill(RadialGradient(
+                                        colors: [AppColors.brand.opacity(0.25), AppColors.brand.opacity(0.08), .clear],
+                                        center: .center, startRadius: 12, endRadius: 74
+                                    ))
+                                    .frame(width: 148, height: 148)
+                            }
+                            .accessibilityHidden(true)
+                        Text("Spor Mat")
+                            .font(AppTypography.hero)
+                            .foregroundStyle(AppColors.deepInk)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Logg det du spiser, og få oversikt over dagen.")
+                            .font(AppTypography.body)
+                            .foregroundStyle(AppColors.textSecondary)
                     }
-                    .accessibilityLabel("Introside \(target.rawValue + 1) av 2: \(target.title)")
-                    .accessibilityAddTraits(page == target ? .isSelected : [])
-                }
-            }
-            PrimaryButton(title: page == .logging ? "Neste" : "Logg din første matvare") {
-                let animatesPage = page == .logging && !reduceMotion
-                withAnimation(animatesPage ? .easeInOut(duration: 0.32) : nil) {
-                    flow.advanceIntroduction()
-                }
-            }
-            .accessibilityIdentifier(page == .logging ? "onboarding-next" : "onboarding-start-logging")
-            if page == .logging {
-                Button("Hopp over intro") { flow.startLogging() }
-                    .font(AppTypography.bodyEmphasis)
-                    .foregroundStyle(AppColors.actionText)
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("onboarding-skip-intro")
-            }
-        }
-    }
-
-    private func introductionPage(_ page: FirstLoggingFlowViewModel.IntroPage) -> some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                VStack(spacing: 12) {
-                    Text(page.title)
-                        .font(AppTypography.hero)
-                        .foregroundStyle(AppColors.deepInk)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(page.message)
-                        .font(AppTypography.body)
-                        .foregroundStyle(AppColors.textSecondary)
+                    .padding(.top, min(128, max(0, geometry.size.height - 500) / 2))
+                    .padding(.bottom, 36)
+                    VStack(spacing: 4) {
+                        PrimaryButton(title: "Logg første matvare") { onContinue(.search) }
+                            .accessibilityIdentifier("onboarding-start-logging")
+                        Button { onContinue(.home) } label: {
+                            Text("Gå til Hjem")
+                                .font(AppTypography.bodyEmphasis)
+                                .foregroundStyle(AppColors.ink)
+                                .padding(.horizontal, 16)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("onboarding-go-home")
+                    }
+                    .disabled(auth.isLoading)
+                    Spacer(minLength: 24)
+                    VStack(spacing: 10) {
+                        if FeatureFlags.emailAuthenticationEnabled {
+                            NavigationLink {
+                                LoginView().toolbar(.visible, for: .navigationBar)
+                            } label: {
+                                Text("Logg inn")
+                                    .font(AppTypography.bodyEmphasis)
+                                    .foregroundStyle(AppColors.actionText)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                        } else {
+                            AppleSignInSection()
+                                .frame(maxWidth: 280)
+                        }
+                        Text("Konto er valgfri. Matloggen lagres på denne iPhonen uten skybackup.")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .accessibilityIdentifier("onboarding-local-storage-note")
+                    }
                 }
                 .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                if verticalSizeClass == .compact {
-                    introductionActions(for: page)
-                }
-                OnboardingIllustration(page: page)
+                .padding(24)
+                .frame(maxWidth: 440)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
-            .padding(24)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("onboarding-introduction")
+            .scrollBounceBehavior(.basedOnSize)
         }
-    }
-
-    private func changePage(_ page: FirstLoggingFlowViewModel.IntroPage) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.32)) {
-            flow.selectPage(page)
-        }
+        .background(AppColors.background.ignoresSafeArea())
     }
 }

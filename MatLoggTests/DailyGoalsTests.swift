@@ -167,7 +167,7 @@ struct DailyGoalsTests {
         let birthDate = calendar.date(byAdding: .year, value: -30, to: now)!
         let details = PersonalDetails(weightKg: 75, heightCm: 180, birthDate: birthDate, gender: .mann)
         let suggestionVM = GoalSuggestionViewModel(goal: original, details: details, now: now, calendar: calendar)
-        #expect(suggestionVM.usesPersonalDetails)
+        #expect(!suggestionVM.showsMissingDetails)
         let initial = try #require(suggestionVM.suggestion).calories
         suggestionVM.activity = .veldigHoy
         let active = try #require(suggestionVM.suggestion).calories
@@ -190,7 +190,7 @@ struct DailyGoalsTests {
     @Test func invalidPersonalDetailsDoNotProduceAGuessedSuggestion() {
         let details = PersonalDetails(weightKg: .infinity, heightCm: .nan, birthDate: Date())
         let vm = GoalSuggestionViewModel(goal: nil, details: details)
-        #expect(!vm.usesPersonalDetails)
+        #expect(vm.needsWeight && vm.needsHeight)
         #expect(vm.suggestion == nil)
     }
 
@@ -212,7 +212,32 @@ struct DailyGoalsTests {
             calendar: calendar
         )
         #expect(minor.suggestion == nil)
+        #expect(!minor.showsMissingDetails)
+        minor.ageText = "30"
+        #expect(minor.suggestion == nil)
         #expect(unspecified.suggestion == nil)
+        unspecified.formulaVariant = .mann
+        #expect(unspecified.suggestion == nil)
+    }
+
+    @Test func suggestionUsesTemporaryValuesOnlyForMissingDetails() throws {
+        let details = PersonalDetails(heightCm: 175)
+        let vm = GoalSuggestionViewModel(goal: nil, details: details)
+        #expect(vm.showsMissingDetails)
+        #expect(vm.needsWeight && !vm.needsHeight && vm.needsAge && vm.needsFormulaVariant)
+        vm.intent = .gain
+        vm.pace = .fast
+        vm.weightText = "72,5"
+        vm.heightText = "5"
+        vm.formulaVariant = .mann
+        vm.ageText = "17"
+        #expect(vm.suggestion == nil)
+        vm.ageText = "30"
+        let proposal = try #require(vm.suggestion)
+        #expect(proposal.intent == .gain && proposal.pace == .fast)
+        let reopened = GoalSuggestionViewModel(goal: nil, details: details)
+        #expect(reopened.weightText.isEmpty && reopened.ageText.isEmpty)
+        #expect(reopened.suggestion == nil)
     }
 
     @Test func savedGoalAndSyncEventSurviveReopeningLocalStore() async throws {

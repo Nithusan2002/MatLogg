@@ -311,7 +311,7 @@ private struct ProfileSettingsView: View {
                     ErrorMessageView(error).font(AppTypography.caption)
                 }
                 DisclosureGroup("Hva følger med?") {
-                    Text("En JSON-fil med matlogg, vann, lagrede måltider, daglige mål, vekthistorikk, personlige detaljer og favoritter for den aktive profilen.")
+                    Text("Kopien inneholder matlogg, vann, lagrede måltider, daglige mål, vekthistorikk, personlige detaljer og favoritter fra profilen du bruker nå. Filformatet er JSON.")
                         .font(AppTypography.secondary)
                         .foregroundStyle(AppColors.textSecondary)
                 }
@@ -324,7 +324,7 @@ private struct ProfileSettingsView: View {
                     } else {
                         Text("Ingen skybackup. Data kan gå tapt hvis du sletter appen eller mister telefonen.")
                     }
-                    Text("Eksporten er en kopi for innsyn og deling. Den kan ikke importeres tilbake i Spor Mat.")
+                    Text("Du kan lagre eller dele en kopi av dataene dine. Du kan ikke importere kopien tilbake i Spor Mat.")
                 }
             }
             .listRowBackground(AppColors.surface)

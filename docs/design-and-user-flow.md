@@ -183,8 +183,8 @@ Søkefelt og søkeknapp står på samme rad ved vanlig tekststørrelse.
 «Skann strekkode» og «Registrer manuelt» ligger som kompakte, sekundære
 handlinger på raden under, med minst 44 pt trykkflate. Ved stor tekst stables
 kontrollene i den scrollbare søkeflaten. Status vises bare når den har innhold,
-slik at favoritter og treff kommer høyere opp. Første logging beholder sine
-samlede handlingsvalg. Søkelogikk og datakilder er uendret.
+slik at favoritter og treff kommer høyere opp. «Logg første matvare» på
+introen åpner denne fanen.
 
 Søk-fanen har en fast inngang «Lagrede måltider» uten ekstra undertekst
 før favoritter og nylig brukt. Inngangen vises også når listen er tom,
@@ -570,20 +570,20 @@ måltider](saved-meals.md).
 Åpne appen
   → forsøk å gjenopprette eksisterende sesjon
   → opprett lokal profil automatisk når ingen konto er lagret
-  → Første måltid: søk med fokus, Skann og Manuelt
-  → velg matvare og kontroller mengde, enhet og måltid i produktkortet
+  → intro: Logg første matvare → Søk, eller Gå til Hjem → Hjem
+  → fra Søk: velg matvare og kontroller mengde, enhet og måltid i produktkortet
   → loggfør lokalt
-  → Hjem med bekreftelse og Angre
+  → Søk med bekreftelse og Angre
 ```
 
-«Gå til Hjem» avslutter førstegangsvisningen uten logging. «Logg inn» er en
-sekundær handling. Kort informasjon om lokal lagring og valgfrie konto/mål,
-personvernlenke og informasjon om manglende skybackup følger søket. Ved feil
-beholdes input slik at brukeren kan prøve igjen. Lokale treff og manuell
-registrering fungerer uten nett; eksterne katalogoppslag krever nett.
+Valg av Søk eller Hjem fullfører førstegangsvisningen per profil. Introen
+forklarer valgfri konto og lokal lagring uten skybackup. Personvernerklæringen
+finnes under Profil → Innstillinger → Personvern og valg. Ved feil beholdes
+input slik at brukeren kan prøve igjen. Lokale treff og manuell registrering
+fungerer uten nett. Eksterne katalogoppslag krever nett.
 
-Ingen introduksjons- eller målveiviser blokkerer første logging. Mål settes
-valgfritt under Profil → Daglige mål; oppstart oppretter ikke et skjult mål.
+Introen åpner første logging med ett trykk. Mål settes valgfritt under
+Profil → Daglige mål; oppstart oppretter ikke et skjult mål.
 Ved stor tekst stables søkehandlingene vertikalt, og innholdet kan rulles.
 Søkeresultatets bilde og fremdriftsindikator ligger over teksten ved
 tilgjengelighetsstørrelser, slik at navn, enhet og kilde får hele radbredden.
@@ -608,16 +608,25 @@ utkastet. «Lagre endringer» validerer feltene, lagrer lokalt og bekrefter
 «Målene er lagret på enheten». Ved feil beholdes utkastet, og brukeren kan prøve
 igjen. Under lagring er redigering og gjentatte lagretrykk deaktivert.
 
-«Beregn nytt forslag» åpner en separat veiviser med måltype, tempo,
-aktivitetsnivå og makrofordeling. Den bruker lagrede personopplysninger når
-beregningsgrunnlaget er gyldig. Et automatisk forslag krever gyldig vekt,
-høyde, alder 18+ og valg av kvinne- eller mannvarianten i voksenformelen.
-Ved manglende eller annet formelgrunnlag skal appen ikke gjette et generelt
-kaloritall; brukeren kan oppdatere Personlige detaljer eller angi eget mål.
-Resultatet fremhever «ca.» kalorier med enhet, med makroer i kompakte rader.
+Ved første måloppsett står «Beregn forslag» øverst, over feltene under
+«Skriv inn egne mål». Med lagrede mål vises tallene først, og «Beregn
+forslag» ligger under feltene.
+
+«Beregn forslag» viser måltypene som kort med hake på valgt mål.
+Tempo vises for vektendring, og aktivitetsnivå og makrofordeling ligger
+i menyvalg. Skjermen gjenbruker gyldige lagrede opplysninger og viser
+feltene som mangler i samme skjerm. Brukeren kan oppgi alder i år, vekt,
+høyde og kjønn ved behov. Et forslag krever gyldig grunnlag
+for voksenformelen. Brukeren kan også angi eget mål.
+Personvernmeldingen står før feltene. Vekt, høyde og alder åpner én horisontal
+tallskala om gangen i arket. Brukeren kan dra skalaen eller skrive inn tallet,
+og «Bruk verdi» bekrefter målingen i forslagets utkast. Feltene tilpasser antall
+kolonner etter bredde og tekststørrelse.
+«Se forslag» står nederst når tallvelgeren er lukket. Resultatet bruker
+dagskortets farger og fremhever «ca.» kalorier med enhet, med makroer i kompakte rader.
 Estimatforklaringen står under resultatkortet. «Bruk forslaget» er
-primærhandlingen og endrer bare utkastet; vanlig lagring kreves etterpå. Veiviseren
-oppdaterer ikke personopplysninger. Førstegangsbruk åpner logging direkte; mål settes valgfritt under Profil.
+primærhandlingen og endrer bare målutkastet. Brukeren må lagre på målskjermen.
+Nye opplysninger brukes bare i beregningen og lagres ikke i Personlige detaljer.
 
 Forslaget omtales som et «estimert startpunkt», ikke som en anbefaling eller
 fasit. Standardprofilene for makroer ligger innenfor NNR 2023-intervallene for
@@ -722,6 +731,11 @@ Kalorier og tilgjengelige makroverdier vises konsekvent. Brukere som velger kun
 loggføring får næringsoversikt uten målprogresjon. Måltall, gjenstående-verdi og
 progresjonskomponenter vises først når et mål er eksplisitt opprettet.
 
+På dagens Hjem-oversikt vises den valgfrie handlingen «Sett opp daglige mål»
+under næringstallene når appen har bekreftet at den aktive profilen mangler
+mål. Handlingen åpner det ordinære måloppsettet og følger innstillingen
+«Vis energi og mål». Etter lagring viser oversikten det nye målet.
+
 ## UX-tekst
 
 Bruk kort, konkret norsk og handling først:
@@ -805,27 +819,21 @@ Eksisterende validering avgjør om opplysningene kan brukes i beregningen.
 
 Etter forsøk på sesjonsgjenoppretting opprettes lokal profil automatisk ved
 første åpning uten lagret konto. Mislykket gjenoppretting av en kjent konto
-beholder eksplisitt innloggingsinngang, uten å bytte eier automatisk. Førstegangsvisningen åpner to korte, sveipbare introsider: «Matlogging gjort enkelt»
-og «Oversikt på dine premisser». Lokalt bundlete fotografier viser en frokostskål og pizza. Native
-SwiftUI-sidevisning følger fingeren under sveiping. Hver side er rullbar, med
-overskrift og tekst over bildet. «Neste» åpner side 2, som forklarer valgfri
-konto og mål samt lokal lagring uten skybackup. «Hopp over intro» på side 1 og
-«Logg din første matvare» på side 2 åpner søk, skanning og manuell registrering
-på samme flate. Søk får automatisk fokus ved standard tekststørrelser.
-Ved tilgjengelighetsstørrelser og med VoiceOver åpnes tastaturet når brukeren
-velger søkefeltet. Informasjon om lokal lagring og personvernlenken ligger i
-den rullbare listen. Innlogging er sekundær.
+beholder eksplisitt innloggingsinngang, uten å bytte eier automatisk. Den
+rullbare introen «Spor Mat» gir to direkte valg. «Logg første
+matvare» åpner den vanlige Søk-fanen med bunnmenyen synlig. Tastaturet åpnes
+når brukeren aktiverer søkefeltet. Tekstknappen «Gå til Hjem» åpner Hjem.
+I piloten åpner Apples egen knapp nederst Apples dialog direkte. Teksten under
+knappen forklarer valgfri konto og lokal lagring uten skybackup.
 
-Introen krever to trykk før logging, eller ett med «Hopp over intro»; målberegning, separat personvernside og oppsummering inngår ikke i oppstarten. Måloppsett gjenbruker Profil → Daglige mål. Kamera etterspørres først
+Introen krever ett trykk før logging. Måloppsett finnes under
+Profil → Daglige mål. Kamera etterspørres først
 etter valgt skanning. Produktkortet beholder mengde, enhet, kilde og måltid.
 
-Bekreftet lokal lagring åpner Hjem med eksisterende kvittering og Angre.
-Kvitteringen har også en synlig «Lukk bekreftelse»-knapp, slik at brukeren
-kan frigjøre de underliggende matradene uten å angre loggingen eller vente.
-«Gå til Hjem» avslutter også førstegangsvisningen; ellers starter den på introen ved
-neste åpning. Angre starter ikke onboarding på nytt. Tidligere fullført
-onboarding bevares. Normalflyten har fire skjermer og fire trykk pluss tekstinntasting
-for lokalt treff med passende foreslått mengde og måltid.
+Ved lagring fra Søk vises vanlig kvittering med «Angre» og «Lukk
+bekreftelse» på Søk-fanen. Introen fullføres når brukeren velger Søk eller
+Hjem. Hvis appen lukkes før et valg, vises introen igjen neste gang. Fullført
+onboarding per profil bevares, også ved «Angre».
 
 ## Antall og porsjonslogging (2026-10-02)
 
@@ -850,10 +858,10 @@ enn skjermen når Dynamic Type skalerer opp.
 Hjem og Profil bruker «Lagret på denne enheten» uavhengig av nettstatus eller
 hvilende kø. Ingen ventende opplasting/retry presenteres i lokal modus.
 Konto beskrives som innlogging uten skybackup, også ved bekreftet kontokobling.
-Første logging viser kort informasjon om datatap og eksport i den scrollbare
-listen, før søket er startet. Informasjonen skal ikke låses til bunnen og
-fortrenge handlinger ved store tilgjengelighetsstørrelser. Profil → Innstillinger
-har samme forklaring og «Eksporter data», med tydelig tekst om manglende import.
+Introen forteller at matloggen lagres lokalt uten skybackup.
+Profil → Innstillinger forklarer datatap og tilbyr «Eksporter data», med
+tydelig tekst om manglende import. Personvernerklæringen ligger under
+«Personvern og valg».
 Eksisterende tokens, tabbar-clearance og systemdeling beholdes.
 
 ### Bearbeidingsgrad på produktkortet (2026-10-03)
@@ -1045,7 +1053,7 @@ Beregningen er lokal og avgrenset til aktiv profileier, uten nye lagrede
 verdier, synkhendelser, premier, varsler eller pressende budskap.
 
 
-### Onboardingfoto (2026-10-05)
+### Foto fra tidligere onboarding (2026-10-05)
 
 Bildene er lokalt bundlet (1000 px bredde), uten nettverkskall.
 - OnboardingBreakfast: Livilla Latini, [Pexels](https://www.pexels.com/photo/a-bowl-of-oatmeal-with-berries-and-raspberries-27850094/).

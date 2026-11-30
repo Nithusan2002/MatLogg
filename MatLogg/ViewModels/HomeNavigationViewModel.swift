@@ -7,9 +7,20 @@ final class HomeNavigationViewModel: ObservableObject {
     @Published private(set) var isOnboarding = false
     @Published private(set) var savedMealReceipt: SavedMealReceipt?
 
+    private let appState: AppState
+    private let auth: AuthViewModel
+
     init(appState: AppState, auth: AuthViewModel, savedMeals: SavedMealsViewModel) {
+        self.appState = appState
+        self.auth = auth
         appState.$selectedTab.removeDuplicates().assign(to: &$selectedTab)
         auth.$isOnboarding.removeDuplicates().assign(to: &$isOnboarding)
         savedMeals.$receipt.removeDuplicates().assign(to: &$savedMealReceipt)
+    }
+
+    func completeOnboarding(opening tab: AppTab) {
+        guard auth.isOnboarding, !auth.isLoading else { return }
+        appState.selectedTab = tab
+        auth.finishOnboarding()
     }
 }
