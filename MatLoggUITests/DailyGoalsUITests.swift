@@ -83,7 +83,11 @@ final class DailyGoalsUITests: XCTestCase {
         for (field, value) in [("calories", "2000"), ("protein", "100"), ("carbs", "250"), ("fat", "70")] {
             let input = app.textFields["daily-goals-\(field)"]
             XCTAssertTrue(input.waitForExistence(timeout: 5))
+            scrollAboveTabBar(input, in: app)
             replace(input, with: value)
+            let hideKeyboard = app.buttons["Ferdig"]
+            XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 3))
+            hideKeyboard.tap()
         }
         save(app)
         XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
@@ -237,13 +241,27 @@ final class DailyGoalsUITests: XCTestCase {
             XCTAssertTrue(button.isHittable)
             button.tap()
             XCTAssertTrue(field.waitForExistence(timeout: 3))
-            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "measurement-picker-ruler").firstMatch.exists)
+            let ruler = app.descendants(matching: .any).matching(identifier: "measurement-picker-ruler").firstMatch
+            XCTAssertTrue(ruler.exists)
             XCTAssertFalse(see.exists)
-            replace(field, with: value)
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+            let old = field.value as? String ?? ""
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + value)
+            XCTAssertEqual(field.value as? String, value)
             app.buttons["goal-suggestion-hide-keyboard"].tap()
+            let confirmed: String
+            if unit == "år" {
+                let start = ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+                let end = start.withOffset(CGVector(dx: -36, dy: 0))
+                start.press(forDuration: 0.05, thenDragTo: end)
+                confirmed = try XCTUnwrap(field.value as? String)
+                XCTAssertGreaterThan(try XCTUnwrap(Int(confirmed)), 31)
+            } else {
+                confirmed = value
+            }
             for _ in 0..<5 where !apply.isHittable { app.swipeUp() }
             apply.tap()
-            XCTAssertEqual(button.value as? String, "\(value) \(unit)")
+            XCTAssertEqual(button.value as? String, "\(confirmed) \(unit)")
         }
         XCTAssertTrue(see.isEnabled)
         see.tap()

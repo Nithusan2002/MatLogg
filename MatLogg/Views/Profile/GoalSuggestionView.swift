@@ -367,7 +367,7 @@ struct GoalSuggestionView: View {
 
     private func macroRow(_ title: String, grams: Float) -> some View {
         LabeledContent {
-            Text("\(grams.formatted(.number.precision(.fractionLength(0...1)))) g/dag")
+            Text("\(grams.formatted(.number.precision(.fractionLength(0)))) g/dag")
                 .font(AppTypography.bodyEmphasis)
                 .foregroundStyle(AppColors.ink)
         } label: {

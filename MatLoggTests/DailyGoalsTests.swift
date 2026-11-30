@@ -187,6 +187,26 @@ struct DailyGoalsTests {
         #expect(repository.saved.isEmpty)
     }
 
+    @Test func automaticSuggestionUsesTheSameWholeGramsInThePreviewAndDraft() throws {
+        let wizard = GoalSuggestionViewModel(goal: nil, details: PersonalDetails(weightKg: 80, heightCm: 166))
+        wizard.ageText = "30"
+        wizard.formulaVariant = .mann
+        let proposal = try #require(wizard.suggestion)
+        #expect(proposal.calories == 2330)
+        #expect(proposal.macros.proteinG == 87)
+        #expect(proposal.macros.carbsG == 291)
+        #expect(proposal.macros.fatG == 91)
+
+        let repository = GoalRepositoryStub()
+        let editor = DailyGoalsViewModel(repository: repository)
+        editor.begin(goal: nil, userId: UUID())
+        editor.apply(proposal)
+        #expect(editor.protein == "87")
+        #expect(editor.carbs == "291")
+        #expect(editor.fat == "91")
+        #expect(repository.saved.isEmpty)
+    }
+
     @Test func invalidPersonalDetailsDoNotProduceAGuessedSuggestion() {
         let details = PersonalDetails(weightKg: .infinity, heightCm: .nan, birthDate: Date())
         let vm = GoalSuggestionViewModel(goal: nil, details: details)

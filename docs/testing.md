@@ -358,6 +358,16 @@ app-ID og egne testbundle-ID-er.
 Sesjonstestene dekker også mislykket gjenoppretting av kjent konto, bevart
 lokal profil ved innloggingsfeil og valgfri innlogging før første logging.
 
+#### Oppdatert intro og måloppsett – fysisk QA 30. november 2026
+
+På iPhone 17 bestod begge inngangene fra introen og kontrollen av at et forslag
+må velges eksplisitt, med `Onboarding QA` på `c5a6c45`. Med lokale endringer
+bare i UI-testen bestod også inntasting og draing av alder, gjenåpning av
+forslagsarket og eksplisitt lagring av manuelle mål. Resultater ligger i
+`/tmp/MatLoggOnboardingPhysical.AosnUH/`, `/tmp/MatLoggOnboardingPhysicalRetry.AjCIS3/`
+og `/tmp/MatLoggOnboardingPhysicalSave.qaj893/`. Visuell kontroll av
+dagskortet og hvor jevnt linjalene beveger seg, gjenstår.
+
 ## Supabase
 
 Fra repo-roten:

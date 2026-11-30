@@ -50,9 +50,9 @@ final class DailyGoalsViewModel: ObservableObject {
         guard !isSaving else { return }
         self.suggestion = suggestion
         calories = String(suggestion.calories)
-        protein = Self.display(suggestion.macros.proteinG)
-        carbs = Self.display(suggestion.macros.carbsG)
-        fat = Self.display(suggestion.macros.fatG)
+        protein = String(Int(suggestion.macros.proteinG))
+        carbs = String(Int(suggestion.macros.carbsG))
+        fat = String(Int(suggestion.macros.fatG))
         errors = [:]
         errorMessage = nil
     }
@@ -204,7 +204,11 @@ final class GoalSuggestionViewModel: ObservableObject {
         )
         guard let result = GoalCalculator.calculateSuggestion(input: input) else { return nil }
         let kcal = GoalCalculator.roundedDisplay(result.suggestedCalories)
-        return GoalSuggestion(calories: kcal, macros: GoalCalculator.calculateMacros(kcal: kcal, preset: preset),
+        let macros = GoalCalculator.calculateMacros(kcal: kcal, preset: preset)
+        let roundedMacros = MacroTargets(proteinG: macros.proteinG.rounded(),
+                                        carbsG: macros.carbsG.rounded(),
+                                        fatG: macros.fatG.rounded())
+        return GoalSuggestion(calories: kcal, macros: roundedMacros,
                               intent: intent, pace: pace, activity: activity)
     }
 
