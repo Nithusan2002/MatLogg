@@ -5,6 +5,7 @@ struct OnboardingView: View {
     @EnvironmentObject private var auth: AuthViewModel
     @StateObject private var flow = FirstLoggingFlowViewModel()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showScanner = false
     let onLogComplete: (ReceiptPayload) -> Void
 
@@ -23,13 +24,12 @@ struct OnboardingView: View {
                     )
                 }
             }
-            .navigationTitle("Spor Mat")
+            .navigationTitle(flow.step == .introduction ? "Spor Mat" : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if flow.step == .logging {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Hjem") { auth.finishOnboarding() }
-                            .accessibilityLabel("Gå til Hjem")
+                        Button("Gå til Hjem") { auth.finishOnboarding() }
                             .accessibilityIdentifier("first-log-skip")
                     }
                 }
@@ -58,41 +58,52 @@ struct OnboardingView: View {
         .tabViewStyle(.page(indexDisplayMode: .never))
         .background(AppColors.background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    ForEach(FirstLoggingFlowViewModel.IntroPage.allCases, id: \.rawValue) { page in
-                        Button { changePage(page) } label: {
-                            Capsule()
-                                .fill(flow.introPage == page ? AppColors.action : AppColors.separator)
-                                .frame(width: flow.introPage == page ? 28 : 8, height: 8)
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel("Introside \(page.rawValue + 1) av 2: \(page.title)")
-                        .accessibilityAddTraits(flow.introPage == page ? .isSelected : [])
+            if verticalSizeClass != .compact {
+                introductionActions(for: flow.introPage)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                    .background(AppColors.background)
+            }
+        }
+    }
+
+    private func introductionActions(for page: FirstLoggingFlowViewModel.IntroPage) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 4) {
+                ForEach(FirstLoggingFlowViewModel.IntroPage.allCases, id: \.rawValue) { target in
+                    Button { changePage(target) } label: {
+                        Capsule()
+                            .fill(page == target ? AppColors.action : AppColors.separator)
+                            .frame(width: page == target ? 28 : 8, height: 8)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .accessibilityLabel("Introside \(target.rawValue + 1) av 2: \(target.title)")
+                    .accessibilityAddTraits(page == target ? .isSelected : [])
                 }
-                PrimaryButton(title: flow.introPage == .logging ? "Neste" : "Logg din første matvare") {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.32)) {
-                        flow.advanceIntroduction()
-                    }
+            }
+            PrimaryButton(title: page == .logging ? "Neste" : "Logg din første matvare") {
+                let animatesPage = page == .logging && !reduceMotion
+                withAnimation(animatesPage ? .easeInOut(duration: 0.32) : nil) {
+                    flow.advanceIntroduction()
                 }
-                .accessibilityIdentifier(flow.introPage == .logging ? "onboarding-next" : "onboarding-start-logging")
+            }
+            .accessibilityIdentifier(page == .logging ? "onboarding-next" : "onboarding-start-logging")
+            if page == .logging {
                 Button("Hopp over intro") { flow.startLogging() }
                     .font(AppTypography.bodyEmphasis)
                     .foregroundStyle(AppColors.actionText)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("onboarding-skip-intro")
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 12)
-            .background(AppColors.background)
         }
     }
 
     private func introductionPage(_ page: FirstLoggingFlowViewModel.IntroPage) -> some View {
         ScrollView {
             VStack(spacing: 28) {
-                OnboardingIllustration(page: page)
                 VStack(spacing: 12) {
                     Text(page.title)
                         .font(AppTypography.hero)
@@ -104,10 +115,10 @@ struct OnboardingView: View {
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                Text("Uten konto. Lagres på denne iPhonen.")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .multilineTextAlignment(.center)
+                if verticalSizeClass == .compact {
+                    introductionActions(for: page)
+                }
+                OnboardingIllustration(page: page)
             }
             .padding(24)
             .frame(maxWidth: 560)

@@ -807,10 +807,14 @@ Etter forsøk på sesjonsgjenoppretting opprettes lokal profil automatisk ved
 første åpning uten lagret konto. Mislykket gjenoppretting av en kjent konto
 beholder eksplisitt innloggingsinngang, uten å bytte eier automatisk. Førstegangsvisningen åpner to korte, sveipbare introsider: «Matlogging gjort enkelt»
 og «Oversikt på dine premisser». Lokalt bundlete fotografier viser en frokostskål og pizza. Native
-SwiftUI-sidevisning følger fingeren under sveiping; hver side er rullbar. «Neste» åpner side 2, mens «Logg din første matvare»
-og «Hopp over intro» åpner søk med fokus, skanning og manuell
-registrering på samme flate. Kort informasjon om lokal lagring, valgfri konto
-og mål samt personvernlenke følger søket. Innlogging er sekundær.
+SwiftUI-sidevisning følger fingeren under sveiping. Hver side er rullbar, med
+overskrift og tekst over bildet. «Neste» åpner side 2, som forklarer valgfri
+konto og mål samt lokal lagring uten skybackup. «Hopp over intro» på side 1 og
+«Logg din første matvare» på side 2 åpner søk, skanning og manuell registrering
+på samme flate. Søk får automatisk fokus ved standard tekststørrelser.
+Ved tilgjengelighetsstørrelser og med VoiceOver åpnes tastaturet når brukeren
+velger søkefeltet. Informasjon om lokal lagring og personvernlenken ligger i
+den rullbare listen. Innlogging er sekundær.
 
 Introen krever to trykk før logging, eller ett med «Hopp over intro»; målberegning, separat personvernside og oppsummering inngår ikke i oppstarten. Måloppsett gjenbruker Profil → Daglige mål. Kamera etterspørres først
 etter valgt skanning. Produktkortet beholder mengde, enhet, kilde og måltid.

@@ -640,6 +640,11 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertFalse(app.secureTextFields["Passord"].exists)
         XCTAssertFalse(app.buttons["Logg inn med e-post"].exists)
         XCTAssertFalse(app.buttons["Ny i Spor Mat? Opprett konto med e-post"].exists)
+        let accountBar = app.navigationBars["Konto"]
+        XCTAssertTrue(accountBar.buttons.firstMatch.isHittable)
+        accountBar.buttons.firstMatch.tap()
+        XCTAssertTrue(app.textFields["food-search-field"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["first-log-skip"].isHittable)
     }
 
     @MainActor
@@ -814,6 +819,7 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(app.buttons["onboarding-next"].waitForExistence(timeout: 10))
         app.swipeLeft()
         XCTAssertTrue(app.buttons["onboarding-start-logging"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "uten skybackup")).firstMatch.isHittable)
         app.swipeRight()
         XCTAssertTrue(app.buttons["onboarding-next"].waitForExistence(timeout: 5))
         app.buttons["onboarding-next"].tap()
@@ -941,11 +947,17 @@ final class MatLoggUITests: XCTestCase {
         start.tap()
         let field = app.textFields["food-search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        // At accessibility sizes, dismiss the keyboard before inspecting the
-        // vertically stacked alternatives in the scrollable first-use list.
-        if app.keyboards.firstMatch.waitForExistence(timeout: 5) {
-            app.buttons["Ferdig"].tap()
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        let scan = app.buttons["Skann strekkode"]
+        for _ in 0..<8 {
+            if scan.isHittable { break }
+            app.collectionViews.firstMatch.swipeUp()
         }
+        XCTAssertTrue(scan.isHittable)
+        scan.tap()
+        let closeScanner = app.buttons["Avbryt"]
+        XCTAssertTrue(closeScanner.waitForExistence(timeout: 5))
+        closeScanner.tap()
         let manual = app.buttons["food-search-manual-registration"]
         for _ in 0..<8 {
             if manual.isHittable { break }
@@ -956,6 +968,7 @@ final class MatLoggUITests: XCTestCase {
         screenshot.name = "Første logging – stor tekst"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+        XCTAssertTrue(app.buttons["first-log-skip"].isHittable)
         app.buttons["first-log-skip"].tap()
         XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
         app.terminate()

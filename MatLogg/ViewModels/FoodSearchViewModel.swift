@@ -15,6 +15,7 @@ final class FoodSearchViewModel: ObservableObject {
     @Published private(set) var query = ""
     @Published private(set) var resultSections = FoodSearchResultSections.empty
     var results: [Product] { resultSections.all }
+    @Published private var isUpdatingResults = false
     @Published private(set) var recent: [Product] = []
     @Published private(set) var favorites: [Product] = []
     @Published private(set) var suggestions: [Product] = []
@@ -68,6 +69,11 @@ final class FoodSearchViewModel: ObservableObject {
 
     var hasQuery: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    var showsEmptyResults: Bool {
+        hasQuery && results.isEmpty && !isLoading && !isLoadingCatalog && !isUpdatingResults
+            && loadError == nil && searchError == nil && phase != .searching
+    }
+
     init(repository: any FoodSearchRepository) { self.repository = repository }
 
     func load(owner: UUID?) async {
@@ -119,6 +125,7 @@ final class FoodSearchViewModel: ObservableObject {
         loadID = UUID()
         resultsID = UUID()
         resultsTask?.cancel()
+        isUpdatingResults = false
         cancelSearch()
         self.owner = owner
         selectionID = UUID()
@@ -142,6 +149,7 @@ final class FoodSearchViewModel: ObservableObject {
         guard query != limited else { return }
         cancelSearch()
         query = limited
+        resultSections = .empty
         remoteProducts = []
         selectionError = nil
         updateResults()
@@ -293,7 +301,8 @@ final class FoodSearchViewModel: ObservableObject {
         resultsTask?.cancel()
         let request = UUID()
         resultsID = request
-        guard hasQuery else { resultSections = .empty; return }
+        isUpdatingResults = hasQuery
+        guard isUpdatingResults else { return }
         let query = query
         let library = library
         let remote = remoteProducts
@@ -308,6 +317,7 @@ final class FoodSearchViewModel: ObservableObject {
             globalResults = FoodSearchMatcher.unique(computed.all + globalResults).filter { product in
                 !computed.all.contains { $0.id == product.id }
             }
+            isUpdatingResults = false
         }
     }
 

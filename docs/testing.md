@@ -309,6 +309,13 @@ xcodebuild test -project MatLogg.xcodeproj -scheme MatLogg \
 
 ### Første logging
 
+For manuell kontroll på iPhone, velg **Onboarding QA** og telefonen i Xcode
+og trykk ⌘R. Schemet installerer **Spor Mat Onboarding QA** med separat
+bundle-ID, datacontainer og nøkkelring. Det bruker en syntetisk
+kontokonfigurasjon og registrerer ingen innloggingslenker. En fersk
+QA-installasjon starter i introen. For å gjenta første oppstart etter
+fullført onboarding kan du slette QA-appen og kjøre schemet igjen.
+
 Kjør på en dedikert QA-simulator. UI-testene overstyrer lokal profiloppslag
 ved første launch for å opprette en ny testprofil; ved gjenåpning fjernes
 overstyringen og den lagrede profilen brukes. De sletter ikke domeneinnhold.

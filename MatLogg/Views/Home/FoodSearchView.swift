@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 private struct FoodSearchRepositoryKey: EnvironmentKey {
     static let defaultValue: (any FoodSearchRepository)? = nil
@@ -48,6 +49,7 @@ private struct FoodSearchContent: View {
     @State private var showSavedMeals = false
     @State private var showManualProduct = false
     @State private var showsLoggingCalendar = false
+    @State private var didRequestFirstLogFocus = false
     @FocusState private var searchFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let productSelectionContent: ((Product) -> AnyView)?
@@ -96,9 +98,13 @@ private struct FoodSearchContent: View {
         .padding(.top, 8)
         .background(AppColors.background.ignoresSafeArea())
         .task(id: authViewModel.currentUser?.id) {
+            if isFirstLog && focusOnAppear && !didRequestFirstLogFocus
+                && !dynamicTypeSize.isAccessibilitySize && !UIAccessibility.isVoiceOverRunning {
+                didRequestFirstLogFocus = true
+                searchFocused = true
+            }
             await viewModel.load(owner: authViewModel.currentUser?.id)
-            guard !Task.isCancelled else { return }
-            if focusOnAppear { searchFocused = true }
+            if !isFirstLog && focusOnAppear && !Task.isCancelled { searchFocused = true }
         }
         .task(id: authViewModel.currentUser?.id) {
             await draftViewModel.load(owner: authViewModel.currentUser?.id)
@@ -191,7 +197,7 @@ private struct FoodSearchContent: View {
                 }
 
                 if isFirstLog {
-                    if dynamicTypeSize.isAccessibilitySize {
+                    if dynamicTypeSize >= .xxxLarge {
                         VStack(spacing: 8) { searchButton; scanButton; manualRegistrationButton }
                     } else {
                         HStack(spacing: 8) { searchButton; scanButton; manualRegistrationButton }
@@ -319,7 +325,8 @@ private struct FoodSearchContent: View {
 
     private var manualRegistrationButton: some View {
         Button { searchFocused = false; showManualProduct = true } label: {
-            actionLabel(isFirstLog ? "Manuelt" : "Registrer manuelt", symbol: "square.and.pencil")
+            actionLabel(isFirstLog && dynamicTypeSize < .xxxLarge ? "Manuelt" : "Registrer manuelt",
+                        symbol: "square.and.pencil")
                 .font(isFirstLog ? AppTypography.bodyEmphasis : AppTypography.secondaryEmphasis)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
@@ -327,6 +334,7 @@ private struct FoodSearchContent: View {
                 .foregroundColor(AppColors.actionText)
                 .background(AppColors.surface, in: RoundedRectangle(cornerRadius: 12))
         }
+        .accessibilityLabel("Registrer manuelt")
         .accessibilityIdentifier("food-search-manual-registration")
     }
 
@@ -356,6 +364,7 @@ private struct FoodSearchContent: View {
                 .foregroundColor(AppColors.actionText)
                 .background(AppColors.surface, in: RoundedRectangle(cornerRadius: 12))
         }
+        .accessibilityLabel("Skann strekkode")
     }
 
     @ViewBuilder
@@ -555,13 +564,13 @@ private struct FoodSearchContent: View {
             Label("På denne iPhonen", systemImage: "iphone")
                 .font(AppTypography.captionEmphasis)
                 .foregroundStyle(AppColors.ink)
-            Text("Konto og mål er valgfrie. Matloggene lagres uten skybackup og kan gå tapt hvis du sletter appen eller mister telefonen. Du kan eksportere en kopi under Profil.")
+            Text("Konto og mål er valgfrie. Matloggene lagres uten skybackup og kan gå tapt hvis du sletter appen eller mister telefonen. Du kan eksportere en kopi under Profil → Innstillinger.")
                 .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("local-storage-explanation")
             if let url = PrivacyConstants.privacyPolicyURL {
-                Link("Personvern", destination: url)
+                Link("Les personvernerklæringen", destination: url)
                     .font(AppTypography.captionEmphasis)
                     .frame(minHeight: 44, alignment: .leading)
             }
@@ -756,12 +765,14 @@ private struct FoodSearchContent: View {
                 productRows(viewModel.resultSections.other)
             }
             .listRowBackground(AppColors.surface)
-        } else if viewModel.results.isEmpty && viewModel.phase != .searching && viewModel.phase != .failure {
+        } else if viewModel.showsEmptyResults {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(viewModel.phase == .local ? "Ingen lokale treff" : "Ingen treff")
                         .font(AppTypography.sectionTitle)
-                    Text("Prøv et kortere navn, skann strekkoden eller registrer matvaren manuelt.")
+                    Text(isFirstLog && viewModel.phase == .local
+                         ? "Trykk Søk for å lete etter flere produkter, eller prøv et kortere navn."
+                         : "Prøv et kortere navn, skann strekkoden eller registrer matvaren manuelt.")
                         .font(AppTypography.body).foregroundColor(AppColors.textSecondary)
                 }
                 .padding(.vertical, 8)
@@ -826,6 +837,7 @@ private struct FoodSearchContent: View {
     }
 
     private func submitSearch() {
+        guard viewModel.hasQuery, !viewModel.isLoading, viewModel.phase != .searching else { return }
         searchFocused = false
         viewModel.search()
     }

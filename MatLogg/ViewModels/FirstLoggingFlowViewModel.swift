@@ -18,7 +18,7 @@ final class FirstLoggingFlowViewModel: ObservableObject {
         var message: String {
             switch self {
             case .logging: return "Søk etter mat eller skann strekkoden. Velg mengde og lagre."
-            case .overview: return "Se hva du har spist. Sett egne mål hvis du ønsker."
+            case .overview: return "Se hva du har spist, med eller uten mål. Du kan bruke appen uten konto. Matloggen lagres på denne iPhonen uten skybackup."
             }
         }
     }

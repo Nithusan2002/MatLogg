@@ -54,7 +54,7 @@ SOM: ny bruker
 SÅ AT: jeg kan begynne på en måte som passer meg
 
 Acceptance Criteria:
-□ «Logg din første matvare» eller «Hopp over intro» åpner søk med fokus, skann/manuell som alternativer og kort personverntekst
+□ «Logg din første matvare» eller «Hopp over intro» åpner søk, skann/manuell som alternativer og kort personverntekst. Søk får automatisk fokus unntatt ved tilgjengelighetsstørrelser og med VoiceOver.
 □ Små skjermer, liggende retning og store tekststørrelser kan scrolle som tilgjengelighetsfallback
 □ Første logging krever ikke mål; mål settes senere under Profil → Daglige mål
 □ Automatisk lokal oppstart oppretter ikke et skjult mål
@@ -454,8 +454,8 @@ Acceptance Criteria:
 
 | Steg | Innhold og handling |
 |------|---------------------|
-| **1. Intro (to sider)** | Visuelle eksempler på logging og dagsoversikt. «Neste» viser side 2; «Logg din første matvare» og «Hopp over intro» åpner logging. |
-| **2. Første matvare** | Søk med fokus, Skann og Manuelt. Kort informasjon om lokal lagring, valgfri konto og mål, samt personvernlenke. «Logg inn» er sekundær; «Gå til Hjem» hopper over logging. |
+| **1. Intro (to sider)** | Side 1 forklarer logging og tilbyr «Neste» og «Hopp over intro». Side 2 forklarer dagsoversikt, valgfri konto og mål samt lokal lagring uten skybackup. «Logg din første matvare» åpner logging. |
+| **2. Første matvare** | Søk, Skann og manuell registrering. Kort informasjon om lokal lagring, valgfri konto og mål, samt personvernlenke. «Logg inn» er sekundær. «Gå til Hjem» hopper over logging. |
 | **3. Produktkort** | Kontroller mengde, enhet, kilde og måltid før eksplisitt lokal logging. |
 | **4. Hjem** | Bekreftelse og Angre etter vellykket lagring. Mål kan settes senere under Profil → Daglige mål. |
 
@@ -465,7 +465,8 @@ Akseptansekriterier i tillegg til US-1.2:
 - Avbrutt flyt starter på introen ved neste åpning; Angre starter ikke onboarding på nytt.
 - Tidligere fullført onboarding bevares.
 - Lagringsfeil beholder input og fullfører ikke førstegangsvisningen.
-- Stor tekst gir vertikale søkehandlinger og rullbart innhold; kamera etterspørres først ved valgt skanning.
+- Stor tekst gir vertikale søkehandlinger og rullbart innhold. Kamera etterspørres først ved valgt skanning.
+- Meldingen om manglende treff vises etter at katalogen og resultatene er klare. Lokale treff kan brukes mens katalogen klargjøres.
 
 Den tidligere målveiviseren er bevart i kode uten aktiv inngang. Den gamle
 flertrinnsbeskrivelsen er erstattet av denne flyten. Se også

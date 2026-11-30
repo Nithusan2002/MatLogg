@@ -67,6 +67,8 @@ struct FoodSearchLoadingTests {
         products.pending = nil
         try await waitUntil { !model.isLoading }
         #expect(model.isLoadingCatalog)
+        model.setQuery("uten treff")
+        #expect(!model.showsEmptyResults)
         model.setQuery("havre")
         try await waitUntil { model.results.map(\.id) == [item.id] }
         #expect(model.results.map(\.id) == [item.id])
@@ -78,6 +80,10 @@ struct FoodSearchLoadingTests {
         #expect(products.favoriteReadCount == 1)
         #expect(!model.isLoadingCatalog)
         #expect(model.results.map(\.id) == [item.id])
+        model.setQuery("uten treff")
+        #expect(model.results.isEmpty)
+        #expect(!model.showsEmptyResults)
+        try await waitUntil { model.showsEmptyResults }
     }
 
     @Test func quickChoicesSkipTheFullProductLibrary() async throws {
