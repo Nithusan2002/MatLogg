@@ -46,7 +46,7 @@ struct GoalMeasurementEditor: View {
             Text("Dra skalaen eller trykk på tallet.")
                 .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textSecondary)
-            MeasurementRuler(viewModel: viewModel, acceptsScrollSelection: !editingValue.wrappedValue)
+            MeasurementRuler(viewModel: viewModel, acceptsDragSelection: !editingValue.wrappedValue)
             if let error = viewModel.error {
                 ErrorMessageView(error)
             }

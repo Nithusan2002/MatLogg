@@ -218,6 +218,11 @@ final class DailyGoalsUITests: XCTestCase {
 
         let calculator = app.navigationBars["Beregn forslag"]
         XCTAssertTrue(calculator.waitForExistence(timeout: 5))
+        let about = app.staticTexts["Om deg"]
+        let goal = app.staticTexts["Hva er målet ditt?"]
+        XCTAssertTrue(about.isHittable)
+        XCTAssertTrue(goal.exists)
+        XCTAssertLessThan(about.frame.maxY, goal.frame.minY)
         XCTAssertFalse(app.buttons["goal-suggestion-height"].exists)
         XCTAssertFalse(app.buttons["goal-suggestion-formula"].exists)
         let see = app.buttons["Se forslag"]

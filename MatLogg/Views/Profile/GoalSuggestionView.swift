@@ -47,11 +47,12 @@ struct GoalSuggestionView: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    goalChoices
-                    preferences
                     if viewModel.showsMissingDetails {
                         missingDetails
+                            .id("goal-suggestion-details")
                     }
+                    goalChoices
+                    preferences
                     if canCalculate {
                         note("Forslaget er ikke tilpasset graviditet, amming eller medisinske ernæringsbehov.")
                     } else if dynamicTypeSize.isAccessibilitySize {
@@ -65,6 +66,8 @@ struct GoalSuggestionView: View {
             .onChange(of: activeMeasurement) { _, measurement in
                 if let measurement {
                     scroll.scrollTo(measurement, anchor: .bottom)
+                } else {
+                    scroll.scrollTo("goal-suggestion-details", anchor: .top)
                 }
             }
         }

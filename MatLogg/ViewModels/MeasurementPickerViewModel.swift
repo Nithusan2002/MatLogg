@@ -71,13 +71,20 @@ final class MeasurementPickerViewModel: ObservableObject {
             : String(measurement.startingValue).replacingOccurrences(of: ".", with: ",")
         let draft = initial.isEmpty ? defaultText : initialText
         text = draft
-        let value = Double(draft.replacingOccurrences(of: ",", with: ".")) ?? measurement.startingValue
+        let value = Double(draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")) ?? measurement.startingValue
         let finiteValue = value.isFinite ? value : measurement.startingValue
         selectedTick = Int(((min(max(finiteValue, bounds.lowerBound), bounds.upperBound)
             - bounds.lowerBound) / measurement.step).rounded())
     }
 
     var tickCount: Int { Int(((scaleBounds.upperBound - scaleBounds.lowerBound) / measurement.step).rounded()) + 1 }
+
+    var rulerPosition: Double? {
+        guard let value = parsedValue else { return Double(selectedTick) }
+        guard scaleBounds.contains(value) else { return nil }
+        return (value - scaleBounds.lowerBound) / measurement.step
+    }
 
     func value(at tick: Int) -> Double { scaleBounds.lowerBound + Double(tick) * measurement.step }
 

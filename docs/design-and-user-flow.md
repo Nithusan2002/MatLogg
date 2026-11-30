@@ -615,7 +615,7 @@ forslag» ligger under feltene.
 «Beregn forslag» viser måltypene som kort med hake på valgt mål.
 Tempo vises for vektendring, og aktivitetsnivå og makrofordeling ligger
 i menyvalg. Skjermen gjenbruker gyldige lagrede opplysninger og viser
-feltene som mangler i samme skjerm. Brukeren kan oppgi alder i år, vekt,
+feltene som mangler under «Om deg», før målvalgene. Brukeren kan oppgi alder i år, vekt,
 høyde og kjønn ved behov. Et forslag krever gyldig grunnlag
 for voksenformelen. Brukeren kan også angi eget mål.
 Personvernmeldingen står før feltene. Vekt, høyde og alder åpner én horisontal
