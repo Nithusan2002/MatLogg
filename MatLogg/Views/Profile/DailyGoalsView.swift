@@ -1,14 +1,19 @@
 import SwiftUI
 
 struct DailyGoalsView: View {
-    @EnvironmentObject private var viewModel: DailyGoalsViewModel
-    @EnvironmentObject private var healthProfile: HealthProfileViewModel
+    @StateObject private var viewModel: DailyGoalsViewModel
+    @ObservedObject private var healthProfile: HealthProfileViewModel
     @EnvironmentObject private var auth: AuthViewModel
     @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: DailyGoalsViewModel.Field?
     @State private var initialized = false
     @State private var showSuggestion = false
+
+    init(healthProfile: HealthProfileViewModel) {
+        self.healthProfile = healthProfile
+        _viewModel = StateObject(wrappedValue: healthProfile.makeDailyGoalsEditor())
+    }
 
     private var showsNewGoalSetup: Bool {
         !viewModel.hasGoal && healthProfile.shouldOfferGoalSetup(to: auth.currentUser?.id)

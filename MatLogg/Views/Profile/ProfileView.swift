@@ -88,7 +88,7 @@ struct ProfileView: View {
 
     private var shortcutCard: some View {
         VStack(spacing: 0) {
-            NavigationLink { DailyGoalsView() } label: {
+            NavigationLink { DailyGoalsView(healthProfile: healthProfileViewModel) } label: {
                 ProfileMenuRow(
                     icon: "target",
                     title: "Daglige mål",

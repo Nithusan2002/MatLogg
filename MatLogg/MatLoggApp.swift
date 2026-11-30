@@ -27,7 +27,6 @@ struct MatLoggContent: View {
     @StateObject private var healthProfileViewModel: HealthProfileViewModel
     @StateObject private var profileFavoritesViewModel: ProfileFavoritesViewModel
     @StateObject private var personalDetailsViewModel: PersonalDetailsViewModel
-    @StateObject private var dailyGoalsViewModel: DailyGoalsViewModel
     @StateObject private var onboardingViewModel: OnboardingViewModel
     @StateObject private var authViewModel: AuthViewModel
     @StateObject private var preferencesViewModel: PreferencesViewModel
@@ -176,9 +175,6 @@ struct MatLoggContent: View {
         _healthProfileViewModel = StateObject(wrappedValue: healthProfile)
         _personalDetailsViewModel = StateObject(wrappedValue: PersonalDetailsViewModel(
             store: UserDefaultsPersonalDetailsStore(defaults: defaults), onSaved: healthProfile.acceptSavedPersonalDetails
-        ))
-        _dailyGoalsViewModel = StateObject(wrappedValue: DailyGoalsViewModel(
-            repository: databaseService, onSaved: healthProfile.acceptSavedGoal
         ))
         _onboardingViewModel = StateObject(wrappedValue: OnboardingViewModel(
             goalRepository: databaseService, personalDetailsStore: UserDefaultsPersonalDetailsStore(defaults: defaults)
@@ -392,7 +388,6 @@ struct MatLoggContent: View {
         .environment(\.foodSearchRepository, foodSearchRepository)
         .environment(\.foodLogRepository, foodLogRepository)
         .environmentObject(healthProfileViewModel)
-        .environmentObject(dailyGoalsViewModel)
         .environmentObject(personalDetailsViewModel)
         .environmentObject(profileFavoritesViewModel)
         .environmentObject(onboardingViewModel)

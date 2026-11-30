@@ -45,6 +45,10 @@ final class HealthProfileViewModel: ObservableObject {
         currentGoal = goal
     }
 
+    func makeDailyGoalsEditor() -> DailyGoalsViewModel {
+        DailyGoalsViewModel(repository: repository, onSaved: acceptSavedGoal)
+    }
+
     func acceptOnboardingCompletion(goal: Goal?, personalDetails: PersonalDetails?) {
         if let goal {
             currentGoal = goal

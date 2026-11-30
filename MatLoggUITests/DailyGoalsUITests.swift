@@ -89,6 +89,19 @@ final class DailyGoalsUITests: XCTestCase {
             XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 3))
             hideKeyboard.tap()
         }
+
+        openGoals(app)
+        let profileCalories = app.textFields["daily-goals-calories"]
+        scrollAboveTabBar(profileCalories, in: app)
+        XCTAssertNotEqual(profileCalories.value as? String, "2000")
+        replace(profileCalories, with: "2200")
+        app.buttons["Ferdig"].tap()
+        editor.buttons["Avbryt"].tap()
+
+        app.buttons["Hjem"].firstMatch.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["daily-goals-calories"].value as? String, "2000")
+        XCTAssertEqual(app.textFields["daily-goals-protein"].value as? String, "100")
         save(app)
         XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
         XCTAssertFalse(setup.exists)

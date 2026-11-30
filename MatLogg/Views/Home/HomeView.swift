@@ -422,7 +422,9 @@ private struct HomeTabContent: View {
     private var navigationContent: some View {
         NavigationStack {
             diaryList
-                .navigationDestination(isPresented: $showDailyGoals) { DailyGoalsView() }
+                .navigationDestination(isPresented: $showDailyGoals) {
+                    DailyGoalsView(healthProfile: healthProfileViewModel)
+                }
         }
         .preference(key: MatLoggDiarySelectionKey.self, value: diarySelectionPresentation)
         .sheet(item: $savedMealSource) { source in
