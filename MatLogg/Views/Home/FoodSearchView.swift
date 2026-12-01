@@ -696,9 +696,7 @@ private struct FoodSearchContent: View {
             .listRowBackground(AppColors.surface)
         }
         if !viewModel.resultSections.other.isEmpty {
-            Section(viewModel.resultSections.history.isEmpty
-                    ? (viewModel.phase == .complete ? "Resultater" : "Lagrede matvarer og råvarer")
-                    : "Andre treff") {
+            Section(viewModel.resultSections.history.isEmpty ? "Resultater" : "Andre treff") {
                 productRows(viewModel.resultSections.other)
             }
             .listRowBackground(AppColors.surface)
