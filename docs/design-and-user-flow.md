@@ -223,11 +223,15 @@ Eksempel: «melk» prioriterer en egen melk-vare foran melk som ingrediens i en
 bolle og foran «melkesjokolade». Alle søkeord må fortsatt finnes i navn eller
 merke; søket gjetter ikke skrivefeil, synonymer eller tilberedningsform.
 
-Ved aktivt søk vises «Tidligere logget» først, med maksimalt tre ulike produkter
-på samme beste tekstpresisjonsnivå som det beste tilgjengelige treffet.
-Et svakere historikktreff kan derfor ikke skyve ned et mer presist nytt treff.
-Innen historikkseksjonen prioriteres favoritter, så siste loggføring
-(`loggedTime`), med produkt-ID som stabil sortering ved likt tidspunkt.
+I Søk og Loggfør vises «Tidligere logget» først ved aktivt søk, med maksimalt
+tre ulike produkter. Tidligere loggede varer på beste tekstpresisjonsnivå
+kvalifiserer. Fra to normaliserte tegn kvalifiserer også tidligere loggede
+varer der navnet begynner med søketeksten, så lenge trefflisten ikke inneholder
+et eksakt varenavn. «Pålegg av kylling» kan dermed komme før «Dessert-topping
+på boks» ved «på». Et eksakt treff på «Melk» går foran «Melkesjokolade».
+Innen historikkseksjonen sorteres treff etter tekstpresisjon, deretter nyeste
+loggtid (`loggedTime`) og produkt-ID ved likt tidspunkt. Den vanlige
+trefflisten bruker fortsatt favoritter ved lik tekstpresisjon.
 Grunnlaget er hele den tilgjengelige lokale historikken for aktiv profileier;
 framtidige registreringer utelates. «Andre treff» inneholder resten i vanlig
 relevansrekkefølge, også svakere historikktreff. Produkter dedupliseres på ID
