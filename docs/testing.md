@@ -309,24 +309,64 @@ xcodebuild test -project MatLogg.xcodeproj -scheme MatLogg \
 
 ### Første logging
 
+For manuell kontroll på iPhone, velg **Onboarding QA** og telefonen i Xcode
+og trykk ⌘R. Schemet installerer **Spor Mat Onboarding QA** med separat
+bundle-ID, datacontainer og nøkkelring. Det bruker en syntetisk
+kontokonfigurasjon og registrerer ingen innloggingslenker. En fersk
+QA-installasjon starter i introen. For å gjenta første oppstart etter
+fullført onboarding kan du slette QA-appen og kjøre schemet igjen.
+
 Kjør på en dedikert QA-simulator. UI-testene overstyrer lokal profiloppslag
 ved første launch for å opprette en ny testprofil; ved gjenåpning fjernes
 overstyringen og den lagrede profilen brukes. De sletter ikke domeneinnhold.
 
 ```bash
-xcodebuild test -project MatLogg.xcodeproj -scheme MatLogg \
+xcodebuild test -project MatLogg.xcodeproj -scheme 'Onboarding QA' \
   -destination 'platform=iOS Simulator,name=<QA-simulator>' \
   -derivedDataPath /tmp/MatLoggFirstLogQA \
   -only-testing:MatLoggTests/AuthViewModelTests \
   -only-testing:MatLoggUITests/MatLoggUITests/testFirstLoggingWithoutAccountAndRelaunch \
-  -only-testing:MatLoggUITests/MatLoggUITests/testFirstLogCanBeSkippedWithLargeText \
+  -only-testing:MatLoggUITests/MatLoggUITests/testOnboardingReturnsUntilHomeIsChosen \
+  -only-testing:MatLoggUITests/MatLoggUITests/testOpeningSearchCompletesOnboardingWithoutLogging \
+  -only-testing:MatLoggUITests/MatLoggUITests/testOnboardingOpensRegularSearchWithLargeText \
+  -only-testing:MatLoggUITests/MatLoggUITests/testOnboardingActionsReachableInLandscapeAtLargestText \
   -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 ```
 
-Testene dekker direkte lokalt søk med tastatur, lagring, Angre og omstart,
-samt rullbare alternativer med stor tekst og eksplisitt «Gå til Hjem».
+Testene dekker direkte valg av Søk og Hjem fra introen, fullføring før første
+logg, lokal logging med Angre og tilgjengelighet med stor tekst.
+
+#### Én introskjerm – fysisk QA 30. november 2026
+
+Kandidat: `01b876c` med lokale endringer (SHA-256 av
+`git diff --binary -- MatLogg MatLoggTests MatLoggUITests MatLogg.xcodeproj`:
+`9d97c291708c6521e04f029a6cfcd8afb701832f6f0c81cfd89bcb6d7967aa7c`).
+Xcode 27.2, iPhone 17 / iOS 27.3, syntetisk Debug-konfigurasjon med separat
+app-ID og egne testbundle-ID-er.
+
+- Første logging med Angre og omstart, direkte til Hjem etter avbrutt flyt,
+  retur fra innlogging, stor tekst og ViewModel-overgangen bestod (5/5).
+  Resultat under `/tmp/MatLoggOnboardingPhoneQA/Logs/Test/`.
+- Begge handlingene var tilgjengelige med største tekststørrelse i liggende
+  visning, og «Gå til Hjem» åpnet Hjem (1/1).
+  Resultat: `/tmp/MatLoggSingleIntroLandscape.xcresult`.
+- Automatisert VoiceOver bekreftet opplesing av begge handlingene i riktig
+  rekkefølge (1/1). Resultat: `/tmp/MatLoggSingleIntroVoiceOver.xcresult`.
+  Manuell VoiceOver og full visuell inspeksjon i liggende visning gjenstår.
+- `Onboarding QA` bestod `build-for-testing` mot generisk iOS Simulator.
+  Logg: `/tmp/MatLoggSingleIntroScheme-final.log`.
 Sesjonstestene dekker også mislykket gjenoppretting av kjent konto, bevart
 lokal profil ved innloggingsfeil og valgfri innlogging før første logging.
+
+#### Oppdatert intro og måloppsett – fysisk QA 30. november 2026
+
+På iPhone 17 bestod begge inngangene fra introen og kontrollen av at et forslag
+må velges eksplisitt, med `Onboarding QA` på `c5a6c45`. Med lokale endringer
+bare i UI-testen bestod også inntasting og draing av alder, gjenåpning av
+forslagsarket og eksplisitt lagring av manuelle mål. Resultater ligger i
+`/tmp/MatLoggOnboardingPhysical.AosnUH/`, `/tmp/MatLoggOnboardingPhysicalRetry.AjCIS3/`
+og `/tmp/MatLoggOnboardingPhysicalSave.qaj893/`. Visuell kontroll av
+dagskortet og hvor jevnt linjalene beveger seg, gjenstår.
 
 ## Supabase
 

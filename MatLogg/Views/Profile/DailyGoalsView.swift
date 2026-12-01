@@ -1,16 +1,23 @@
 import SwiftUI
 
 struct DailyGoalsView: View {
-    @EnvironmentObject private var viewModel: DailyGoalsViewModel
-    @EnvironmentObject private var healthProfile: HealthProfileViewModel
+    @StateObject private var viewModel: DailyGoalsViewModel
+    @ObservedObject private var healthProfile: HealthProfileViewModel
     @EnvironmentObject private var auth: AuthViewModel
     @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: DailyGoalsViewModel.Field?
     @State private var initialized = false
     @State private var showSuggestion = false
-    @State private var editDetailsAfterSuggestion = false
-    @State private var showDetails = false
+
+    init(healthProfile: HealthProfileViewModel) {
+        self.healthProfile = healthProfile
+        _viewModel = StateObject(wrappedValue: healthProfile.makeDailyGoalsEditor())
+    }
+
+    private var showsNewGoalSetup: Bool {
+        !viewModel.hasGoal && healthProfile.shouldOfferGoalSetup(to: auth.currentUser?.id)
+    }
 
     var body: some View {
         ScrollView {
@@ -27,12 +34,22 @@ struct DailyGoalsView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                if !viewModel.hasGoal && healthProfile.goalLoadError == nil {
-                    Text("Fyll inn egne mål eller beregn et veiledende forslag.")
-                        .foregroundStyle(AppColors.textSecondary)
+                if showsNewGoalSetup {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Få et forslag til kalorier og makroer.")
+                            .foregroundStyle(AppColors.textSecondary)
+                        PrimaryButton(title: "Beregn forslag", action: openSuggestion)
+                            .accessibilityIdentifier("daily-goals-suggest")
+                    }
                 }
                 CardContainer {
                     VStack(alignment: .leading, spacing: 16) {
+                        if showsNewGoalSetup {
+                            Text("Skriv inn egne mål")
+                                .font(AppTypography.sectionTitle)
+                                .foregroundStyle(AppColors.deepInk)
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         goalField("Kalorier", unit: "kcal/dag", field: .calories, text: $viewModel.calories)
                         goalField("Protein", unit: "g/dag", field: .protein, text: $viewModel.protein)
                         goalField("Karbohydrater", unit: "g/dag", field: .carbs, text: $viewModel.carbs)
@@ -40,13 +57,12 @@ struct DailyGoalsView: View {
                     }
                 }
                 .disabled(healthProfile.goalLoadError != nil)
-                Button("Beregn nytt forslag") {
-                    focusedField = nil
-                    showSuggestion = true
+                if !showsNewGoalSetup {
+                    Button("Beregn forslag", action: openSuggestion)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("daily-goals-suggest")
+                        .disabled(healthProfile.goalLoadError != nil)
                 }
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("daily-goals-suggest")
-                .disabled(healthProfile.goalLoadError != nil)
                 if let error = viewModel.errorMessage {
                     ErrorMessageView(error)
                         .accessibilityIdentifier("daily-goals-error")
@@ -95,19 +111,10 @@ struct DailyGoalsView: View {
             viewModel.begin(goal: healthProfile.currentGoal, userId: auth.currentUser?.id)
             initialized = true
         }
-        .sheet(isPresented: $showSuggestion, onDismiss: {
-            if editDetailsAfterSuggestion {
-                editDetailsAfterSuggestion = false
-                showDetails = true
-            }
-        }) {
-            GoalSuggestionView(goal: healthProfile.currentGoal, details: healthProfile.personalDetails,
-                               onEditDetails: { editDetailsAfterSuggestion = true }) {
+        .sheet(isPresented: $showSuggestion) {
+            GoalSuggestionView(goal: healthProfile.currentGoal, details: healthProfile.personalDetails) {
                 viewModel.apply($0)
             }
-        }
-        .sheet(isPresented: $showDetails) {
-            NavigationStack { PersonalDetailsView() }
         }
         .alert("Målene er lagret på enheten", isPresented: Binding(
             get: { viewModel.didSave },
@@ -118,6 +125,11 @@ struct DailyGoalsView: View {
                 dismiss()
             }
         }
+    }
+
+    private func openSuggestion() {
+        focusedField = nil
+        showSuggestion = true
     }
 
     private func goalField(_ title: String, unit: String, field: DailyGoalsViewModel.Field,
@@ -133,103 +145,6 @@ struct DailyGoalsView: View {
                 .accessibilityIdentifier("daily-goals-\(field)")
             if let error = viewModel.errors[field] {
                 ErrorMessageView(error).font(AppTypography.caption)
-            }
-        }
-    }
-}
-
-private struct GoalSuggestionView: View {
-    @StateObject private var viewModel: GoalSuggestionViewModel
-    @Environment(\.dismiss) private var dismiss
-    let onEditDetails: () -> Void
-    let onApply: (GoalSuggestion) -> Void
-
-    init(goal: Goal?, details: PersonalDetails, onEditDetails: @escaping () -> Void, onApply: @escaping (GoalSuggestion) -> Void) {
-        _viewModel = StateObject(wrappedValue: GoalSuggestionViewModel(goal: goal, details: details))
-        self.onEditDetails = onEditDetails
-        self.onApply = onApply
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                if viewModel.showingResult, let suggestion = viewModel.suggestion {
-                    Section {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Forslag til kalorimål")
-                                .font(AppTypography.captionEmphasis)
-                                .foregroundStyle(AppColors.textSecondary)
-                            Text("ca. \(suggestion.calories) kcal/dag")
-                                .font(AppTypography.heroValue)
-                                .foregroundStyle(AppColors.ink)
-                        }
-                        .padding(.vertical, 8)
-                        .accessibilityElement(children: .combine)
-                        LabeledContent("Protein", value: "\(suggestion.macros.proteinG.formatted(.number.precision(.fractionLength(0...1)))) g/dag")
-                        LabeledContent("Karbohydrater", value: "\(suggestion.macros.carbsG.formatted(.number.precision(.fractionLength(0...1)))) g/dag")
-                        LabeledContent("Fett", value: "\(suggestion.macros.fatG.formatted(.number.precision(.fractionLength(0...1)))) g/dag")
-                    } header: {
-                        Text("Veiledende forslag")
-                    } footer: {
-                        Text("Beregnet fra lagrede personopplysninger og valgene dine. Dette er et estimat, ikke en medisinsk anbefaling.")
-                    }
-                    .listRowBackground(AppColors.surface)
-                    Section {
-                        PrimaryButton(title: "Bruk forslaget") {
-                            onApply(suggestion)
-                            dismiss()
-                        }
-                        .accessibilityIdentifier("daily-goals-apply-suggestion")
-                        Button("Tilbake") { viewModel.showingResult = false }
-                            .frame(minHeight: 44)
-                    } footer: {
-                        Text("Forslaget fylles inn i feltene. Trykk Lagre endringer for å lagre.")
-                    }
-                    .listRowBackground(AppColors.surface)
-                } else {
-                    Section("Valgene dine") {
-                        Picker("Måltype", selection: $viewModel.intent) {
-                            ForEach(GoalIntent.allCases, id: \.self) { Text($0.label).tag($0) }
-                        }
-                        if viewModel.intent != .maintain {
-                            Picker("Tempo", selection: $viewModel.pace) {
-                                ForEach(GoalPace.allCases, id: \.self) { Text($0.label).tag($0) }
-                            }
-                        }
-                        Picker("Aktivitetsnivå", selection: $viewModel.activity) {
-                            ForEach(ActivityLevel.allCases, id: \.self) { Text($0.label).tag($0) }
-                        }
-                        Picker("Fordeling av næringsstoffer", selection: $viewModel.preset) {
-                            ForEach([MacroPreset.balanced, .proteinFocus, .carbFocus], id: \.self) { Text($0.label).tag($0) }
-                        }
-                    }
-                    .listRowBackground(AppColors.surface)
-                    Section {
-                        Button("Se forslag") { viewModel.showingResult = true }
-                            .disabled(!viewModel.usesPersonalDetails)
-                        if !viewModel.usesPersonalDetails {
-                            Button("Oppdater personlige detaljer") {
-                                onEditDetails()
-                                dismiss()
-                            }
-                        }
-                    } footer: {
-                        Text(viewModel.usesPersonalDetails
-                             ? "Bruker opplysningene i Personlige detaljer. Ingen mål eller personopplysninger endres før du lagrer på målskjermen. Ikke tilpasset graviditet, amming eller medisinske ernæringsbehov."
-                             : viewModel.unavailableReason ?? "Oppdater Personlige detaljer eller angi egne mål.")
-                    }
-                    .listRowBackground(AppColors.surface)
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(AppColors.background.ignoresSafeArea())
-            .tint(AppColors.action)
-            .navigationTitle("Beregn nytt forslag")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Avbryt") { dismiss() }
-                }
             }
         }
     }

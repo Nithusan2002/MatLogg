@@ -65,8 +65,8 @@ struct PersonalDetailsView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
-                        sectionTitle("Grunnlag for målforslag")
-                        Text("Opplysningene brukes til å beregne et veiledende målforslag. Du kan også sette mål selv. Eksisterende mål endres ikke når du lagrer.")
+                        sectionTitle("Om deg")
+                        Text("Vi bruker disse opplysningene hvis du ber om et målforslag. Målene dine endres under Daglige mål.")
                             .font(AppTypography.secondary)
                             .foregroundStyle(AppColors.textSecondary)
                     }

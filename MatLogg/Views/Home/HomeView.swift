@@ -151,11 +151,8 @@ private struct HomeNavigationContent: View {
             get: { navigation.isOnboarding },
             set: { _ in }
         )) {
-            OnboardingView { payload in
-                receiptPayload = payload
-                authViewModel.finishOnboarding()
-            }
-            .interactiveDismissDisabled()
+            OnboardingView(onContinue: navigation.completeOnboarding)
+                .interactiveDismissDisabled()
         }
         .fullScreenCover(isPresented: $showScanCamera) {
             CameraView(
@@ -322,6 +319,7 @@ private struct HomeTabContent: View {
     let onDeleteComplete: () -> Void
     let onLogComplete: (ReceiptPayload) -> Void
     @State private var isPullRefreshing = false
+    @State private var showDailyGoals = false
     @StateObject private var overviewModel: HomeOverviewViewModel
     private var selectedSummary: DailySummary? {
         guard let summary = overviewModel.overview.summary,
@@ -422,7 +420,12 @@ private struct HomeTabContent: View {
     }
 
     private var navigationContent: some View {
-        NavigationStack { diaryList }
+        NavigationStack {
+            diaryList
+                .navigationDestination(isPresented: $showDailyGoals) {
+                    DailyGoalsView(healthProfile: healthProfileViewModel)
+                }
+        }
         .preference(key: MatLoggDiarySelectionKey.self, value: diarySelectionPresentation)
         .sheet(item: $savedMealSource) { source in
             SaveMealFromLogsView(source: source) { selection.endSelection() }
@@ -448,6 +451,7 @@ private struct HomeTabContent: View {
             await refreshSummaries()
         }
         .onChange(of: authViewModel.currentUser?.id) { _, _ in
+            showDailyGoals = false
             appState.logSelectedDate = Date()
         }
     }
@@ -619,13 +623,26 @@ private struct HomeTabContent: View {
                         goal: healthProfileViewModel.currentGoal
                     )
                 } else if overviewModel.errorMessage == nil {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("Matloggen din er klar", systemImage: "chart.bar")
-                            .font(AppTypography.bodyEmphasis)
-                            .foregroundColor(AppColors.deepInk)
-                        Text("Logg mat uten dagsmål. Du kan sette opp mål senere under Profil → Daglige mål.")
-                            .font(AppTypography.body)
-                            .foregroundColor(AppColors.energyTextSecondary)
+                    Label("Matloggen din er klar", systemImage: "chart.bar")
+                        .font(AppTypography.bodyEmphasis)
+                        .foregroundColor(AppColors.deepInk)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if Calendar.current.isDateInToday(selectedDate), !selection.isSelecting,
+                   healthProfileViewModel.shouldOfferGoalSetup(to: authViewModel.currentUser?.id) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button { showDailyGoals = true } label: {
+                            Label("Sett opp daglige mål", systemImage: "target")
+                                .font(AppTypography.bodyEmphasis)
+                                .foregroundStyle(AppColors.deepInk)
+                                .frame(minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("home-setup-daily-goals")
+                        Text("Valgfritt. Du kan logge mat med eller uten mål.")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.energyTextSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

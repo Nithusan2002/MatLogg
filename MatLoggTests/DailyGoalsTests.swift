@@ -167,7 +167,7 @@ struct DailyGoalsTests {
         let birthDate = calendar.date(byAdding: .year, value: -30, to: now)!
         let details = PersonalDetails(weightKg: 75, heightCm: 180, birthDate: birthDate, gender: .mann)
         let suggestionVM = GoalSuggestionViewModel(goal: original, details: details, now: now, calendar: calendar)
-        #expect(suggestionVM.usesPersonalDetails)
+        #expect(!suggestionVM.showsMissingDetails)
         let initial = try #require(suggestionVM.suggestion).calories
         suggestionVM.activity = .veldigHoy
         let active = try #require(suggestionVM.suggestion).calories
@@ -187,10 +187,30 @@ struct DailyGoalsTests {
         #expect(repository.saved.isEmpty)
     }
 
+    @Test func automaticSuggestionUsesTheSameWholeGramsInThePreviewAndDraft() throws {
+        let wizard = GoalSuggestionViewModel(goal: nil, details: PersonalDetails(weightKg: 80, heightCm: 166))
+        wizard.ageText = "30"
+        wizard.formulaVariant = .mann
+        let proposal = try #require(wizard.suggestion)
+        #expect(proposal.calories == 2330)
+        #expect(proposal.macros.proteinG == 87)
+        #expect(proposal.macros.carbsG == 291)
+        #expect(proposal.macros.fatG == 91)
+
+        let repository = GoalRepositoryStub()
+        let editor = DailyGoalsViewModel(repository: repository)
+        editor.begin(goal: nil, userId: UUID())
+        editor.apply(proposal)
+        #expect(editor.protein == "87")
+        #expect(editor.carbs == "291")
+        #expect(editor.fat == "91")
+        #expect(repository.saved.isEmpty)
+    }
+
     @Test func invalidPersonalDetailsDoNotProduceAGuessedSuggestion() {
         let details = PersonalDetails(weightKg: .infinity, heightCm: .nan, birthDate: Date())
         let vm = GoalSuggestionViewModel(goal: nil, details: details)
-        #expect(!vm.usesPersonalDetails)
+        #expect(vm.needsWeight && vm.needsHeight)
         #expect(vm.suggestion == nil)
     }
 
@@ -212,7 +232,32 @@ struct DailyGoalsTests {
             calendar: calendar
         )
         #expect(minor.suggestion == nil)
+        #expect(!minor.showsMissingDetails)
+        minor.ageText = "30"
+        #expect(minor.suggestion == nil)
         #expect(unspecified.suggestion == nil)
+        unspecified.formulaVariant = .mann
+        #expect(unspecified.suggestion == nil)
+    }
+
+    @Test func suggestionUsesTemporaryValuesOnlyForMissingDetails() throws {
+        let details = PersonalDetails(heightCm: 175)
+        let vm = GoalSuggestionViewModel(goal: nil, details: details)
+        #expect(vm.showsMissingDetails)
+        #expect(vm.needsWeight && !vm.needsHeight && vm.needsAge && vm.needsFormulaVariant)
+        vm.intent = .gain
+        vm.pace = .fast
+        vm.weightText = "72,5"
+        vm.heightText = "5"
+        vm.formulaVariant = .mann
+        vm.ageText = "17"
+        #expect(vm.suggestion == nil)
+        vm.ageText = "30"
+        let proposal = try #require(vm.suggestion)
+        #expect(proposal.intent == .gain && proposal.pace == .fast)
+        let reopened = GoalSuggestionViewModel(goal: nil, details: details)
+        #expect(reopened.weightText.isEmpty && reopened.ageText.isEmpty)
+        #expect(reopened.suggestion == nil)
     }
 
     @Test func savedGoalAndSyncEventSurviveReopeningLocalStore() async throws {

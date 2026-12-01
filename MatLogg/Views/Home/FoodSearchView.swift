@@ -18,7 +18,6 @@ struct FoodSearchView: View {
     var isUnifiedLogging = false
     var isTab = false
     var focusOnAppear = false
-    var isFirstLog = false
     let onScan: () -> Void
     let onLogComplete: (ReceiptPayload) -> Void
     var onSavedMealLogComplete: () -> Void = {}
@@ -26,7 +25,7 @@ struct FoodSearchView: View {
 
     var body: some View {
         if let repository {
-            FoodSearchContent(repository: repository, refreshRevision: refreshRevision, isUnifiedLogging: isUnifiedLogging, isTab: isTab, focusOnAppear: focusOnAppear, isFirstLog: isFirstLog,
+            FoodSearchContent(repository: repository, refreshRevision: refreshRevision, isUnifiedLogging: isUnifiedLogging, isTab: isTab, focusOnAppear: focusOnAppear,
                               onScan: onScan, onLogComplete: onLogComplete,
                               onSavedMealLogComplete: onSavedMealLogComplete,
                               productSelectionContent: productSelectionContent)
@@ -57,12 +56,11 @@ private struct FoodSearchContent: View {
     private let isUnifiedLogging: Bool
     private let isTab: Bool
     private let focusOnAppear: Bool
-    private let isFirstLog: Bool
     private let onScan: () -> Void
     private let onSavedMealLogComplete: () -> Void
     private let onLogComplete: (ReceiptPayload) -> Void
 
-    init(repository: any FoodSearchRepository, refreshRevision: Int, isUnifiedLogging: Bool, isTab: Bool, focusOnAppear: Bool, isFirstLog: Bool,
+    init(repository: any FoodSearchRepository, refreshRevision: Int, isUnifiedLogging: Bool, isTab: Bool, focusOnAppear: Bool,
          onScan: @escaping () -> Void,
          onLogComplete: @escaping (ReceiptPayload) -> Void,
          onSavedMealLogComplete: @escaping () -> Void,
@@ -73,7 +71,6 @@ private struct FoodSearchContent: View {
         self.isUnifiedLogging = isUnifiedLogging
         self.isTab = isTab
         self.focusOnAppear = focusOnAppear
-        self.isFirstLog = isFirstLog
         self.onScan = onScan
         self.onLogComplete = onLogComplete
         self.onSavedMealLogComplete = onSavedMealLogComplete
@@ -81,7 +78,7 @@ private struct FoodSearchContent: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            if !isUnifiedLogging && !isFirstLog && !dynamicTypeSize.isAccessibilitySize {
+            if !isUnifiedLogging && !dynamicTypeSize.isAccessibilitySize {
                 searchControls.padding(.horizontal, 16)
             }
             if isTab {
@@ -97,8 +94,7 @@ private struct FoodSearchContent: View {
         .background(AppColors.background.ignoresSafeArea())
         .task(id: authViewModel.currentUser?.id) {
             await viewModel.load(owner: authViewModel.currentUser?.id)
-            guard !Task.isCancelled else { return }
-            if focusOnAppear { searchFocused = true }
+            if focusOnAppear && !Task.isCancelled { searchFocused = true }
         }
         .task(id: authViewModel.currentUser?.id) {
             await draftViewModel.load(owner: authViewModel.currentUser?.id)
@@ -181,7 +177,7 @@ private struct FoodSearchContent: View {
             if isUnifiedLogging {
                 unifiedSearchControls
             } else {
-                if isFirstLog || dynamicTypeSize.isAccessibilitySize {
+                if dynamicTypeSize.isAccessibilitySize {
                     searchInput
                 } else {
                     HStack(spacing: 8) {
@@ -190,22 +186,14 @@ private struct FoodSearchContent: View {
                     }
                 }
 
-                if isFirstLog {
+                if dynamicTypeSize.isAccessibilitySize { searchButton }
+                if productSelectionContent == nil {
                     if dynamicTypeSize.isAccessibilitySize {
-                        VStack(spacing: 8) { searchButton; scanButton; manualRegistrationButton }
+                        VStack(spacing: 8) { scanButton; manualRegistrationButton }
                     } else {
-                        HStack(spacing: 8) { searchButton; scanButton; manualRegistrationButton }
-                    }
-                } else {
-                    if dynamicTypeSize.isAccessibilitySize { searchButton }
-                    if productSelectionContent == nil {
-                        if dynamicTypeSize.isAccessibilitySize {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) { scanButton; manualRegistrationButton }
                             VStack(spacing: 8) { scanButton; manualRegistrationButton }
-                        } else {
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 8) { scanButton; manualRegistrationButton }
-                                VStack(spacing: 8) { scanButton; manualRegistrationButton }
-                            }
                         }
                     }
                 }
@@ -302,7 +290,7 @@ private struct FoodSearchContent: View {
         let message = viewModel.showsSlowSearchFeedback ? "Søket tar litt tid. Vi prøver fortsatt …"
             : viewModel.showsSearchFeedback ? "Henter flere produkter …"
             : viewModel.showsCatalogFeedback ? "Henter flere matvarer …"
-            : viewModel.hasQuery && viewModel.phase == .local && !isFirstLog && !isUnifiedLogging
+            : viewModel.hasQuery && viewModel.phase == .local && !isUnifiedLogging
                 ? "Trykk Søk for flere produkter." : ""
         if !message.isEmpty {
             HStack(spacing: 8) {
@@ -320,14 +308,15 @@ private struct FoodSearchContent: View {
 
     private var manualRegistrationButton: some View {
         Button { searchFocused = false; showManualProduct = true } label: {
-            actionLabel(isFirstLog ? "Manuelt" : "Registrer manuelt", symbol: "square.and.pencil")
-                .font(isFirstLog ? AppTypography.bodyEmphasis : AppTypography.secondaryEmphasis)
+            actionLabel("Registrer manuelt", symbol: "square.and.pencil")
+                .font(AppTypography.secondaryEmphasis)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundColor(AppColors.actionText)
                 .background(AppColors.surface, in: RoundedRectangle(cornerRadius: 12))
         }
+        .accessibilityLabel("Registrer manuelt")
         .accessibilityIdentifier("food-search-manual-registration")
     }
 
@@ -349,14 +338,15 @@ private struct FoodSearchContent: View {
 
     private var scanButton: some View {
         Button { searchFocused = false; onScan() } label: {
-            actionLabel(isFirstLog ? "Skann" : "Skann strekkode", symbol: "barcode.viewfinder")
-                .font(isFirstLog ? AppTypography.bodyEmphasis : AppTypography.secondaryEmphasis)
+            actionLabel("Skann strekkode", symbol: "barcode.viewfinder")
+                .font(AppTypography.secondaryEmphasis)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundColor(AppColors.actionText)
                 .background(AppColors.surface, in: RoundedRectangle(cornerRadius: 12))
         }
+        .accessibilityLabel("Skann strekkode")
     }
 
     @ViewBuilder
@@ -398,34 +388,10 @@ private struct FoodSearchContent: View {
                     .listRowBackground(AppColors.surface)
                     .listRowSeparator(.hidden)
             }
-            if !isUnifiedLogging && !isFirstLog && dynamicTypeSize.isAccessibilitySize {
+            if !isUnifiedLogging && dynamicTypeSize.isAccessibilitySize {
                 Section { searchControls }
                     .listRowBackground(AppColors.background)
                     .listRowSeparator(.hidden)
-            }
-            if isFirstLog {
-                Section {
-                    VStack(alignment: .leading, spacing: 20) {
-                        if !viewModel.hasQuery {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Logg din første matvare")
-                                    .font(AppTypography.title)
-                                    .foregroundStyle(AppColors.deepInk)
-                                    .accessibilityAddTraits(.isHeader)
-                                Text("Finn noe du har spist. Velg mengde og lagre.")
-                                    .font(AppTypography.body)
-                                    .foregroundStyle(AppColors.textSecondary)
-                            }
-                        }
-                        searchControls
-                        if !viewModel.hasQuery {
-                            firstLogStorageInformation
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
-                .listRowBackground(AppColors.background)
-                .listRowSeparator(.hidden)
             }
             if isTab && !viewModel.hasQuery {
                 Section {
@@ -468,7 +434,7 @@ private struct FoodSearchContent: View {
                 }
                 if viewModel.hasQuery {
                     results
-                } else if !isFirstLog || !viewModel.favorites.isEmpty || !viewModel.recent.isEmpty {
+                } else {
                     library
                 }
             }
@@ -549,27 +515,6 @@ private struct FoodSearchContent: View {
     private var loggingDateTitle: String {
         if Calendar.current.isDateInToday(appState.logSelectedDate) { return "I dag" }
         return appState.logSelectedDate.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "nb_NO")))
-    }
-
-    private var firstLogStorageInformation: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("På denne iPhonen", systemImage: "iphone")
-                .font(AppTypography.captionEmphasis)
-                .foregroundStyle(AppColors.ink)
-            Text("Konto og mål er valgfrie. Matloggene lagres uten skybackup og kan gå tapt hvis du sletter appen eller mister telefonen. Du kan eksportere en kopi under Profil.")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("local-storage-explanation")
-            if let url = PrivacyConstants.privacyPolicyURL {
-                Link("Personvern", destination: url)
-                    .font(AppTypography.captionEmphasis)
-                    .frame(minHeight: 44, alignment: .leading)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColors.warmSurface, in: RoundedRectangle(cornerRadius: 16))
     }
 
     @ViewBuilder
@@ -757,7 +702,7 @@ private struct FoodSearchContent: View {
                 productRows(viewModel.resultSections.other)
             }
             .listRowBackground(AppColors.surface)
-        } else if viewModel.results.isEmpty && viewModel.phase != .searching && viewModel.phase != .failure {
+        } else if viewModel.showsEmptyResults {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(viewModel.phase == .local ? "Ingen lokale treff" : "Ingen treff")
@@ -827,6 +772,7 @@ private struct FoodSearchContent: View {
     }
 
     private func submitSearch() {
+        guard viewModel.hasQuery, !viewModel.isLoading, viewModel.phase != .searching else { return }
         searchFocused = false
         viewModel.search()
     }

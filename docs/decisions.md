@@ -1223,3 +1223,11 @@ CI bruker eksplisitt syntetisk Debug-kontokonfigurasjon mot .invalid og
 verifiserer både byggevalidator og blokkert/korrigert oppstart med bevarte
 syntetiske data. Produksjonssynk forblir deaktivert. Ingen produksjonsmigrasjon,
 arkivering eller opplasting inngår i rettelsen.
+
+## 2026-11-30 – Én introskjerm med direkte valg
+
+Førstegangsbruk viser «Logg første matvare» og «Gå til Hjem» på én intro.
+Begge innganger krever ett trykk. Informasjonen om valgfri konto og lokal
+lagring uten skybackup står på introen. Konto er en sekundær handling,
+og mål settes valgfritt under Profil → Daglige mål. Begge valg fullfører
+introen per profil. «Logg første matvare» åpner den vanlige Søk-fanen.

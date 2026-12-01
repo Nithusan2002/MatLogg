@@ -50,9 +50,9 @@ final class DailyGoalsViewModel: ObservableObject {
         guard !isSaving else { return }
         self.suggestion = suggestion
         calories = String(suggestion.calories)
-        protein = Self.display(suggestion.macros.proteinG)
-        carbs = Self.display(suggestion.macros.carbsG)
-        fat = Self.display(suggestion.macros.fatG)
+        protein = String(Int(suggestion.macros.proteinG))
+        carbs = String(Int(suggestion.macros.carbsG))
+        fat = String(Int(suggestion.macros.fatG))
         errors = [:]
         errorMessage = nil
     }
@@ -149,44 +149,70 @@ final class GoalSuggestionViewModel: ObservableObject {
     @Published var activity: ActivityLevel
     @Published var preset: MacroPreset = .balanced
     @Published var showingResult = false
+    @Published var weightText = ""
+    @Published var heightText = ""
+    @Published var ageText = ""
+    @Published var formulaVariant: GenderOption?
     private let details: PersonalDetails
-    private let age: Int?
+    private let storedAge: Int?
 
     init(goal: Goal?, details: PersonalDetails, now: Date = Date(), calendar: Calendar = .current) {
         intent = goal?.intent ?? (goal?.goalType == "weight_loss" ? .lose : goal?.goalType == "gain" ? .gain : .maintain)
         pace = goal?.pace ?? .calm
         activity = goal?.activityLevel ?? details.activityLevel ?? .moderat
         self.details = details
-        age = details.birthDate.map { calendar.dateComponents([.year], from: $0, to: now).year ?? 0 }
+        storedAge = details.birthDate.map { calendar.dateComponents([.year], from: $0, to: now).year ?? 0 }
+        formulaVariant = details.gender
     }
 
-    var usesPersonalDetails: Bool {
-        guard let weight = details.weightKg, let height = details.heightCm, let age else { return false }
-        guard details.gender == .kvinne || details.gender == .mann else { return false }
-        return weight.isFinite && height.isFinite
-            && GoalCalculator.supportedWeightRange.contains(weight)
-            && GoalCalculator.supportedHeightRange.contains(height)
-            && GoalCalculator.supportedAgeRange.contains(age)
+    var needsWeight: Bool { details.weightKg.map(GoalCalculator.supportedWeightRange.contains) != true }
+    var needsHeight: Bool { details.heightCm.map(GoalCalculator.supportedHeightRange.contains) != true }
+    var needsAge: Bool { storedAge == nil }
+    var needsFormulaVariant: Bool { details.gender == nil }
+
+    var showsMissingDetails: Bool {
+        storedProfileIssue == nil && (needsWeight || needsHeight || needsAge || needsFormulaVariant)
     }
 
-    var unavailableReason: String? {
-        if let age, !GoalCalculator.supportedAgeRange.contains(age) {
+    private var storedProfileIssue: String? {
+        if let storedAge, !GoalCalculator.supportedAgeRange.contains(storedAge) {
             return "Automatiske forslag er bare tilgjengelige for voksne. Du kan fortsatt angi egne mål."
         }
-        return "For å få et forslag må du oppgi vekt, høyde, fødselsdato og velge Kvinne eller Mann under Kjønn. Du kan også sette målene selv."
+        if details.gender == .annet || details.gender == .ikkeOppgi {
+            return "Vi kan ikke beregne et forslag med dette valget for kjønn. Du kan sette egne mål."
+        }
+        return nil
     }
 
+    var unavailableReason: String {
+        if let storedProfileIssue { return storedProfileIssue }
+        if needsAge, let age = draftAge, !GoalCalculator.supportedAgeRange.contains(age) {
+            return "Automatiske forslag er bare tilgjengelige for voksne. Du kan fortsatt angi egne mål."
+        }
+        return "Fyll ut feltene for å se et forslag, eller sett egne mål under Daglige mål."
+    }
+
+    private var draftAge: Int? { Int(ageText.trimmingCharacters(in: .whitespacesAndNewlines)) }
+
     var suggestion: GoalSuggestion? {
-        guard usesPersonalDetails else { return nil }
+        guard storedProfileIssue == nil else { return nil }
         let input = GoalCalculationInput(
-            weightKg: details.weightKg,
-            heightCm: details.heightCm,
-            ageYears: age,
-            gender: details.gender, activity: activity, intent: intent, pace: pace
+            weightKg: needsWeight ? Self.decimal(weightText) : details.weightKg,
+            heightCm: needsHeight ? Self.decimal(heightText) : details.heightCm,
+            ageYears: storedAge ?? draftAge,
+            gender: details.gender ?? formulaVariant, activity: activity, intent: intent, pace: pace
         )
         guard let result = GoalCalculator.calculateSuggestion(input: input) else { return nil }
         let kcal = GoalCalculator.roundedDisplay(result.suggestedCalories)
-        return GoalSuggestion(calories: kcal, macros: GoalCalculator.calculateMacros(kcal: kcal, preset: preset),
+        let macros = GoalCalculator.calculateMacros(kcal: kcal, preset: preset)
+        let roundedMacros = MacroTargets(proteinG: macros.proteinG.rounded(),
+                                        carbsG: macros.carbsG.rounded(),
+                                        fatG: macros.fatG.rounded())
+        return GoalSuggestion(calories: kcal, macros: roundedMacros,
                               intent: intent, pace: pace, activity: activity)
+    }
+
+    private static func decimal(_ text: String) -> Double? {
+        Double(text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: "."))
     }
 }

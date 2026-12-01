@@ -10,18 +10,12 @@ struct WelcomeView: View {
             GeometryReader { geometry in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                            Image(systemName: "fork.knife")
-                                .font(.title2.weight(.bold))
-                                .foregroundColor(AppColors.onVibrant)
-                                .frame(width: 52, height: 52)
-                                .background(AppColors.brand, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .accessibilityHidden(true)
-                            Spacer()
-                            Text("MATLOGG")
-                                .font(AppTypography.captionEmphasis)
-                                .foregroundColor(AppColors.textSecondary)
-                        }
+                        Image(systemName: "fork.knife")
+                            .font(.title2.weight(.bold))
+                            .foregroundColor(AppColors.onVibrant)
+                            .frame(width: 52, height: 52)
+                            .background(AppColors.brand, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .accessibilityHidden(true)
 
                         WelcomeIllustration()
                             .frame(height: 112)
@@ -37,7 +31,7 @@ struct WelcomeView: View {
                             Text("Kom raskt i gang")
                                 .font(AppTypography.title)
                                 .foregroundColor(AppColors.ink)
-                            Text("Logg mat og se oversikten din. Data lagres først på denne iPhonen.")
+                            Text("Matloggen lagres på denne iPhonen uten skybackup.")
                                 .font(AppTypography.body)
                                 .foregroundColor(AppColors.textSecondary)
                         }

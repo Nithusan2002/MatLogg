@@ -39,7 +39,7 @@ Acceptance Criteria:
 □ E-postregistrering krever bare e-post og passord; navn er ikke påkrevd
 □ Apple-innlogging ber om navn og e-post i Apples dialog. Delt navn beholdes som et lokalt forslag per konto og brukes bare når brukeren velger «Bruk navn fra Apple» i Personlige detaljer. Eksisterende visningsnavn overskrives ikke. Innloggingsskjermen forklarer «Skjul e-post», og kontoinnstillingene forklarer den private videresendingsadressen. Ernæringsprofil fylles ut separat.
 □ Validering: e-post format, passord >8 tegn
-□ Ny lokal profil åpner to korte, sveipbare introsider før første logging; konto er en sekundær inngang
+□ Ny lokal profil åpner én introskjerm med direkte valg til Søk eller Hjem; konto er en sekundær inngang
 □ Eksisterende lokale data knyttes aldri til konto uten eksplisitt bekreftelse
 □ Etter fullført innlogging lukkes innloggingsskjermen. Automatisk lukking av bekreftelsesdialogen avbryter ikke kontokoblingen; bare «Avbryt» gjør det. Ventestatus og feil vises over innloggingsvalgene.
 □ Vellykket Apple-/e-postinnlogging avslutter intro/første logging og åpner Hjem, etter eventuell bekreftelse av kontokobling. Dette lagres per konto og gjelder også etter omstart. Avbrutt eller mislykket innlogging beholder onboarding.
@@ -54,7 +54,7 @@ SOM: ny bruker
 SÅ AT: jeg kan begynne på en måte som passer meg
 
 Acceptance Criteria:
-□ «Logg din første matvare» eller «Hopp over intro» åpner søk med fokus, skann/manuell som alternativer og kort personverntekst
+□ «Logg første matvare» fullfører introen og åpner den vanlige Søk-fanen med bunnmeny, søk, skanning og manuell registrering. Tastaturet åpnes ved trykk på søkefeltet.
 □ Små skjermer, liggende retning og store tekststørrelser kan scrolle som tilgjengelighetsfallback
 □ Første logging krever ikke mål; mål settes senere under Profil → Daglige mål
 □ Automatisk lokal oppstart oppretter ikke et skjult mål
@@ -78,7 +78,9 @@ Acceptance Criteria:
 - Avbryt og avbrutt forslag skriver ingenting. Uendret lagring lager ingen ny synkhendelse.
 - Kalorier valideres som heltall 1200–4500. Makroer krever endelige,
   ikke-negative gramverdier som kan vises trygt; tomt felt tolkes ikke som null.
-- Beregn nytt forslag → Se forslag → Bruk forslaget oppdaterer bare utkastet.
+- Beregn forslag → Se forslag → Bruk forslaget oppdaterer bare utkastet.
+- Manglende beregningsgrunnlag kan fylles inn på forslagsskjermen. Disse
+  opplysningene brukes bare til beregningen.
 - Forslag omtales som estimert startpunkt. Ufullstendig grunnlag, alder under 18
   eller manglende støttet formelvariant gir ingen automatisk kaloriverdi.
 - Feil beholder input; vellykket lokal lagring oppdaterer profil og målstatus.
@@ -454,18 +456,19 @@ Acceptance Criteria:
 
 | Steg | Innhold og handling |
 |------|---------------------|
-| **1. Intro (to sider)** | Visuelle eksempler på logging og dagsoversikt. «Neste» viser side 2; «Logg din første matvare» og «Hopp over intro» åpner logging. |
-| **2. Første matvare** | Søk med fokus, Skann og Manuelt. Kort informasjon om lokal lagring, valgfri konto og mål, samt personvernlenke. «Logg inn» er sekundær; «Gå til Hjem» hopper over logging. |
+| **1. Intro** | Én skjerm med «Logg første matvare» og «Gå til Hjem». Kort tekst forklarer valgfri konto og lokal lagring uten skybackup. «Logg inn med Apple» nederst åpner Apples dialog direkte i piloten. |
+| **2. Søk-fanen** | «Logg første matvare» åpner den vanlige fanen med søk, skanning og manuell registrering. «Gå til Hjem» åpner Hjem direkte. |
 | **3. Produktkort** | Kontroller mengde, enhet, kilde og måltid før eksplisitt lokal logging. |
-| **4. Hjem** | Bekreftelse og Angre etter vellykket lagring. Mål kan settes senere under Profil → Daglige mål. |
+| **4. Søk-fanen** | Bekreftelse og Angre etter vellykket lagring. Mål kan settes senere under Profil → Daglige mål. |
 
 Akseptansekriterier i tillegg til US-1.2:
 
-- Bekreftet lokal lagring eller «Gå til Hjem» fullfører førstegangsvisningen.
-- Avbrutt flyt starter på introen ved neste åpning; Angre starter ikke onboarding på nytt.
+- Valg av Søk eller Hjem fullfører førstegangsvisningen per profil.
+- Introen vises igjen ved omstart hvis brukeren lukket appen før valg. Angre starter ikke onboarding på nytt.
 - Tidligere fullført onboarding bevares.
-- Lagringsfeil beholder input og fullfører ikke førstegangsvisningen.
-- Stor tekst gir vertikale søkehandlinger og rullbart innhold; kamera etterspørres først ved valgt skanning.
+- Lagringsfeil beholder input så brukeren kan prøve å logge på nytt.
+- Stor tekst gir vertikale søkehandlinger og rullbart innhold. Kamera etterspørres først ved valgt skanning.
+- Meldingen om manglende treff vises etter at katalogen og resultatene er klare. Lokale treff kan brukes mens katalogen klargjøres.
 
 Den tidligere målveiviseren er bevart i kode uten aktiv inngang. Den gamle
 flertrinnsbeskrivelsen er erstattet av denne flyten. Se også

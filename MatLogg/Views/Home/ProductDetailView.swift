@@ -796,7 +796,7 @@ private struct ProductNutriScoreSheet: View {
                     if let calculation = info?.calculation {
                         NutriScoreCalculationView(calculation: calculation, excludedProteinValue: excludedProteinValue)
                     } else if info != nil {
-                        Text("Detaljert beregningsgrunnlag ikke tilgjengelig.")
+                        Text("Vi har ikke detaljer om hvordan denne poengsummen ble beregnet.")
                             .foregroundColor(AppColors.textSecondary)
                     }
                     DisclosureGroup("Om Nutri-Score") {
