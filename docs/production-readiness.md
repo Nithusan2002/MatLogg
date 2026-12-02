@@ -6,6 +6,13 @@
 data i build 3. Arbeidsområdets lokale kontoinnstillinger er gjenopprettet;
 dette alene verifiserer ikke et nytt distribuert bygg.
 
+For Xcode Cloud, sett `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY` i
+**Environment** for workflowen som arkiverer iOS-appen. Bruk prosjektets
+offentlige klientnøkkel. Før arkivering validerer
+`ci_scripts/ci_pre_xcodebuild.sh` variablene og oppretter den ignorerte
+`Config/Supabase-Release.xcconfig.local` i den midlertidige utsjekken.
+Verdiene vises ikke i byggeloggen.
+
 Før nytt arkiv/ny utsending:
 
 1. Bruk kandidaten med obligatorisk «Validate Release account configuration».
