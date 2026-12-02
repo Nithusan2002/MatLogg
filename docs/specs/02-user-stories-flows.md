@@ -538,9 +538,9 @@ Eksportkopier utenfor appen omfattes ikke av lokal sletting.
 
 Som bruker som søker «yoghurt», skal jeg raskt finne en yoghurt jeg har logget
 tidligere. «Tidligere logget» viser opptil tre produkter fra hele min lokale
-logghistorikk på beste tilgjengelige tekstpresisjonsnivå. Favoritter prioriteres
-ved lik presisjon, deretter sist logget. Et presist nytt treff skal ikke skyves
-ned av svakere historikktreff. Presise søk som «yoghurt jordbær» utelater
+logghistorikk. Fra to tegn kan en vare som begynner med søketeksten løftes
+fram. Eksakte varenavn har forrang. Ved lik tekstpresisjon vises nyeste
+loggtid først i historikkseksjonen. Presise søk som «yoghurt jordbær» utelater
 historikk som ikke matcher. Se [rangeringen i design- og brukerflyten](../design-and-user-flow.md). Øvrige produkter, inkludert eldre
 historikktreff, vises under «Andre treff» uten duplikater. Tomt søk beholder
 favoritter og seks nylige varer. Flyten fungerer offline og åpner vanlig

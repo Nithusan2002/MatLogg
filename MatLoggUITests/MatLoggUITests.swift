@@ -1415,6 +1415,14 @@ final class MatLoggUITests: XCTestCase {
         }
         XCTAssertTrue(recent.exists, "Den loggførte varen skal finnes under Nylig brukt.")
         attachSearchScreenshot(app, name: "Søk – favoritt og nylig brukt")
+
+        field.tap()
+        field.typeText("havregryn")
+        if app.buttons["Skjul tastatur"].exists { app.buttons["Skjul tastatur"].tap() }
+        else if app.buttons["Ferdig"].exists { app.buttons["Ferdig"].tap() }
+        XCTAssertTrue(app.staticTexts["Tidligere logget"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Andre treff"].waitForExistence(timeout: 5))
+        attachSearchScreenshot(app, name: "Søk – tidligere logget og andre treff")
     }
 
     @MainActor

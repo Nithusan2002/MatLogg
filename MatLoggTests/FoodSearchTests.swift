@@ -60,6 +60,35 @@ struct FoodSearchTests {
         #expect(Set(results.map(\.id)) == Set([milk.id, compound.id, ingredient.id]))
     }
 
+    @Test func loggedNamePrefixBeatsWholeWordInsideOtherNames() async throws {
+        let older = product("Pålegg av kalkun")
+        let recent = product("Pålegg av kylling")
+        let incidental = product("Dessert-topping på boks")
+        let exact = product("På")
+        let library = [older, recent, incidental]
+        let times = [older.id: Date(timeIntervalSince1970: 100), recent.id: Date(timeIntervalSince1970: 200)]
+        let index = FoodSearchIndex()
+
+        for query in ["på", "påle"] {
+            let sections = try await index.sections(library: library, remote: [], query: query,
+                loggedProductTimes: times, favoriteIDs: [older.id])
+            #expect(sections.history.map(\.id) == [recent.id, older.id])
+        }
+
+        let oneLetter = try await index.sections(library: library + [product("Vare P")], remote: [], query: "p",
+            loggedProductTimes: times)
+        #expect(oneLetter.history.isEmpty)
+
+        let noHistory = try await index.sections(library: library, remote: [], query: "på",
+            loggedProductTimes: [:])
+        #expect(noHistory.all.first?.id == incidental.id)
+
+        let withRemote = try await index.sections(library: library, remote: [exact], query: "på",
+            loggedProductTimes: times)
+        #expect(withRemote.all.first?.id == exact.id)
+        #expect(withRemote.history.isEmpty)
+    }
+
     @Test func weakHistoryDoesNotHideExactUnloggedMatch() async throws {
         let exact = product("Melk")
         let old = product("Melkesjokolade")

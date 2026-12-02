@@ -440,12 +440,16 @@ actor FoodSearchIndex {
                                                normalizedQuery: normalizedQuery)
         }
         let best = matches.first.map(relevance)
-        // Weaker history remains in other results, so it cannot displace a more
-        // precise unlogged product simply because it was used recently.
-        let history = Array(matches.filter {
-            loggedProductTimes[$0.id] != nil && relevance($0) == best
+        // Keep exact names above historical prefixes, including exact matches fetched later.
+        let promotesPrefixes = normalizedQuery.count >= 2 && best?.tier != 0
+        let history = Array(matches.filter { product in
+            guard loggedProductTimes[product.id] != nil else { return false }
+            return relevance(product) == best
+                || (promotesPrefixes && fields[product.id]?.name.hasPrefix(normalizedQuery) == true)
         }.sorted {
-            if favoriteIDs.contains($0.id) != favoriteIDs.contains($1.id) { return favoriteIDs.contains($0.id) }
+            let leftRelevance = relevance($0)
+            let rightRelevance = relevance($1)
+            if leftRelevance != rightRelevance { return leftRelevance < rightRelevance }
             let left = loggedProductTimes[$0.id] ?? .distantPast
             let right = loggedProductTimes[$1.id] ?? .distantPast
             if left != right { return left > right }
