@@ -79,7 +79,7 @@ struct ManualProductForm: View {
                             else { dismiss() }
                         }
                     }
-                    .disabled(viewModel.isSaving)
+                    .disabled(viewModel.isSaving || (keepsFlowOpen && viewModel.isLoadingImage))
                 }
             }
             .fullScreenCover(isPresented: $viewModel.showCamera) {

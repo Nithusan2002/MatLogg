@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct ManualProductInput: Codable, Sendable {
+nonisolated struct ManualProductInput: Codable, Equatable, Sendable {
     var name = ""
     var calories = ""
     var protein = ""

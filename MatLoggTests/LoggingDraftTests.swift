@@ -221,7 +221,30 @@ struct LoggingDraftTests {
         #expect(await model.discard())
     }
 
-    @MainActor @Test func preparedImageAndTextSurviveRealDatabaseReopen() async throws {
+    @MainActor @Test func closingProductFormKeepsOnlyStartedRegistrations() async throws {
+        let store = try LocalStore(databaseURL: url())
+        let owner = UUID()
+        let model = FoodLoggingDraftViewModel(repository: DatabaseService(store: store))
+        await model.load(owner: owner)
+
+        #expect(await model.start(barcode: nil, mealType: "lunsj", date: Date()))
+        #expect(await model.closeProductForm())
+        #expect(model.draft == nil)
+        #expect(try store.loadLoggingDraft(owner: owner) == nil)
+
+        #expect(await model.start(barcode: nil, mealType: "lunsj", date: Date()))
+        let manual = try #require(model.manualModel)
+        manual.name = "Grovbrød"
+        #expect(await model.closeProductForm())
+        #expect(try store.loadLoggingDraft(owner: owner)?.input.name == "Grovbrød")
+        #expect(await model.discard())
+
+        #expect(await model.start(barcode: "123", mealType: "lunsj", date: Date()))
+        #expect(await model.closeProductForm())
+        #expect(try store.loadLoggingDraft(owner: owner)?.barcode == "123")
+    }
+
+    @MainActor @Test func closingImageOnlyDraftPreservesImageAcrossDatabaseReopen() async throws {
         let path = url()
         let owner = UUID()
         let model = FoodLoggingDraftViewModel(repository: DatabaseService(store: try LocalStore(databaseURL: path)))
@@ -232,14 +255,13 @@ struct LoggingDraftTests {
             UIColor.orange.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
         }
-        manual.name = "Bildeutkast"
         await manual.selectImage(image)
         #expect(manual.imageError == nil)
         let imported = try #require(manual.input.imageData)
-        #expect(await model.flush())
+        #expect(await model.closeProductForm())
         let restored = FoodLoggingDraftViewModel(repository: DatabaseService(store: try LocalStore(databaseURL: path)))
         await restored.load(owner: owner)
-        #expect(restored.manualModel?.name == "Bildeutkast")
+        #expect(restored.manualModel?.name == "")
         #expect(restored.manualModel?.input.imageData == imported)
         #expect(restored.manualModel?.productImage != nil)
         await restored.manualModel?.selectImage(nil)

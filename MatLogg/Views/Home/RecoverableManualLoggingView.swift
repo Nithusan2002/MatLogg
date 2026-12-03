@@ -139,7 +139,7 @@ struct RecoverableManualLoggingView: View {
                         Button("Prøv igjen") { Task { await model.flush() } }.frame(minHeight: 44)
                     }
                     ManualProductForm(viewModel: manual, barcode: model.draft?.barcode,
-                                      onSaved: { _ in }, keepsFlowOpen: true, onClose: { await model.flush() })
+                                      onSaved: { _ in }, keepsFlowOpen: true, onClose: { await model.closeProductForm() })
                 }
             } else if ready, model.draft?.step == .amount, let amount = model.amountModel {
                 NavigationStack {
