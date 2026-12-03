@@ -164,6 +164,14 @@ final class FoodLoggingDraftViewModel: ObservableObject {
     func setDate(_ date: Date) { guard !isBusy else { return }; draft?.date = date; changed() }
     func setMealType(_ type: String) { guard !isBusy else { return }; draft?.mealType = type; changed() }
 
+    func closeProductForm() async -> Bool {
+        if let draft, draft.step == .product, draft.barcode == nil,
+           let manualModel, manualModel.input == ManualProductInput() {
+            return await discard()
+        }
+        return await flush()
+    }
+
     func discard() async -> Bool {
         guard !isBusy, let draft else { return false }
         isBusy = true; acceptingChanges = false; autosave?.cancel()

@@ -221,6 +221,29 @@ struct LoggingDraftTests {
         #expect(await model.discard())
     }
 
+    @MainActor @Test func closingProductFormKeepsOnlyStartedRegistrations() async throws {
+        let store = try LocalStore(databaseURL: url())
+        let owner = UUID()
+        let model = FoodLoggingDraftViewModel(repository: DatabaseService(store: store))
+        await model.load(owner: owner)
+
+        #expect(await model.start(barcode: nil, mealType: "lunsj", date: Date()))
+        #expect(await model.closeProductForm())
+        #expect(model.draft == nil)
+        #expect(try store.loadLoggingDraft(owner: owner) == nil)
+
+        #expect(await model.start(barcode: nil, mealType: "lunsj", date: Date()))
+        let manual = try #require(model.manualModel)
+        manual.name = "Grovbrød"
+        #expect(await model.closeProductForm())
+        #expect(try store.loadLoggingDraft(owner: owner)?.input.name == "Grovbrød")
+        #expect(await model.discard())
+
+        #expect(await model.start(barcode: "123", mealType: "lunsj", date: Date()))
+        #expect(await model.closeProductForm())
+        #expect(try store.loadLoggingDraft(owner: owner)?.barcode == "123")
+    }
+
     @MainActor @Test func preparedImageAndTextSurviveRealDatabaseReopen() async throws {
         let path = url()
         let owner = UUID()
