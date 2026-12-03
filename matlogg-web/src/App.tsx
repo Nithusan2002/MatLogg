@@ -123,7 +123,7 @@ export default function App() {
             </h1>
             <p className="mt-4 max-w-lg text-base text-muted-foreground sm:text-lg">Søk etter norske matvarer eller skann strekkoden. Matloggen lagres på iPhonen, og du kan bruke appen uten konto.</p>
             <div className="mt-5 flex flex-col items-start gap-2">
-              <a href="#slik" className="btn-primary w-full sm:w-auto">Se bildedemoen <span aria-hidden>→</span></a>
+              <a href="#slik" className="btn-primary w-full sm:w-auto">Se demo <span aria-hidden>→</span></a>
               <p className="text-sm text-muted-foreground">Spor Mat er under utvikling.</p>
             </div>
           </div>
