@@ -244,7 +244,7 @@ struct LoggingDraftTests {
         #expect(try store.loadLoggingDraft(owner: owner)?.barcode == "123")
     }
 
-    @MainActor @Test func preparedImageAndTextSurviveRealDatabaseReopen() async throws {
+    @MainActor @Test func closingImageOnlyDraftPreservesImageAcrossDatabaseReopen() async throws {
         let path = url()
         let owner = UUID()
         let model = FoodLoggingDraftViewModel(repository: DatabaseService(store: try LocalStore(databaseURL: path)))
@@ -255,14 +255,13 @@ struct LoggingDraftTests {
             UIColor.orange.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
         }
-        manual.name = "Bildeutkast"
         await manual.selectImage(image)
         #expect(manual.imageError == nil)
         let imported = try #require(manual.input.imageData)
-        #expect(await model.flush())
+        #expect(await model.closeProductForm())
         let restored = FoodLoggingDraftViewModel(repository: DatabaseService(store: try LocalStore(databaseURL: path)))
         await restored.load(owner: owner)
-        #expect(restored.manualModel?.name == "Bildeutkast")
+        #expect(restored.manualModel?.name == "")
         #expect(restored.manualModel?.input.imageData == imported)
         #expect(restored.manualModel?.productImage != nil)
         await restored.manualModel?.selectImage(nil)

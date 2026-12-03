@@ -165,6 +165,7 @@ final class FoodLoggingDraftViewModel: ObservableObject {
     func setMealType(_ type: String) { guard !isBusy else { return }; draft?.mealType = type; changed() }
 
     func closeProductForm() async -> Bool {
+        guard manualModel?.isLoadingImage != true else { return false }
         if let draft, draft.step == .product, draft.barcode == nil,
            let manualModel, manualModel.input == ManualProductInput() {
             return await discard()
