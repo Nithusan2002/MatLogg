@@ -2,9 +2,9 @@ import { useState } from "react";
 import { AppScreenshot } from "./AppScreenshot";
 
 const STEPS = [
-  { screen: "flow-search", title: "Finn maten", text: "Søk i Matvaretabellen og Open Food Facts, eller skann en strekkode. Her finner vi havregryn.", label: "Søk – havregryn i appens matsøk" },
-  { screen: "flow-amount", title: "Velg mengde", text: "Kontroller mengde, enhet, måltid og dato før du lagrer.", label: "Mengde – produktvisning før logging" },
-  { screen: "flow-log", title: "Se måltidet", text: "Du får en bekreftelse når maten er lagret på enheten. Registreringen ligger nå i dagsoversikten.", label: "Hjem – måltidet etter registrering" },
+  { screen: "flow-search", title: "Finn maten", text: "Søk etter havregryn eller skann strekkoden på pakken.", label: "Søk etter havregryn" },
+  { screen: "flow-amount", title: "Velg mengde", text: "Velg mengde og enhet, for eksempel 60 gram. Sjekk måltid og dato før du lagrer.", label: "Mengde og måltid før lagring" },
+  { screen: "flow-log", title: "Se måltidet", text: "Når du har lagret, ser du havregrynene under frokost i dagsoversikten.", label: "Frokosten i dagsoversikten" },
 ] as const;
 
 export function DemoSection() {
@@ -16,7 +16,7 @@ export function DemoSection() {
         <div className="lg:pt-8">
           <p className="eyebrow">Slik fungerer det</p>
           <h2 id="demo-title" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Fra matvare til matlogg</h2>
-          <p className="mt-4 max-w-md text-muted-foreground">Følg én logging i tre steg. Bildene er fra appen og viser fiktive demodata.</p>
+          <p className="mt-4 max-w-md text-muted-foreground">Se hvordan du legger havregryn til frokost.</p>
           <ol aria-label="Velg steg i matloggingen" className="mt-6 space-y-2">
             {STEPS.map((item, index) => (
               <li key={item.screen}>
@@ -31,7 +31,7 @@ export function DemoSection() {
         </div>
         <div>
           <div id="flow-screenshot" className="demo-stage">
-            <AppScreenshot screen={step.screen} label={step.label} />
+            <AppScreenshot key={step.screen} screen={step.screen} label={step.label} />
           </div>
           <p role="status" aria-live="polite" aria-atomic="true" className="my-4 text-center text-sm text-muted-foreground">{selected + 1} av 3 · {step.title}</p>
           <div className="demo-controls mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl border bg-card p-2" role="group" aria-label="Bla gjennom appbildene">

@@ -10,7 +10,7 @@ export function AppScreenshot({ screen, label, priority = false }: {
       <div className="phone-frame">
         <img
           src={`./screenshots/${screen}.png`}
-          alt={`Skjermbilde fra Spor Mat: ${label}. Vist med fiktive demodata.`}
+          alt={`Skjermbilde fra Spor Mat: ${label}. Viser eksempeldata.`}
           width={1179}
           height={2556}
           loading={priority ? "eager" : "lazy"}
@@ -19,7 +19,7 @@ export function AppScreenshot({ screen, label, priority = false }: {
         />
       </div>
       <figcaption className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
-        {label} · ekte appskjermbilde med demodata
+        {label} · skjermbilde fra appen med eksempeldata
       </figcaption>
     </figure>
   );

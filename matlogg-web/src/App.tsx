@@ -2,12 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppScreenshot } from "./components/AppScreenshot";
 import { DemoSection } from "./components/DemoApp";
 
+const TESTFLIGHT_URL = "https://testflight.apple.com/join/zyjV4nHm";
 
-function Logo() {
+function Logo({ showFormerName = false }: { showFormerName?: boolean }) {
   return (
     <span className="flex items-center gap-2 font-bold">
       <img src="./matlogg-logo.png" alt="" width="40" height="40" className="h-10 w-10 rounded-xl" />
-      Spor Mat
+      <span>
+        Spor Mat
+        {showFormerName && <span className="block text-sm font-normal text-muted-foreground">Tidligere MatLogg</span>}
+      </span>
     </span>
   );
 }
@@ -21,20 +25,25 @@ function Modal({ open, onClose, title, children }: { open: boolean; onClose: () 
   }, [open]);
   return (
     <dialog ref={ref} onClose={onClose}
-      aria-labelledby={`dlg-${title}`} className="m-auto w-[min(92vw,440px)] rounded-3xl border bg-card p-0 text-foreground shadow-device">
+      aria-labelledby="contact-dialog-title" className="m-auto w-[min(92vw,440px)] rounded-3xl border bg-card p-0 text-foreground shadow-device">
       <div className="p-7">
-        <h2 id={`dlg-${title}`} className="text-xl font-bold">{title}</h2>
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="contact-dialog-title" className="text-xl font-bold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Lukk kontaktvinduet"
+            className="grid size-11 shrink-0 place-items-center rounded-full border text-xl text-muted-foreground hover:bg-muted hover:text-foreground" autoFocus>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
         <div className="mt-3 space-y-2 text-muted-foreground">{children}</div>
-        <button onClick={onClose} className="btn-primary mt-6 w-full" autoFocus>Lukk</button>
       </div>
     </dialog>
   );
 }
 
 const FAQ = [
-  ["Er Spor Mat tilgjengelig?", "Spor Mat er under utvikling. Betatilgang og lansering er ikke åpnet ennå. Bildedemoen viser hvordan appen fungerer i dag."],
+  ["Er Spor Mat tilgjengelig?", "Du kan teste Spor Mat på iPhone via TestFlight. Appen er fortsatt under utvikling og er foreløpig ikke lansert i App Store."],
   ["Må jeg ha konto?", "Nei. Du kan logge mat på iPhonen uten å opprette konto. Innlogging er valgfritt og gir foreløpig ikke skybackup."],
-  ["Hvor lagres dataene mine?", "Matloggen lagres lokalt på iPhonen din. Spor Mat tilbyr foreløpig ikke skybackup eller synk mellom enheter. Du kan eksportere en JSON-kopi, men den kan ikke importeres tilbake i appen. Data kan gå tapt hvis du sletter appen eller mister telefonen."],
+  ["Hvor lagres dataene mine?", "Matloggen ligger på iPhonen. Spor Mat har foreløpig ikke sikkerhetskopi i skyen eller synk mellom enheter. Du kan lagre en kopi som JSON-fil, men appen kan ikke hente inn data fra den igjen. Du kan miste loggen hvis du sletter appen eller mister telefonen."],
 ];
 
 function Faq() {
@@ -75,66 +84,81 @@ function Feature({ eyebrow, title, children, visual, flip }: { eyebrow: string; 
 
 export default function App() {
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [dlg, setDlg] = useState<null | "contact">(null);
   const close = () => setDlg(null);
-  const links = [["#slik", "Slik fungerer det"], ["#funksjoner", "Funksjoner"], ["#faq", "Spørsmål"]];
+  const links = [["#funksjoner", "Funksjoner"], ["#faq", "Spørsmål"]];
 
   return (
     <div className="overflow-x-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-card focus:p-3">Hopp til innhold</a>
-      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur" onKeyDown={(event) => {
+        if (event.key === "Escape" && menu) {
+          event.preventDefault();
+          setMenu(false);
+          menuButton.current?.focus();
+        }
+      }}>
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5" aria-label="Hovedmeny">
-          <a href="#top" className="flex min-h-11 items-center"><Logo /></a>
+          <a href="#top" className="flex min-h-11 items-center" onClick={() => setMenu(false)}><Logo /></a>
           <div className="hidden items-center gap-8 md:flex">
             {links.map(([h, l]) => <a key={h} href={h} className="text-sm text-muted-foreground hover:text-foreground">{l}</a>)}
-            <a href="#slik" className="btn-primary !min-h-11 text-sm">Se demoen <span aria-hidden>↗</span></a>
+            <a href={TESTFLIGHT_URL} className="btn-primary !min-h-11 text-sm">Bli med i betaen <span aria-hidden>↗</span></a>
           </div>
-          <button className="grid h-11 w-11 place-items-center rounded-full border md:hidden" aria-expanded={menu} aria-controls="mobilmeny" aria-label={menu ? "Lukk meny" : "Åpne meny"} onClick={() => setMenu(!menu)}>
+          <button ref={menuButton} className="grid h-11 w-11 place-items-center rounded-full border md:hidden" aria-expanded={menu} aria-controls="mobilmeny" aria-label={menu ? "Lukk meny" : "Åpne meny"} onClick={() => setMenu(!menu)}>
             <span aria-hidden className="text-lg">{menu ? "✕" : "☰"}</span>
           </button>
         </nav>
-        {menu && (
-          <div id="mobilmeny" className="border-t bg-background px-5 pb-5 md:hidden">
+          <nav id="mobilmeny" aria-label="Mobilmeny" hidden={!menu} className="border-t bg-background px-5 pb-5 md:hidden">
             {links.map(([h, l]) => <a key={h} href={h} onClick={() => setMenu(false)} className="flex min-h-12 items-center border-b">{l}</a>)}
-            <a href="#slik" onClick={() => setMenu(false)} className="btn-primary mt-4 w-full">Se demoen</a>
-          </div>
-        )}
+            <a href={TESTFLIGHT_URL} onClick={() => setMenu(false)} className="btn-primary mt-4 w-full">Bli med i betaen <span aria-hidden>↗</span></a>
+          </nav>
       </header>
 
       <main id="main">
-        <section id="top" className="hero-section mx-auto grid max-w-6xl items-center gap-8 px-5 py-10 lg:grid-cols-[1.15fr_1fr]">
+        <section id="top" className="hero-section mx-auto grid max-w-6xl items-center gap-6 px-5 py-8 sm:py-10 lg:grid-cols-[1.15fr_1fr]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />Norsk matlogging · Under utvikling
-            </span>
-            <h1 className="mt-6 text-5xl font-bold leading-[1.04] tracking-tight sm:text-6xl">Logg maten.<br /><span className="hero-highlight">Uten å lage konto.</span></h1>
-            <p className="mt-6 max-w-lg text-lg text-muted-foreground">Finn norske matvarer, skann strekkoder og bruk favorittmåltidene igjen. Matloggen lagres på iPhonen din.</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a href="#slik" className="btn-primary">Se demoen <span aria-hidden>→</span></a>
-              <a href="#funksjoner" className="btn-ghost">Utforsk appen</a>
+            <h1 className="text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
+              Logg maten raskt. <span className="hero-highlight block">Bruk favorittmåltidene igjen.</span>
+            </h1>
+            <p className="mt-4 max-w-lg text-base text-muted-foreground sm:text-lg">Søk etter norske matvarer eller skann strekkoden. Matloggen lagres på iPhonen, og du kan bruke appen uten konto.</p>
+            <div className="mt-5 flex flex-col items-start gap-2">
+              <a href="#slik" className="btn-primary w-full sm:w-auto">Se bildedemoen <span aria-hidden>→</span></a>
+              <p className="text-sm text-muted-foreground">Spor Mat er under utvikling.</p>
             </div>
           </div>
           <div className="hero-stage">
             <div className="hero-orbit" aria-hidden="true" />
-            <div className="hero-phone"><AppScreenshot screen="home" label="Dagen din, samlet på ett sted" priority /></div>
-            <div className="hero-note"><span aria-hidden="true">✦</span><div><strong>Din dag. Din oversikt.</strong><span>Mål er helt valgfrie.</span></div></div>
+            <div className="hero-phone"><AppScreenshot screen="flow-amount" label="Velg mengde før du loggfører maten" priority /></div>
           </div>
         </section>
 
         <ul className="mx-auto grid max-w-6xl gap-4 px-5 sm:grid-cols-3">
-          {[["01", "Finn maten raskt", "Søk i norske råvarer eller skann en strekkode."], ["02", "Bruk måltider igjen", "Lagre gjengangerne og slipp å starte på nytt."], ["03", "Velg din oversikt", "Se maten samlet, med eller uten mål."]].map(([n, t, d]) => (
+          {[["01", "Finn maten raskt", "Søk i norske råvarer eller skann en strekkode."], ["02", "Bruk måltider igjen", "Lagre måltider du spiser ofte."], ["03", "Se hva du har spist", "Se maten samlet, med eller uten mål."]].map(([n, t, d]) => (
             <li key={t} className="benefit-card rounded-3xl border bg-card p-6"><span className="eyebrow">{n}</span><p className="mt-5 text-xl font-semibold">{t}</p><p className="text-sm text-muted-foreground">{d}</p></li>
           ))}
         </ul>
 
         <DemoSection />
 
+        <section className="mx-auto max-w-6xl px-5 pb-16" aria-labelledby="beta-title">
+          <div className="rounded-3xl border bg-card p-6 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-8">
+            <div>
+              <h2 id="beta-title" className="text-2xl font-bold tracking-tight">Test Spor Mat på iPhone</h2>
+              <p className="mt-2 text-muted-foreground">Installer betaen via TestFlight og gi oss gjerne tilbakemelding der.</p>
+            </div>
+            <a href={TESTFLIGHT_URL} className="btn-primary mt-4 w-full shrink-0 sm:mt-0 sm:w-auto">
+              Bli med i betaen <span aria-hidden>↗</span>
+            </a>
+          </div>
+        </section>
+
         <section id="funksjoner" className="mx-auto max-w-6xl space-y-8 px-5">
           <section className="meal-story" aria-labelledby="meal-story-title">
             <div className="meal-story-heading">
-              <p className="eyebrow">Dine gjengangere</p>
+              <p className="eyebrow">Lagrede måltider</p>
               <h2 id="meal-story-title">Favorittfrokosten din.<br /><span>Klar igjen i morgen.</span></h2>
-              <p>Lagre et måltid du bruker ofte, og loggfør det igjen når det passer. Velg dato og måltid – og angre hvis du ombestemmer deg.</p>
+              <p>Spiser du ofte det samme til frokost? Lagre måltidet og legg det til i loggen neste gang. Du velger dato og måltid og kan angre etterpå.</p>
             </div>
             <div className="meal-story-pictures">
               <figure className="meal-photo meal-photo-breakfast">
@@ -147,63 +171,48 @@ export default function App() {
               </figure>
             </div>
             <div className="meal-story-app">
-              <AppScreenshot screen="meals" label="Lagrede måltider – klare til gjenbruk" />
+              <AppScreenshot screen="meals" label="Lagrede måltider" />
             </div>
-            <p className="meal-image-note">Måltidsbildene er AI-genererte illustrasjoner. Appbildet viser fiktive demodata.</p>
+            <p className="meal-image-note">Måltidsbildene er laget med KI.</p>
           </section>
-          <Feature flip eyebrow="Utvikling" title="Oversikt på dine premisser" visual={
+          <Feature flip eyebrow="Utvikling" title="Se hvordan det går over tid" visual={
             <AppScreenshot screen="overview" label="Utvikling – mat, skritt, vekt og treningsøkter" />
           }>
-            <p>Velg hvilke kort du vil se, og bla mellom dag, uke og måned. Mål og vektregistrering er valgfrie.</p>
-            <p>Skritt, vekt og treningsøkter fra Apple Helse vises når du velger å koble dem til. Du kan også registrere vekt manuelt. Bildet viser fiktive demodata.</p>
+            <p>Se oversikten for en dag, en uke eller en måned. Du velger selv hva du vil vise. Mål og vekt er valgfrie.</p>
+            <p>Hvis du kobler til Apple Helse, kan du se skritt, vekt og treningsøkter i Spor Mat. Du kan også legge inn vekten selv.</p>
           </Feature>
-          <Feature eyebrow="Lokalt" title="På iPhonen. Også uten nett." visual={
+          <Feature eyebrow="Lokalt" title="Logg mat også uten nett" visual={
             <AppScreenshot screen="diary" label="Dagbok – dagens måltider lagret på iPhonen" />
           }>
-            <p>Loggen og lagrede matvarer ligger på iPhonen din, så logging av det du allerede har fungerer uten nett.</p>
-            <p>Oppslag av nye produkter kan kreve internett. Appen tilbyr ikke skybackup eller synk mellom enheter. Data kan gå tapt hvis du sletter appen eller mister telefonen.</p>
+            <p>Matloggen og lagrede matvarer ligger på iPhonen. Du kan logge maten du allerede har lagret, også uten nett.</p>
+            <p>Du kan trenge nett for å finne nye produkter. Appen tilbyr ikke skybackup eller synk mellom enheter. Data kan gå tapt hvis du sletter appen eller mister telefonen.</p>
           </Feature>
         </section>
 
         <Faq />
-
-        <section className="mx-auto max-w-6xl px-5 pb-24">
-          <div className="rounded-[2.5rem] border border-primary/20 bg-primary-soft px-6 py-16 text-center">
-            <h2 className="text-4xl font-bold tracking-tight">Se matloggingen i praksis.</h2>
-            <p className="mx-auto mt-4 max-w-md text-muted-foreground">Bla gjennom søk, mengde og logg i bildedemoen. Spor Mat er fortsatt under utvikling.</p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <a href="#slik" className="btn-primary">Se demoen <span aria-hidden>→</span></a>
-              <a
-                href="https://www.instagram.com/spormat.app/"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary/35 bg-background px-5 py-2.5 font-semibold text-foreground hover:border-primary"
-              >
-                <span aria-hidden="true" className="relative grid size-5 shrink-0 place-items-center rounded-[0.35rem] border-2 border-current">
-                  <span className="size-2 rounded-full border border-current" />
-                  <span className="absolute top-0.5 right-0.5 size-0.5 rounded-full bg-current" />
-                </span>
-                Følg oss på Instagram
-              </a>
-            </div>
-          </div>
-        </section>
       </main>
 
       <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3"><Logo /><span className="rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">Under utvikling</span></div>
-          <p className="text-sm text-muted-foreground">MatLogg heter nå Spor Mat. Samme app, nytt navn.</p>
-          <div className="flex flex-wrap gap-2">
-            <a href="./personvern.html" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Personvern</a>
-            <a href="./personvern.html#bildekilder" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Bildekilder</a>
-            <button onClick={() => setDlg("contact")} className="min-h-11 px-3 text-sm text-muted-foreground hover:text-foreground">Kontakt</button>
-          </div>
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 sm:flex-row sm:items-start sm:justify-between">
+          <Logo showFormerName />
+          <nav aria-label="Bunnmeny" className="flex flex-wrap items-center gap-x-5 text-sm text-muted-foreground sm:-mt-2">
+            <a href="./personvern.html" className="inline-flex min-h-11 items-center hover:text-foreground hover:underline underline-offset-4">Personvern</a>
+            <button onClick={() => setDlg("contact")} className="min-h-11 hover:text-foreground hover:underline underline-offset-4">Kontakt</button>
+            <a href="https://www.instagram.com/spormat.app/" aria-label="Spor Mat på Instagram" className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted hover:text-foreground">
+              <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.4" cy="6.7" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+          </nav>
         </div>
       </footer>
 
-      <Modal open={dlg === "contact"} onClose={close} title="Kontakt">
-        <p>Spor Mat drives av Nithusan Krishnasamymudali.</p>
-        <p><a className="underline" href="mailto:spormat.app@gmail.com">spormat.app@gmail.com</a></p>
-        <p className="text-sm">Unngå å sende matlogger, vekt eller andre helseopplysninger på vanlig e-post.</p>
+      <Modal open={dlg === "contact"} onClose={close} title="Kontakt Spor Mat">
+        <p className="select-text font-medium text-foreground">spormat.app@gmail.com</p>
+        <p className="text-sm">Ikke send matlogger, vekt eller andre helseopplysninger på e-post.</p>
+        <a className="btn-primary mt-4 w-full" href="mailto:spormat.app@gmail.com">Send e-post</a>
       </Modal>
     </div>
   );
