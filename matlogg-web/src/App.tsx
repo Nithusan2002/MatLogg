@@ -171,7 +171,19 @@ export default function App() {
           <div className="rounded-[2.5rem] border border-primary/20 bg-primary-soft px-6 py-16 text-center">
             <h2 className="text-4xl font-bold tracking-tight">Se matloggingen i praksis.</h2>
             <p className="mx-auto mt-4 max-w-md text-muted-foreground">Bla gjennom søk, mengde og logg i bildedemoen. Spor Mat er fortsatt under utvikling.</p>
-            <a href="#slik" className="btn-primary mt-8">Se demoen <span aria-hidden>→</span></a>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <a href="#slik" className="btn-primary">Se demoen <span aria-hidden>→</span></a>
+              <a
+                href="https://www.instagram.com/spormat.app/"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary/35 bg-background px-5 py-2.5 font-semibold text-foreground hover:border-primary"
+              >
+                <span aria-hidden="true" className="relative grid size-5 shrink-0 place-items-center rounded-[0.35rem] border-2 border-current">
+                  <span className="size-2 rounded-full border border-current" />
+                  <span className="absolute top-0.5 right-0.5 size-0.5 rounded-full bg-current" />
+                </span>
+                Følg oss på Instagram
+              </a>
+            </div>
           </div>
         </section>
       </main>
@@ -184,14 +196,13 @@ export default function App() {
             <a href="./personvern.html" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Personvern</a>
             <a href="./personvern.html#bildekilder" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Bildekilder</a>
             <button onClick={() => setDlg("contact")} className="min-h-11 px-3 text-sm text-muted-foreground hover:text-foreground">Kontakt</button>
-            <a href="https://www.instagram.com/spormat.app/" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Følg Spor Mat på Instagram</a>
           </div>
         </div>
       </footer>
 
       <Modal open={dlg === "contact"} onClose={close} title="Kontakt">
         <p>Spor Mat drives av Nithusan Krishnasamymudali.</p>
-        <p><a className="underline" href="mailto:nithusank.2002@gmail.com">nithusank.2002@gmail.com</a></p>
+        <p><a className="underline" href="mailto:spormat.app@gmail.com">spormat.app@gmail.com</a></p>
         <p className="text-sm">Unngå å sende matlogger, vekt eller andre helseopplysninger på vanlig e-post.</p>
       </Modal>
     </div>
