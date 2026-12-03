@@ -184,6 +184,7 @@ export default function App() {
             <a href="./personvern.html" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Personvern</a>
             <a href="./personvern.html#bildekilder" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Bildekilder</a>
             <button onClick={() => setDlg("contact")} className="min-h-11 px-3 text-sm text-muted-foreground hover:text-foreground">Kontakt</button>
+            <a href="https://www.instagram.com/spormat.app/" className="flex min-h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground">Følg Spor Mat på Instagram</a>
           </div>
         </div>
       </footer>
