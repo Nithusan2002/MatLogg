@@ -191,7 +191,7 @@ export default function App() {
 
       <Modal open={dlg === "contact"} onClose={close} title="Kontakt">
         <p>Spor Mat drives av Nithusan Krishnasamymudali.</p>
-        <p><a className="underline" href="mailto:nithusank.2002@gmail.com">nithusank.2002@gmail.com</a></p>
+        <p><a className="underline" href="mailto:spormat.app@gmail.com">spormat.app@gmail.com</a></p>
         <p className="text-sm">Unngå å sende matlogger, vekt eller andre helseopplysninger på vanlig e-post.</p>
       </Modal>
     </div>
