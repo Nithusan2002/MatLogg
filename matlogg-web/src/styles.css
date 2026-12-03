@@ -130,16 +130,7 @@
   border-radius: 50%; transform: rotate(-18deg);
   background: linear-gradient(135deg, var(--primary-soft), var(--accent-soft));
 }
-.hero-phone { position: relative; transform: none; animation: phone-enter .8s ease-out both; }
-.hero-note {
-  display: flex; gap: .8rem; align-items: center; padding: .6rem .8rem;
-  border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card);
-  margin: .75rem auto 0; max-width: 300px;
-}
-.hero-note > span { color: var(--primary); font-size: 1.7rem; }
-.hero-note strong, .hero-note div span { display: block; }
-.hero-note strong { font-size: .85rem; }
-.hero-note div span { font-size: .75rem; color: var(--muted-foreground); margin-top: .2rem; }
+.hero-phone { position: relative; }
 .benefit-card { transition: transform .2s, box-shadow .2s; }
 .benefit-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-soft-v); }
 .feature-panel { background: var(--card); }
@@ -157,7 +148,6 @@
 .feature-panel:nth-child(2) figure { max-width: 240px; }
 .feature-panel:nth-child(3) { background: var(--primary-soft); }
 .demo-stage { border-radius: 3rem; padding: .5rem 0; background: radial-gradient(ellipse, var(--primary-soft), transparent 70%); }
-@keyframes phone-enter { from { opacity: 0; transform: translateY(20px) rotate(0); } to { opacity: 1; transform: translateY(0) rotate(0); } }
 
 .phone-frame {
   position: relative; border: 1px solid oklch(0.48 0.01 260); border-radius: 2.6rem;
@@ -191,4 +181,14 @@
 }
 
 .demo-stage figure { max-width: 270px; }
+.demo-stage figcaption { min-height: 3lh; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-stage img { animation: demo-image-in 160ms ease-out; }
+}
+
+@keyframes demo-image-in {
+  from { opacity: .7; }
+  to { opacity: 1; }
+}
 .demo-controls { position: sticky; bottom: .75rem; z-index: 10; box-shadow: var(--shadow-soft-v); }
