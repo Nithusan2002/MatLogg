@@ -1142,6 +1142,15 @@ kan prøve dem igjen. UI-QA bruker disponibel database og simulert native
 klient, isolert fra vanlig app og ekte Helse-data. Nytt distribusjonsbygg og
 native historikk-QA kreves før funksjonen sendes til testerne.
 
+## 2026-11-21 – Foreløpig maskot for Spor
+
+Brukeren valgte figuren «Myk med særpreg fra Steg» som Spor-maskot inntil
+videre. Korallfarget pæreformet kropp, korte armer, enkelt vennlig ansikt og
+store føtter med innsøkk og tilhørende fotavtrykk er designretningen.
+Konseptarket er bevart i [maskotreferansen](assets/brand/spor-maskot-prototype-v1.png),
+og bruksstatus er beskrevet i [designsystemet](design-system.md#foreløpig-spor-maskot).
+Dette er et foreløpig merkevarevalg, uten implementering i app eller nettside.
+
 ## 2026-11-25 – Eksplisitte feil ved historikklesing
 
 **Beslutning:** Aktive historikk-, eksport-, gjenbruks-, kopierings- og

@@ -21,6 +21,23 @@ Swift-koden under `MatLogg/DesignSystem/` er teknisk sannhetskilde for konkrete
 verdier. Dette dokumentet er normativt for betydning, bruk og innføring av nye
 tokens og komponenter.
 
+## Foreløpig Spor-maskot
+
+Brukeren valgte 21. november 2026 «Myk med særpreg fra Steg» som foreløpig
+maskot for Spor. Figuren heter Spor: et varmt korallfarget vesen med myk,
+pæreformet kropp, korte armer, enkelt vennlig ansikt og store avrundede føtter.
+Et lite innsøkk foran på føttene gir et særegent fotavtrykk.
+
+[Valgt konseptark](assets/brand/spor-maskot-prototype-v1.png) er visuell
+referanse inntil videre. Det er en prototype; tekstur, proporsjoner og samsvar
+mellom føtter og avtrykk må konsolideres ved ferdigstilling av bruksfiler.
+Maskoten skal ha et rolig, nysgjerrig og ikke-dømmende uttrykk.
+Valget innfører ikke maskoten i appens skjermer eller endrer appikonet.
+
+En [redigerbar 3D-studie med hilseanimasjon](assets/brand/3d/README.md)
+utforsker formen i Blender. Den er en prototype, ikke en erstatning for
+konseptarket eller en produksjonsklar appressurs.
+
 ## Prinsipper
 
 1. Bruk visuell struktur for å gjøre logging raskere, ikke for dekor alene.
