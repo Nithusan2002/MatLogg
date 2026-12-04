@@ -305,6 +305,8 @@ struct HomeTabView: View {
 }
 
 private struct HomeTabContent: View {
+    @EnvironmentObject private var shareModel: MealShareViewModel
+    @State private var showMealShare = false
     @EnvironmentObject private var productViewModel: ProductViewModel
     let savedMealsViewModel: SavedMealsViewModel
     @Environment(\.scenePhase) private var scenePhase
@@ -430,6 +432,9 @@ private struct HomeTabContent: View {
         .sheet(item: $savedMealSource) { source in
             SaveMealFromLogsView(source: source) { selection.endSelection() }
         }
+        .sheet(isPresented: $showMealShare, onDismiss: { shareModel.reset() }) {
+            MealShareView(model: shareModel)
+        }
         .confirmationDialog("Slette \(selection.selectedLogIDs.count) registreringer?",
             isPresented: $showBatchDeletion, titleVisibility: .visible) {
             Button("Slett", role: .destructive) { deleteSelectedLogs() }
@@ -452,6 +457,8 @@ private struct HomeTabContent: View {
         }
         .onChange(of: authViewModel.currentUser?.id) { _, _ in
             showDailyGoals = false
+            showMealShare = false
+            shareModel.reset()
             appState.logSelectedDate = Date()
         }
     }
@@ -502,6 +509,8 @@ private struct HomeTabContent: View {
             Task { await refreshSummaries() }
         }
         .onChange(of: appState.logSelectedDate) { _, _ in
+            showMealShare = false
+            shareModel.reset()
             collapsedMeals = []
             selection.endSelection()
             showBatchDeletion = false
@@ -748,6 +757,19 @@ private struct HomeTabContent: View {
                     .disabled(selection.isDeletingOrRestoring)
             } else {
                 Menu {
+                    Menu("Del måltid", systemImage: "square.and.arrow.up") {
+                        ForEach(MealPresentation.all) { meal in
+                            Button(meal.title) {
+                                guard let source = overviewModel.shareSource(mealType: meal.key, title: meal.title,
+                                    userId: authViewModel.currentUser?.id, date: selectedDate) else { return }
+                                shareModel.open(source: source, showSource: preferencesViewModel.showNutritionSource,
+                                    showsEnergy: preferencesViewModel.showGoalStatusOnHome)
+                                showMealShare = true
+                            }
+                            .accessibilityIdentifier("home-share-\(meal.key)")
+                            .disabled(overviewModel.overview.logsByMeal[meal.key]?.isEmpty != false || overviewModel.errorMessage != nil)
+                        }
+                    }
                     Menu("Lagre som måltid", systemImage: "square.stack.3d.up") {
                         ForEach(MealPresentation.all) { meal in
                             Button(meal.title) {

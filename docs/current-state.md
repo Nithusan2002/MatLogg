@@ -1,5 +1,23 @@
 # Gjeldende prosjektstatus
 
+## Måltidsdeling fra Hjem og klistremerker – 29. november 2026
+
+Implementert på `codex/meal-share-sticker` fra lokal main: dagsloggens •••-meny
+kan dele et registrert måltid uten å lagre det som mal. Delingsarket har utvalg
+av matvarer, eksporttittel, eksisterende kort og et transparent PNG-klistremerke
+med lys/mørk tekst. Skjulte kalorier respekteres ved åpning. Ingen domeneskriving,
+nettverkskall eller synkendring; lagring i Bilder bruker eksisterende add-only-tilgang.
+
+25 enhetstester og sju UI-tester bestod på separat QA-app på fysisk iPhone 17
+med iOS 27.3. Vanlig/største tekst og PNG-rendering er inspisert. Automatisert
+VoiceOver-kontroll avdekket at en generell forhåndsvisningsetikett skjulte
+næringsverdiene; den er rettet til et hint. Manuell VoiceOver-lytting/gestbruk
+gjenstår. Snapchat 14.33.1 bevarer alpha ved Kamerarull-klistremerke og tillater
+flytting, men beskjærer tittel/makroer; denne importveien er ikke godkjent.
+Detaljer og kandidatbevis står i
+[testing](testing.md#måltidsdeling-og-klistremerker--29-november-2026).
+
+
 ## Avgrensning etter tilbakeføring – 27. november 2026
 
 Bunnmenyen og profilnavigasjonen er tilbakeført til Hjem, Søk, Loggfør,

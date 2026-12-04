@@ -2045,3 +2045,175 @@ utelatt etter brukerens instruksjon. Nytt resultat skal ikke utledes fra
 tidligere grønne kjøringer. Appkode, lagring, eierskap og synkpolicy er
 uendret. Arkitekturvurdering: bare testens UI-valg og radlokalisering endres.
 Skills: ios-swiftui og qa-release.
+
+### Måltidsdeling og klistremerker – 29. november 2026
+
+Kandidat: `codex/meal-share-sticker`, base `39aa309ad98e2ae7eba0c7bbda3a77291f3a8007`, med ucommittede endringer.
+SHA-256 for sorterte endrede Swift-stier + NUL + filinnhold + NUL:
+`2e2fef830f37f267fb919bdc8a74d0f9ce2387424f53180c49095969845db2d1`. Omfatter app, enhetstester og UI-tester, inkludert de to nye filene.
+Miljø: macOS 27.3 arm64, Xcode 27.2 / Swift 6.4.2, iOS Simulator SDK 27.2.
+
+Faktisk utført:
+
+- `xcodebuild build-for-testing -project MatLogg.xcodeproj -scheme MatLogg -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/MatLoggMealStickerQA CODE_SIGNING_ALLOWED=NO`:
+  **bestod**, inkludert kompilering av app og begge testmål. Sluttlogg:
+  `/tmp/MatLoggMealSticker-build-final.log`. Dette er kompilering, ikke testkjøring.
+- Native macOS-logikkharness med faktiske kildeutdrag for domenetyper,
+  `SavedMealNutritionPreviewViewModel` og `MealShareViewModel`, med AppKit-adapter
+  for UIKit og renderer-/lagringsdobler: **bestod**. Kontrollerte lagrede summer,
+  utvalg, tomt utvalg og gjenoppretting, tittelisolasjon, skjulte kalorier,
+  ugyldig næring, feil eier/dato, tom eksport, reset og preferansegjenbruk.
+  Kilde/eksekverbar: `/tmp/MatLoggMealStickerLogicCheck.swift` og samme navn uten `.swift`.
+- Native macOS-renderharness med faktisk `MealShareStickerView` og adaptere for
+  farge og snapshot: **bestod** for lys/mørk tekst. PNG ble kodet og dekodet,
+  og inneholder både alfaverdi 0 og synlige piksler over 200; begge 1080 × 450.
+  Kilde: `/tmp/MatLoggMealStickerRenderCheck.swift`. Bilder:
+  `/tmp/meal-sticker-light.png` og `/tmp/meal-sticker-dark.png`.
+  Mørk variant visuelt inspisert. Dette er ikke iOS-renderbevis.
+- `git diff --check`: **bestod**. Egen arkitekturgjennomgang: eksisterende
+  repository-grense gjenbrukes via lastet Hjem-snapshot; Views har ikke IO eller
+  summeringslogikk. Ingen domeneskriving, transaksjonsendring, synk-/backendendring
+  eller ny opplasting. Eierskap/dato valideres, og generation-vern beholdes.
+
+Nye/utvidede tester ligger i `MealShareTests`, `HomeOverviewViewModelTests`
+og `MealShareUITests`, inkludert Hjem → klistremerke og største tekststørrelse.
+**Ved første kontroll, før fysisk QA nedenfor:** iOS-testene og UI-smoke var ikke kjørt. `simctl list devices available` viste
+ingen tilgjengelig runtime; iOS 18.6 står som utilgjengelig. Manuell VoiceOver,
+lagringstillatelse og faktisk PNG-overføring/innsetting i sosialapp på fysisk
+QA-iPhone gjenstår. Ingen bestemt sosialapp er verifisert støttet, og dette er
+ikke en produksjonsgodkjenning. Aktuelle målrettede suiter ved tilgjengelig
+QA-simulator: `MealShareTests`, `HomeOverviewViewModelTests`,
+`SavedMealNutritionPreviewTests`, `SavedMealDetailTests` og `MealShareUITests`.
+
+
+#### Oppfølgende fysisk QA – 29. november 2026
+
+Utført på iPhone 17 med iOS 27.3, Xcode 27.2, scheme `MatLogg` / Debug.
+Brukeren autoriserte fysisk testing og fullførte nødvendige Face ID-dialoger.
+Separat app «Spor Mat Deling QA» med bundle-ID
+`com.nithusan.MatLogg.MealShareQA20261129.MatLogg` og separate testbundle-ID-er.
+Signerte entitlements ble kontrollert: separat application-identifier, ingen
+felles keychain-access-groups eller appgrupper. Eksisterende Spor Mat-installasjon
+ble ikke brukt. UI-testene startet med syntetiske demodata; ingen reell konto
+eller server-/synkendring. Lagringstestene la til syntetiske bilder i Bilder.
+
+Kandidat: samme basecommit som ovenfor med ucommittede endringer.
+App- og enhetstestkoden ble ikke endret under fysisk QA; bare UI-testhjelpere ble
+rettet. SHA-256 med samme sti/NUL/innhold/NUL-metode som ovenfor:
+
+- App + enhetstester: `1d325e1c31616e31c942add200b2b0725c07bf5089d919036b64fc610c04f578`.
+- UI-tester: `58eee457de84d9faf78b72527e1134ca4118399689de79e4042fb7a5521c0029`.
+- Full kildemanifest og råbevis ligger utenfor repoet i
+  `/tmp/MatLoggMealStickerPhysicalQA/candidate.json` og samme mappe.
+
+Faktiske resultater:
+
+| Kontroll | Resultat | Resultatbundle |
+| --- | --- | --- |
+| `MealShareTests`, `HomeOverviewViewModelTests`, `SavedMealNutritionPreviewTests`, `SavedMealDetailTests` | **25 tester i fire suiter bestod** | `unit.xcresult` |
+| Klistremerke fra Hjem og kortstiler med største tekststørrelse | **2 UI-tester bestod** | `large-final.xcresult` |
+| Lagring av kort og transparent klistremerke med alle makroer, innholdsvalg/gjenåpning, kortformater og Hjem-deling med utvalg | **5 UI-tester bestod** | `ui-final.xcresult` |
+
+Alle bundler og tilhørende `.log`-filer ligger under
+`/tmp/MatLoggMealStickerPhysicalQA/`. De to første radene ble kjørt med
+`xcodebuild test`; siste rad med `xcodebuild test-without-building` mot samme
+ferdigbygde kandidat. Kommandoene brukte fysisk iPhone som destinasjon (enhets-ID
+utelatt her), separat `PhysicalQA.xcconfig`, isolert DerivedData og
+`-parallel-testing-enabled NO`. Bare de angitte suitene/metodene ble kjørt.
+
+Første UI-kjøring stoppet på menyknapper uten eksponert test-ID, Face ID for
+Bilder, en varselbanner over systemdelingsarkets lukkeknapp og testbevegelser
+som traff den faste handlingsflaten ved stor tekst. Mellomkjøringen bekreftet
+vanlige flyter, men ikke begge stor-tekst-testene. Testene ble rettet til å
+velge faktisk menynavn, vente på brukerens biometrigodkjenning, håndtere
+varselbanner og rulle bare innenfor området over begge bunnknappene.
+Ingen assertions om riktige verdier, valgte tilstander eller synlighet ble fjernet.
+Lagringstestene setter og kontrollerer alle fem innholdsvalg før eksport.
+
+PNG-transparens ble kontrollert på iPhone gjennom faktisk rendering,
+PNG-koding/dekoding og alfapiksler i `MealShareTests`. Lagring i Bilder ble
+bekreftet separat med appens suksesskvittering, også etter Face ID.
+Eksporterte PNG-er og skjermbilder for vanlig/største tekst ble visuelt
+inspisert. Tilhørende vedlegg/opptak holdes utenfor repoet; systemdelingsark
+kan inneholde private mottakerforslag og varselbanner.
+
+**Ved avslutning av denne første fysiske QA-runden gjenstod:** manuell VoiceOver og faktisk innsetting av det lagrede PNG-bildet
+i valgt sosialapp, inkludert kontroll av gjennomsiktighet etter import. Oppfølging følger nedenfor.
+Ingen sosialapp er verifisert støttet og ingenting er publisert eller sendt.
+QA-appen beholdes på telefonen for videre kontroll. Dette er målrettet fysisk
+QA, ikke en samlet produksjonsgodkjenning.
+
+
+#### VoiceOver og Snapchat – oppfølging 29. november 2026
+
+Samme isolerte QA-app, iPhone 17 / iOS 27.3 og basecommit som ovenfor.
+Brukeren valgte Snapchat og presiserte at ingen Snap skulle sendes og ingen
+private samtaler åpnes. Snapchat 14.33.1 ble kontrollert i kamera → Minner →
+Kamerarull → forhåndsvisning → Rediger → klistremerkevelger → kamerarull.
+Brukeren valgte selv de syntetiske QA-bildene fordi tredjepartsvelgeren bare
+eksponerer nummererte bilde-ID-er. Ingen private bilder ble valgt av testen,
+ingen samtaler eller mottakervalg ble åpnet, og ingenting ble sendt/publisert.
+
+**VoiceOver-feil og retting:** Den automatiserte opplesingskontrollen fanget
+at forhåndsvisningens generelle `accessibilityLabel` erstattet måltidsnavn og
+næringsverdier. Faktisk tale før retting var bare «forhåndsvisning mot lys og
+mørk bakgrunn» for dette elementet. `MealShareView` bruker nå `accessibilityHint`
+for bakgrunnsforklaringen, slik at tekstinnholdet fortsatt leses.
+Etter retting ble navn, kcal, protein, karbohydrater, fett og logo hørt i den
+faktiske VoiceOver-teksten. Dette er en automatisert talekontroll, ikke en
+fullført manuell vurdering av lytting, rotor eller gestbruk.
+
+Den varige testen `testStickerVoiceOverReadsNutritionAndActions` starter ved
+Lukk-knappen, kontrollerer makronavn og lagre-/delehandlinger gjennom faktisk
+`XCUIVoiceOverService`-tekst, og slår VoiceOver av i XCTest-teardown.
+Teardown brukes fordi en assertion med `continueAfterFailure = false` kan
+avbryte testen uten å kjøre Swift-defer. Telefonen startet med VoiceOver av;
+sluttstatus av ble også kontrollert med `devicectl`.
+Testen er kompilator-/OS-avgrenset til tilgjengelig tale-API i Xcode 27.2 / iOS 27.
+CI bruker Xcode 26.2, så bare denne nye testen skips der; eksisterende tester
+og CI-konfigurasjonen er ikke svekket. Eldre Xcode-gren ble kildegransket,
+men kunne ikke kompileres lokalt med en Xcode 26-installasjon.
+
+Faktisk verifisering på oppdatert kandidat:
+
+- Hjem → klistremerke → utvalg/tomt utvalg/gjenoppretting: **bestod** etter
+  hint-rettelsen, i `snapchat/overlay-mode-and-voiceover-fix.xcresult`.
+- VoiceOver før retting: **feilet**, med tilhørende talebevis i
+  `snapchat/moved-overlay-and-voiceover-retry.log`.
+- VoiceOver etter retting: **bestod**. Separat sluttkjøring av den ferdige testen
+  med `xcodebuild test-without-building`, bare den angitte metoden:
+  `voiceover-final.xcresult` / `voiceover-final.log`, **TEST EXECUTE SUCCEEDED**.
+- `xcodebuild build-for-testing` for fysisk QA-destinasjon: **bestod** etter at
+  midlertidige Snapchat-prober ble fjernet. Logg: `voiceover-final-build.log`.
+- `git diff --check`: **bestod**. Hint-endringen er ren presentasjonsmetadata,
+  uten IO, beregnings-, lagrings-, transaksjons- eller synkendring. De tidligere
+  25 enhetstestene / sju UI-testene er historisk bevis for forrige kandidat;
+  de ble ikke kjørt på nytt uten grunn under denne oppfølgingen.
+
+**Snapchat-resultat: ikke godkjent for komplett makroklistremerke.** PNG-en kan
+importeres som et eget Kamerarull-klistremerke, bevarer gjennomsiktighet og
+kan flyttes uavhengig av bakgrunnsbildet. Men denne Snapchat-versjonen beskjærer
+deler av tittelen og makroraden. Ett trykk på overlegget løste ikke dette.
+Visuelle bevis ligger i `snapchat/overlay-and-voiceover.xcresult` og
+`snapchat/overlay-mode-and-voiceover-fix.xcresult`; uavhengig flytting ble
+kontrollert i `snapchat/moved-overlay-and-voiceover-retry.xcresult`.
+Dette dokumenterer negativ kompatibilitet for denne importveien, ikke at alle
+mulige Snapchat-arbeidsflyter er undersøkt. Et mulig neste forsøk er et
+transparent lerret tilpasset Snapchats bildeformat; dette er ennå ikke testet,
+besluttet eller implementert som produktvalg.
+
+Bare det usendte syntetiske Snapchat-testutkastet ble forkastet via «Ikke lagre».
+Sluttkontroll bestod: `snapchat/cleanup-only.xcresult` / `cleanup-only.log`.
+De midlertidige eksterne UI-probene er fjernet fra repoet; probe-kilder og råbevis
+ligger under `/tmp/MatLoggMealStickerPhysicalQA/snapchat/`. Mislykkede
+mellomkjøringer der er bevart som diagnostikk, ikke rapportert som grønne suiter.
+Råvedlegg kan inneholde tredjepartsgrensesnitt og holdes utenfor repoet.
+
+Kandidatens nye SHA-256 (samme sti/NUL/innhold/NUL-metode):
+
+- App + enhetstester: `ec4a7d90fee89ce50cdec73180587572d995242bbf998a46fcebd36a31542c09`.
+- UI-tester: `fdeed500d4be52edecb36b8fcc23dbbbd78172524f1cd2925e84e24badf5ce8f`.
+- Manifest: `/tmp/MatLoggMealStickerPhysicalQA/voiceover-candidate.json`.
+
+Alle relative resultatstier over er under `/tmp/MatLoggMealStickerPhysicalQA/`.
+Ingen produksjonsutrulling eller samlet releasegodkjenning er utført.

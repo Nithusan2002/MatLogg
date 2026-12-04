@@ -81,6 +81,15 @@ struct MealShareTests {
         #expect(LocalMealSharePreferences(defaults: defaults).format == .portrait)
         defaults.set("unknown-format", forKey: "mealShareFormat")
         #expect(LocalMealSharePreferences(defaults: defaults).format == .story)
+        #expect(LocalMealSharePreferences(defaults: defaults).output == .card)
+        LocalMealSharePreferences(defaults: defaults).output = .sticker
+        LocalMealSharePreferences(defaults: defaults).stickerTone = .dark
+        #expect(LocalMealSharePreferences(defaults: defaults).output == .sticker)
+        #expect(LocalMealSharePreferences(defaults: defaults).stickerTone == .dark)
+        defaults.set("unknown-output", forKey: "mealShareOutput")
+        defaults.set("unknown-tone", forKey: "mealShareStickerTone")
+        #expect(LocalMealSharePreferences(defaults: defaults).output == .card)
+        #expect(LocalMealSharePreferences(defaults: defaults).stickerTone == .light)
         #expect(LocalMealSharePreferences(defaults: defaults).content == MealShareContent())
         let content = MealShareContent(calories: false, protein: false, carbs: false, fat: false, logo: false)
         LocalMealSharePreferences(defaults: defaults).content = content
@@ -276,6 +285,107 @@ struct MealShareTests {
         }
     }
 
+    @Test func diarySelectionUsesStoredAmountsAndRejectsOtherContexts() throws {
+        let owner = UUID()
+        let date = Date()
+        let first = makeLog(owner: owner, date: date, calories: 100)
+        let second = makeLog(owner: owner, date: date, calories: 250, unit: .milliliters)
+        let source = MealShareLogSource(userId: owner, date: date, mealType: "middag", title: "Middag",
+            logs: [first, second], productNames: [:])
+        let renderer = ShareRendererSpy()
+        let model = MealShareViewModel(renderer: renderer, preferences: MemorySharePreferences(), photoSaver: SharePhotoSaverSpy())
+        model.open(source: source, showSource: true, showsEnergy: false)
+        #expect(model.snapshot?.nutrition.calories == 350)
+        #expect(!model.content.calories)
+        #expect(model.logRows[1].amount.hasSuffix("ml"))
+        #expect(model.snapshot?.basisText == "For valgte matvarer")
+        model.toggleLog(first.id)
+        #expect(model.snapshot?.nutrition.calories == 250)
+        model.setTitle("Min middag")
+        #expect(model.snapshot?.name == "Min middag")
+        #expect(source.title == "Middag")
+        #expect(source.logs.count == 2)
+        model.toggleLog(second.id)
+        #expect(model.snapshot == nil)
+        #expect(!model.canExport)
+        #expect(model.errorMessage != nil)
+        model.toggleLog(first.id)
+        #expect(model.snapshot?.nutrition.calories == 100)
+        #expect(model.errorMessage == nil)
+
+        let wrongOwner = MealShareLogSource(userId: UUID(), date: date, mealType: "middag", title: "Middag",
+            logs: [first], productNames: [:])
+        #expect(MealShareSnapshot(source: wrongOwner, selectedIDs: [first.id], title: "", showSource: false) == nil)
+        let wrongDay = MealShareLogSource(userId: owner, date: date.addingTimeInterval(172800), mealType: "middag",
+            title: "Middag", logs: [first], productNames: [:])
+        #expect(MealShareSnapshot(source: wrongDay, selectedIDs: [first.id], title: "", showSource: false) == nil)
+        let invalid = makeLog(owner: owner, date: date, calories: .nan)
+        let invalidSource = MealShareLogSource(userId: owner, date: date, mealType: "middag", title: "Middag",
+            logs: [first, invalid], productNames: [:])
+        #expect(MealShareSnapshot(source: invalidSource, selectedIDs: [first.id, invalid.id], title: "", showSource: false) == nil)
+    }
+
+    @Test func stickerExportAndEmptyContentAndPrivacyOnReopen() async throws {
+        let preferences = MemorySharePreferences()
+        let renderer = ShareRendererSpy()
+        let saver = SharePhotoSaverSpy()
+        let model = MealShareViewModel(renderer: renderer, preferences: preferences, photoSaver: saver)
+        let meal = makeMeal()
+        let preview = SavedMealNutritionPreviewViewModel(meal: meal).preview
+        await model.open(meal: meal, preview: preview, showSource: false, showsEnergy: false)
+        #expect(!model.content.calories)
+        #expect(preferences.content.calories)
+        model.selectOutput(.sticker)
+        model.selectStickerTone(.dark)
+        await model.export()
+        #expect(renderer.stickerRenderCount == 1)
+        #expect(model.sharedImage?.pngData.isEmpty == false)
+        model.setTitle("   ")
+        model.setContent(MealShareContent(calories: false, protein: false, carbs: false, fat: false, logo: false))
+        #expect(!model.canExport)
+        await model.export()
+        await model.saveToPhotos()
+        #expect(renderer.stickerRenderCount == 1)
+        #expect(saver.authorizationCount == 0)
+        model.reset()
+        await model.open(meal: meal, preview: preview, showSource: false)
+        #expect(model.output == .sticker)
+        #expect(model.stickerTone == .dark)
+        #expect(model.title == meal.name)
+    }
+
+    @Test func transparentStickerPNGHasClearAndVisiblePixelsForBothTones() async throws {
+        let meal = makeMeal()
+        let snapshot = try #require(MealShareSnapshot(meal: meal,
+            preview: SavedMealNutritionPreviewViewModel(meal: meal).preview, showSource: false))
+        for tone in MealShareStickerTone.allCases {
+            let image = try await MealShareRenderingService().renderSticker(snapshot: snapshot, tone: tone, content: MealShareContent())
+            let encoded = try #require(image.pngData())
+            let decoded = try #require(UIImage(data: encoded)?.cgImage)
+            #expect(decoded.width == 1080)
+            #expect(decoded.height > 0 && decoded.height < 1000)
+            var pixels = [UInt8](repeating: 0, count: decoded.width * decoded.height * 4)
+            try pixels.withUnsafeMutableBytes { bytes in
+                let context = try #require(CGContext(data: bytes.baseAddress, width: decoded.width, height: decoded.height,
+                    bitsPerComponent: 8, bytesPerRow: decoded.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                context.draw(decoded, in: CGRect(x: 0, y: 0, width: decoded.width, height: decoded.height))
+            }
+            let alphas = stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] }
+            #expect(alphas.contains(0))
+            #expect(alphas.contains(where: { $0 > 200 }))
+            let item = MealSharePNGItem(data: encoded)
+            #expect(item.activityViewController(UIActivityViewController(activityItems: [], applicationActivities: nil),
+                dataTypeIdentifierForActivityType: nil) == "public.png")
+            Attachment.record(encoded, named: "meal-sticker-\(tone.rawValue).png")
+        }
+    }
+
+    private func makeLog(owner: UUID, date: Date, calories: Float, unit: AmountUnit = .grams) -> FoodLog {
+        FoodLog(userId: owner, productId: UUID(), mealType: "middag", amountG: 100, amountUnit: unit,
+            nutritionSource: .user, loggedDate: date, calories: calories, proteinG: 10, carbsG: 20, fatG: 5)
+    }
+
     private func makePhoto(size: CGSize, color: UIColor) -> UIImage {
         UIGraphicsImageRenderer(size: size).image { context in
             color.setFill()
@@ -295,6 +405,8 @@ private final class MemorySharePreferences: MealSharePreferences {
     var style: MealShareStyle = .light
     var format: MealShareFormat = .story
     var content = MealShareContent()
+    var output: MealShareOutput = .card
+    var stickerTone: MealShareStickerTone = .light
 }
 
 @MainActor
@@ -305,13 +417,18 @@ private final class ShareRendererSpy: MealShareRendering {
     var lastContent: MealShareContent?
     var suspend = false
     var continuation: CheckedContinuation<UIImage, any Error>?
+    var stickerRenderCount = 0
+    func renderSticker(snapshot: MealShareSnapshot, tone: MealShareStickerTone, content: MealShareContent) async throws -> UIImage {
+        stickerRenderCount += 1
+        return try await render(snapshot: snapshot, style: .light, photo: nil, content: content, format: .story)
+    }
     func render(snapshot: MealShareSnapshot, style: MealShareStyle, photo: UIImage?, content: MealShareContent, format: MealShareFormat) async throws -> UIImage {
         lastStyle = style
         lastFormat = format
         lastContent = content
         if shouldFail { throw CocoaError(.fileWriteUnknown) }
         if suspend { return try await withCheckedThrowingContinuation { continuation = $0 } }
-        return UIImage()
+        return UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).image { _ in }
     }
 }
 
