@@ -1154,14 +1154,44 @@ Hurtiglogging og oppdatering på et åpent produktkort skal ikke tolke om en
 gammel mengde når tilberedningsgrunnlaget endres. Manuell registrering fra
 emballasjen er alternativet ved ufullstendige data.
 
-### Deling av lagrede måltider
+### Deling av måltider og transparente klistremerker – 29. november 2026
 
-«Del måltid» i måltidsforhåndsvisningen åpner et eget ark med et stort kort,
-velgerne Lys/Mørk/Foto og «Del kortet» nederst. Stilene kan også sveipes.
-Valget markeres med hake og huskes lokalt. Eksporten bruker gjeldende mengder,
-uten å lagre eller loggføre måltidet. Kortet har fast 9:16-format, mens kontrollene
-følger Dynamic Type. Ingen profil-, mål- eller vektopplysninger inngår.
-Se [lagrede måltider](saved-meals.md#del-måltidskort) for feiltilstander og innhold.
+Hjem → ••• → Del måltid → måltidskategori åpner deling av registreringene
+for valgt dato, uten å opprette et lagret måltid. Tomme kategorier er deaktivert.
+En mislykket eller pågående oversiktslesing åpner ikke deling fra cache.
+«Velg matvarer» justerer bare eksportutvalget. Summer bruker de lagrede
+registreringene, med validering av mengde, verdier, profileier og dato.
+Tomt eller ugyldig utvalg blokkerer eksport, med mulighet for å rette utvalget.
+For registrerte måltider viser eksporten «For valgte matvarer» når næring vises;
+verdiene omtales ikke som per porsjon. Historiske logger har ikke et eget
+kompletthetsflagg for makroer; eksporten gjetter eller henter ingen nye verdier.
+
+Samme delingsark brukes fra lagrede måltider. Velgeren «Kort / Klistremerke»
+husker siste valg lokalt. Kort beholder Lys/Mørk/Foto og formatene 3:4 og 9:16.
+Klistremerke har én kompakt rad, lys/mørk tekst med kontrastskygge og transparent
+PNG-bakgrunn. Lys/mørk bakgrunn i forhåndsvisningen eksporteres ikke.
+En valgfri tittel gjelder bare delingen. Kalorier, hver makro og logo kan velges
+bort. Skjult energi i appen gir skjulte kalorier ved åpning, uten å overskrive
+lagrede eksportvalg. Eksport helt uten synlig innhold er deaktivert.
+
+«Del kortet» / «Del klistremerket» åpner systemdelingsarket. «Lagre bilde» ber
+bare om tilgang til å legge til i Bilder. Ingen kopiering til utklippstavle,
+direkte Story-integrasjon eller nye bildevalg inngår i denne versjonen.
+PNG kan brukes i mottakerapper som støtter bildeoverlegg; faktisk kompatibilitet
+må verifiseres fysisk før en bestemt sosialapp loves støttet.
+Fysisk kontroll i Snapchat 14.33.1 viser at Kamerarull-klistremerket bevarer
+transparens og kan flyttes, men beskjærer deler av denne eksportens tittel og
+makrorad. Denne importveien er derfor ikke godkjent for komplett makrodeling.
+Et eventuelt Snapchat-tilpasset lerret må prøves og vurderes separat.
+
+
+Forhåndsvisningen og eksporten har fast typografi; kontrollene følger Dynamic Type.
+VoiceOver skal lese måltidsnavn og valgte næringsverdier; forklaringen om
+forhåndsvisningsbakgrunnen er et hint og skal ikke erstatte innholdets etikett.
+Ingen profil-, mål-, vekt- eller Helse-opplysninger følger med. Kilder bevares i
+eksportgrunnlaget, men vises ikke på bildet. Deling og rendering fungerer lokalt.
+Profil-/datobytte og lukking forkaster utkastet og ugyldiggjør pågående resultater.
+Se [lagrede måltider](saved-meals.md#del-måltidskort) for eksisterende kortadferd.
 
 
 ### Apple Helse-eksport – versjon 2.0, 16. november 2026

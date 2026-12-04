@@ -555,7 +555,8 @@ private struct SavedMealLogContent: View {
             MealShareView(model: shareModel)
                 .task {
                     await shareModel.open(meal: meal, preview: activePreview,
-                                          showSource: preferences.showNutritionSource)
+                                          showSource: preferences.showNutritionSource,
+                                          showsEnergy: preferences.showGoalStatusOnHome)
                 }
         }
         .sheet(isPresented: $showAddFood) {

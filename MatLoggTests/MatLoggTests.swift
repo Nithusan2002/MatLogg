@@ -1245,6 +1245,27 @@ private enum TestRepositoryError: Error {
 
 @MainActor
 struct HomeOverviewViewModelTests {
+    @Test func sharingRequiresLoadedOwnerDayAndSuccessfulRead() async {
+        let repository = FoodLogRepositorySpy()
+        let model = HomeOverviewViewModel(repository: repository)
+        let owner = UUID()
+        let date = Date()
+        repository.logs = [FoodLog(userId: owner, productId: UUID(), mealType: "middag",
+            amountG: 100, loggedDate: date, calories: 100, proteinG: 10, carbsG: 20, fatG: 5)]
+        #expect(model.shareSource(mealType: "middag", title: "Middag", userId: owner, date: date) == nil)
+        await model.load(userId: owner, date: date)
+        #expect(model.shareSource(mealType: "middag", title: "Middag", userId: owner, date: date)?.logs.count == 1)
+        #expect(model.shareSource(mealType: "middag", title: "Middag", userId: UUID(), date: date) == nil)
+        #expect(model.shareSource(mealType: "middag", title: "Middag", userId: owner,
+            date: date.addingTimeInterval(172800)) == nil)
+        #expect(model.shareSource(mealType: "lunsj", title: "Lunsj", userId: owner, date: date) == nil)
+        repository.summaryError = DatabaseServiceError.unavailable
+        await model.load(userId: owner, date: date)
+        #expect(model.shareSource(mealType: "middag", title: "Middag", userId: owner, date: date) == nil)
+        model.reset()
+        #expect(model.shareSource(mealType: "middag", title: "Middag", userId: owner, date: date) == nil)
+    }
+
     @Test func emptyDayFollowsSelectedDateAndOwner() async throws {
         let repository = FoodLogRepositorySpy()
         let model = HomeOverviewViewModel(repository: repository)

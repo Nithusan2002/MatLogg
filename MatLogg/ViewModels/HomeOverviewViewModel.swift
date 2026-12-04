@@ -79,6 +79,14 @@ final class HomeOverviewViewModel: ObservableObject {
         isLoading = true
     }
 
+    func shareSource(mealType: String, title: String, userId: UUID?, date: Date) -> MealShareLogSource? {
+        guard let userId, owner == userId, day == Calendar.current.startOfDay(for: date),
+              !isLoading, errorMessage == nil,
+              let logs = overview.logsByMeal[mealType], !logs.isEmpty else { return nil }
+        return MealShareLogSource(userId: userId, date: date, mealType: mealType, title: title,
+            logs: logs, productNames: overview.productNames)
+    }
+
     private func observe<P: Publisher>(_ publisher: P) where P.Failure == Never {
         publisher.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &subscriptions)

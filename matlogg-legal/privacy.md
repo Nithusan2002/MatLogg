@@ -73,6 +73,14 @@ Spor Mat er “offline-first”. Mat-, mål- og vektdata lagres lokalt på enhet
 
 6. Deling med tredjepart
 
+Du kan selv dele et måltidskort eller et transparent klistremerke fra Hjem eller
+et lagret måltid. Bildet lages lokalt og inneholder bare tittelen, eventuelt
+måltidsbilde og de næringsverdiene og logoen som vises i forhåndsvisningen.
+Profil, mål, vekt og data lest fra Apple Helse følger ikke med. Du velger selv
+mottaker i iOS sitt delingsark. Du kan også lagre bildet i Bilder; da ber appen
+bare om tilgang til å legge til bilder. Kopier utenfor Spor Mat styres og slettes
+i appen eller tjenesten du valgte.
+
 Vi kan dele begrensede data med:
   - Supabase som databehandler for konto og autentisering. Database, Edge Functions, backup og opplastingssynk er del av serverplattformen, men opplastingssynk er deaktivert i dagens appversjon. Supabase brukes med en valgt EØS-region for konto og autentisering. Support og teknisk drift kan innebære behandling utenfor EØS. Supabase beskriver overføringsmekanismer og sikkerhetstiltak i sin [databehandleravtale](https://supabase.com/legal/customer-resources/data-processing-addendum) og [informasjon om dataresidens](https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq).
   - Open Food Facts for oppslag av produktdata nar du aktivt soker etter merkevarer, skanner eller slar opp et inntastet strekkodenummer, inkludert nar du ber om oppdaterte produktdata. Foresporselen inneholder soketekst eller strekkode og vanlig teknisk tilkoblingsinformasjon som IP-adresse og appens identifikasjon. Sok i den medfolgende Matvaretabellen-katalogen skjer lokalt og deles ikke med Matvaretabellen.

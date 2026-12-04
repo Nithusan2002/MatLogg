@@ -1224,6 +1224,17 @@ verifiserer både byggevalidator og blokkert/korrigert oppstart med bevarte
 syntetiske data. Produksjonssynk forblir deaktivert. Ingen produksjonsmigrasjon,
 arkivering eller opplasting inngår i rettelsen.
 
+## 2026-11-29 – Del registrerte måltider og transparente makroklistremerker
+
+**Beslutning:** Gjenbruk delingsarket fra lagrede måltider direkte fra Hjem,
+med et skrivefritt utvalg av registreringer. Tilby ett transparent PNG-oppsett
+med lys/mørk tekst, valgfri tittel, kcal, makroer og logo. Behold eksisterende kort.
+
+**Avgrensning:** Bare lokal rendering og brukerinitiert eksport. Ingen sosial
+feed, serverendring, nytt bildebibliotek, utklippstavle eller direkte integrasjon
+med en sosialapp. Foto-/videokomposisjon skjer i mottakerappen. Første versjon
+lover ikke støtte for en bestemt mottakerapp uten fysisk kontroll.
+
 ## 2026-11-30 – Én introskjerm med direkte valg
 
 Førstegangsbruk viser «Logg første matvare» og «Gå til Hjem» på én intro.

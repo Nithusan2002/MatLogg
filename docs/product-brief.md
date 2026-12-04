@@ -116,6 +116,7 @@ MVP-en prioriterer:
 - mål og valgfri vektregistrering
 - valgfri lesing av skritt, vekt og treningsøkter for valgt dag, uke eller måned fra Apple Helse, uten opplasting eller endring av kalorimål
 - synlig datakilde når brukeren ønsker det
+- brukerinitiert lokal eksport av måltidskort og transparente makroklistremerker fra Hjem eller lagrede måltider
 - eksport og sletting av brukerdata
 
 Detaljert scope og prioritet finnes i

@@ -95,10 +95,15 @@ struct MealShareCardView: View {
     }
 
     private var mealTitle: some View {
-        Text(snapshot.name).font(.system(size: isCompact ? 26 : 30, weight: .bold, design: .rounded))
-            .lineLimit(isCompact ? 4 : 3).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(snapshot.name).font(.system(size: isCompact ? 26 : 30, weight: .bold, design: .rounded))
+                .lineLimit(isCompact ? 4 : 3).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if content.hasNutrition {
+                if let basis = snapshot.basisText { Text(basis).font(.system(size: 11)) }
+            }
+        }
     }
 
     private var nutrition: some View {

@@ -185,8 +185,13 @@ Dagbokregistreringene påvirkes ikke.
 
 ## Del måltidskort
 
+Fra 29. november 2026 kan samme delingsark også åpnes fra registrerte måltider
+på Hjem. Transparent klistremerke, tittel og innholdsvalg beskrives i
+[delingsflyten](design-and-user-flow.md#deling-av-måltider-og-transparente-klistremerker--29-november-2026).
+Disse valgene endrer ikke malen eller registrerte logger.
+
 Forhåndsvisningen har «Del måltid» ved siden av Rediger, utenfor redigeringsmodus.
-Et eget ark tilbyr Lys, Mørk og Foto med sveiping og direkte stilvalg. Sist valgte
+Et eget ark tilbyr Kort og Klistremerke. Kort har Lys, Mørk og Foto med sveiping og direkte stilvalg. Sist valgte
 stil huskes på enheten. Kortet viser navn, valgfritt originalbilde,
 energi og makroer uten overskriften «Hele måltidet». Kildeinformasjon vises ikke på delingskortet, uavhengig av
 innstillingen for kildevisning inne i appen.
