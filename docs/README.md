@@ -23,12 +23,6 @@ Funksjonsscope for gjenbruk finnes i [gårsdagens måltid](meal-reuse.md) og
 For å skille faktisk implementasjon fra planlagt scope, start med
 [gjeldende prosjektstatus](current-state.md). Kommandoer og kvalitetskrav finnes
 i [testveiledningen](testing.md).
-Operative krav for staging, pilot og produksjon finnes i
-[produksjonsberedskap](production-readiness.md).
-Prioriterte leveranser for norsk personvern- og sikkerhetsetterlevelse finnes i
-[forbedringsplanen](privacy-security-improvement-plan.md).
-Faktiske dataflyter og åpne funn er samlet i
-[datakart og kontrollstatus](privacy-data-inventory.md).
 
 ## Leserekkefølge
 
@@ -59,7 +53,6 @@ Faktiske dataflyter og åpne funn er samlet i
 - Lokal Supabase- og deployoppskrift: `supabase/README.md`
 - Legacy-backend under cutover: `backend/`
 - Varige prosjektvalg: [beslutningslogg](decisions.md)
-- Staging-, pilot- og releaseport: [produksjonsberedskap](production-readiness.md)
 - Produktets hensikt og avgrensning: [produktbrief](product-brief.md)
 - Gjeldende UX-retning og hovedflyter: [design- og brukerflyt](design-and-user-flow.md)
 - Visuelle regler og komponentbruk: [designsystem](design-system.md)

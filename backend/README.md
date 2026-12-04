@@ -21,7 +21,7 @@ Kodegjennomgang 25. november 2026, basert på `14e861a`:
 | Delte typer | SupabaseService og SyncEngine bruker APIService.UploadResult, RejectedEvent og APIError. Flytt nødvendige felles typer med kontraktstester før eventuell fjerning av gammel transport. |
 | Aktiv katalog og lokalt konto-/profillager | APIService brukes også til produktkatalog; AuthService og deler av AuthRepository.swift inneholder aktive lokale/felles kontrakter. Disse filene skal ikke slettes samlet som «legacy». |
 | Drift og eldre distribuerte klienter | Ikke bekreftet. Base-URL `https://api.matlogg.app/v1` i kildekode beviser verken aktiv eller avsluttet drift. Innhent eier-/deployopplysninger og klientstatus før avvikling. |
-| Cutoverbevis | Fysisk QA av avgrensede lokale flyter er dokumentert i docs/testing.md. Dette bekrefter ikke alle opprinnelige staging-, backup/restore- og TestFlight-portene. Se docs/production-readiness.md for kandidatbundet status. Eventuell endring av skyspesifikke vilkår krever eksplisitt beslutning. |
+| Cutoverbevis | Resultater fra fysisk QA av avgrensede lokale flyter føres internt. Dette bekrefter ikke alle opprinnelige staging-, backup/restore- og TestFlight-portene. Se den interne releaseoversikten for kandidatbundet status. Eventuell endring av skyspesifikke vilkår krever eksplisitt beslutning. |
 
 En separat avviklingspakke skal behandle følgende konkrete deler:
 
@@ -127,7 +127,7 @@ docker run --rm -p 4000:4000 \
 
 Kjør migrasjoner som en separat engangsjobb fra `migration`-målet før ny
 runtime-versjon startes. Produksjonskrav, staging-port og rollback finnes i
-[`docs/production-readiness.md`](../docs/production-readiness.md).
+den interne releaseoversikten.
 
 API-et har en standardgrense på 120 kall/minutt per klient og endepunkt, med
 strammere grenser på auth og synk. Den innebygde telleren er per backendinstans;

@@ -125,7 +125,7 @@ lokale skjema med syntetisk database, uten å resette ekte data.
 
 Gjennomgå eksplisitt avhengighetsretning, app-root-injeksjon, eierskap,
 local-first og atomiske transaksjoner mot architecture-principles.md.
-Oppdater production-readiness.md med faktiske resultater og go/no-go for
+Oppdater den interne releaseoversikten med faktiske resultater og go/no-go for
 lokal lansering. Produksjonsutrulling er en separat, eksplisitt beslutning.
 
 ## Rekkefølge, berørte områder og stoppunkter
@@ -146,7 +146,7 @@ handlingene eller automatisk framtidig opplasting.
 
 76 målrettede enhetstester og tre fysiske UI-flyter bestod. Eksport, filvern,
 hvilende kø, status og scope er implementert. Se faktiske resultater og
-avgrensede uverifiserte releasepunkter i [produksjonsberedskap](production-readiness.md).
+avgrensede uverifiserte releasepunkter i den interne releaseoversikten.
 Skills brukt: product-review, product-design, ios-swiftui, offline-sync,
 nutrition-privacy og qa-release. Antakelsen om valgfri konto og eksterne
 katalogoppslag er beholdt. Ingen nye arkitekturavvik eller backenddeploy.

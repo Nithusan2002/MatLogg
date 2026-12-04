@@ -1,26 +1,22 @@
-# Spor Mat (tidligere MatLogg)
+# Spor Mat
 
-MatLogg videreføres som Spor Mat. Dette er det samme prosjektet som tidligere er omtalt som MatLogg i søknader og prosjektbeskrivelser.
+Spor Mat er en norsk iOS-app for matlogging, ernæringsoversikt og måloppfølging. Prosjektet het tidligere MatLogg og bruker fortsatt `MatLogg` som repo- og Xcode-prosjektnavn.
 
-Repoet beholder navnet `MatLogg`, slik at eksisterende GitHub-lenker fungerer videre. Tekniske navn og filstier beholdes også.
+[Nettside og bildedemo](https://spormat.no/) · [TestFlight-beta](https://testflight.apple.com/join/zyjV4nHm) · [Personvern](https://spormat.no/personvern.html)
 
-Spor Mat er en norsk iOS-app for rask matlogging, ernæringsoversikt og
-måloppfølging. SwiftUI-klienten er local-first: brukerhandlinger lagres i
-SQLite. Første lansering bruker bare lokale domenedata, uten skybackup eller
-flerenhetssynk. Supabase brukes til valgfri konto (Auth); Edge Functions og
-PostgreSQL er bevart for framtidig synk.
-NestJS/Prisma-backenden beholdes som legacy under cutover.
+Matlogger, mål og annen profildata lagres i lokal SQLite. Appen kan brukes
+uten konto og har foreløpig ingen skybackup eller synk mellom enheter.
 
 ## Status
 
-Prosjektet er under aktiv MVP-utvikling og er ikke produksjonsklart.
-Intern TestFlight-testing er dokumentert; dette er ikke en samlet godkjenning
-av ekstern pilot eller produksjon. Se [produksjonsberedskap](docs/production-readiness.md).
+Appen er under utvikling og kan prøves via TestFlight. Se
+[gjeldende prosjektstatus](docs/current-state.md) for en oversikt over funksjonene.
 
 - Matlogging, dagsoversikt, favoritter, historikk, vekt og ernæringsmål lagres
   lokalt.
-- Produkter kan finnes via strekkode/Open Food Facts og råvaresøk i
-  Matvaretabellen.
+- Mat kan logges med strekkodeskanning, søk eller manuell registrering.
+  Søket prioriterer tidligere loggede varer og kan hente produkter fra
+  Open Food Facts og råvarer fra Matvaretabellen.
 - En versjonert synkkø, retry/backoff og backend-mottak finnes, men
   `DomainUploadPolicy.localOnly` sperrer opplasting og retry-timere uavhengig
   av backendflagget. `FeatureFlags.backendSyncEnabled` er også avslått.
@@ -31,12 +27,11 @@ av ekstern pilot eller produksjon. Se [produksjonsberedskap](docs/production-rea
 - Utvikling viser mat og næring, skritt, vekt og treningsøkter for dag, uke
   og måned, med lokale valg for synlige kort. Valgfri tilkobling til Apple
   Helse for skritt, vekt og treningsøkter styres under Profil → Innstillinger.
+  Kalorier, makroer og manuelt registrert vekt kan også deles med Apple Helse
+  etter eget valg.
 - Førstegangsbruk oppretter lokal profil automatisk og åpner første logging
   direkte. Innlogging er valgfri. `--skip-auth` aktiverer en lokal
   utviklingssesjon bare i DEBUG.
-
-Se [gjeldende prosjektstatus](docs/current-state.md) for implementert, delvis
-implementert og planlagt funksjonalitet.
 
 ## Arkitektur
 
@@ -71,6 +66,7 @@ MatLoggUITests/          iOS UI-tester
 supabase/                Aktiv serverplattform: migrasjoner, RLS og Edge Functions
 backend/                 Legacy NestJS/Prisma under cutover
 docs/                    Produkt- og teknisk dokumentasjon
+matlogg-web/             Nettside og bildedemo
 matlogg-legal/           Juridiske tekster
 .agents/skills/          Prosjektspesifikke agentarbeidsflyter
 ```

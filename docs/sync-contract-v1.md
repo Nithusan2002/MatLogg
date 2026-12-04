@@ -185,7 +185,7 @@ iOS-payloads er numeriske og uendret. Deploy Edge-validering og migrasjon samlet
 bak avslått synkflagg før aktivering. Hosted staging ble oppgradert med begge
 migrasjonene og `sync-events` versjon 5 den 14. oktober 2026. Readback og
 rollback-kontroller bestod; globalt `sync_enabled=false` og produksjonssynk
-forblir av. Se [staging-resultatet](production-readiness.md#næringsmetadata-og-validering-på-staging--2026-10-14).
+forblir av. Se den interne releaseoversikten.
 
 ## Visuell matgruppe (2026-11-06)
 

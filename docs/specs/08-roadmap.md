@@ -4,7 +4,7 @@
 
 Prosjektet er fortsatt under MVP-utvikling; ingen ny lanseringsdato er avtalt.
 Faktisk implementasjon finnes i [gjeldende status](../current-state.md), og
-pilot-/produksjonskrav i [produksjonsberedskap](../production-readiness.md).
+pilot-/produksjonskrav i den interne releaseoversikten.
 Første lansering bruker lokale domenedata uten skybackup eller opplasting.
 Valgfri konto og katalogoppslag beholdes. Neste lokale porter er aktive
 Apple/SMTP-/personvernkrav, eksport/lagring, fysisk QA og TestFlight før

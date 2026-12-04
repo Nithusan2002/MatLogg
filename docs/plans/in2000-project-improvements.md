@@ -15,7 +15,7 @@ men skal ikke implementeres en gang til.
 | 3. Utkastmodell | Tilstandsmodell og kobling til eksisterende tester er lagt til i draft-recovery-improvement-plan.md. Nye tester kontrollerer forsinket svar/feil etter profilbytte og delt innlasting med retry. | Nye utkasttester bestod fysisk 26. november; stor-tekst UI-gjenoppretting står åpen. |
 | 4. UX og tilgjengelighet | Avventer faktiske brukerfunn. Eksisterende fysisk feil/retry-QA fra teknisk gjeld er historisk bevis. | Prioriter høyst tre observerte problemer; manuell VoiceOver er fortsatt åpen. |
 | 5. Kobling | HomeView-uttrekk og oppdeling av LocalStore-lesing er allerede på main. | Ingen ekstra refaktorering uten konkret behov. |
-| 6. Kandidat | Eksisterende kandidatbevis står i testing.md og production-readiness.md. Denne gjennomføringen har egne kontrollresultater nedenfor. | Ny release krever egen kandidatkontroll og go/no-go. |
+| 6. Kandidat | Eksisterende kandidatbevis føres i den interne releaseoversikten. Denne gjennomføringen har egne kontrollresultater nedenfor. | Ny release krever egen kandidatkontroll og go/no-go. |
 
 Arbeidet gjøres i eksisterende, ren main-checkout. Maskot-/Helsearbeidskopien
 endres ikke. Produksjonskode er ikke endret som del av denne avstemmingen;

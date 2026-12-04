@@ -2,10 +2,10 @@
 
 Dato: 6. oktober 2026. Status: samlet fysisk UI-kontroll bestod 7. oktober
 på siste kandidat; manuelle/brukerbaserte kontroller gjenstår.
-Se [resultatene](production-readiness.md) før videre kjøring.
+Se den interne releaseoversikten før videre kjøring.
 
 Målet er å dokumentere om kandidatbygget oppfyller akseptkravene i
-[produksjonsberedskap](production-readiness.md). Bruk `qa-release` og
+den interne releaseoversikten. Bruk `qa-release` og
 `nutrition-privacy`; ved rettelser brukes også relevante fag-skills.
 Kontrollen gir ikke i seg selv tillatelse til produksjonsutrulling.
 
@@ -128,7 +128,7 @@ frafallsårsaker rettet og retestet; forståelseskontroll bestått.
 Manglende bevis eller uavklarte funn betyr no-go for den aktuelle porten.
 Øvrige konto-, personvern-, drift- og TestFlight-krav gjelder fortsatt.
 
-Før resultater og gjenværende hull i `production-readiness.md`. Oppgi
+Før resultater og gjenværende hull i den interne releaseoversikten. Oppgi
 kommandoer, miljø, pass/fail, ikke-testede forhold og eksplisitt go/no-go.
 Ved blocker beholdes kandidaten i intern QA og bredere utrulling stanses;
 eksport skal ikke brukes som antatt rollback eller gjenopprettingsløsning.

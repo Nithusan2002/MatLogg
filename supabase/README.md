@@ -91,7 +91,7 @@ fjernes først etter stabil produksjonspilot.
 Den dumper `auth`, `public`, `private` og `matlogg_internal`, gjenoppretter til en ny database,
 sammenligner radkontrollsummer og rydder opp i restore-databasen og dumpen.
 Hosted backup/PITR og recovery skal i tillegg verifiseres etter
-`docs/production-readiness.md` før pilot.
+den interne releaseoversikten før pilot.
 
 ## Privilegerte interne funksjoner
 

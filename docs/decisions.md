@@ -448,7 +448,7 @@ prosjektet til en bestemt skyleverandør.
 
 **Avgrensning:** Endringen oppretter ikke staging, backup, alarmer eller secrets
 hos en leverandør og aktiverer ikke produksjonssynk. Disse krever faktiske
-verifiseringsresultater etter porten i `docs/production-readiness.md`.
+verifiseringsresultater etter porten i den interne releaseoversikten.
 
 ## 2026-09-27 – Lokal bruk uten konto og valgfri Apple/e-postkonto
 
@@ -932,7 +932,7 @@ personvernspørsmål og sikkerhetshendelser på eksisterende kontaktadresse
 nithusank.2002@gmail.com. Rollene samler mottak, oppfølging og dokumentasjon
 av rettighetskrav og hendelser. Dette er ikke en utnevnelse som formelt
 personvernombud eller en generell autorisasjon til produksjonsendringer.
-Rutine, stedfortreder og sakslogg følges opp i `privacy-data-inventory.md`.
+Rutine, stedfortreder og sakslogg følges opp i det interne datakartet.
 
 ## 2026-11-06 – Utvikling som tilpassbar lokal kortoversikt
 
