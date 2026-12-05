@@ -50,7 +50,7 @@ for visning av ernæringssummer. Backend-api hvis kontrakt faktisk berøres.
 
 ## 2. Knytt releasebevis til én kandidat — før neste release
 
-**Omfang:** `docs/current-state.md`, `docs/production-readiness.md`,
+**Omfang:** `docs/current-state.md`, den interne releaseoversikten,
 `docs/testing.md` og eksisterende CI. Anslag: 1–2 dager pluss manuell QA.
 
 - Velg kandidatcommit og registrer commit, byggtype, enhet/OS, dato og

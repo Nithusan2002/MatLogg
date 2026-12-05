@@ -335,8 +335,7 @@ GDPR violations found
 
 Status 2 October 2026: these are acceptance targets, not completed reviews or
 proof of compliance. The one-year retention and access audit trail above are
-not verified current behavior. See [privacy data inventory](../privacy-data-inventory.md)
-and [improvement plan](../privacy-security-improvement-plan.md).
+not verified current behavior. Current control findings and remediation are tracked internally.
 
 ---
 

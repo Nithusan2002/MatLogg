@@ -69,7 +69,7 @@ bruken. Det er derfor ikke tilstrekkelig å sende inn bare de to eksisterende
 manifestkategoriene uten å vurdere leverandørlogger og søk.
 
 Neste steg: lukk mottaker-/retensjonsvurderingen i
-`docs/privacy-data-inventory.md`, kontroller faktisk kandidatarkiv og samordne
+det interne datakartet, kontroller faktisk kandidatarkiv og samordne
 App Privacy, manifest og publiserte tekster der vurderingen krever det.
 Ingen kategorier er endret i manifest eller App Store Connect her.
 

@@ -730,7 +730,7 @@ Serverinbox beholdes til purge i undersøkt Supabase-migrasjon; ett års
 serverlagring og automatisk kassering av usynkede hendelser er ikke verifisert.
 Usynkede hendelser skal ikke kasseres på grunnlag av denne teksten.
 Fjerning av eier-ID fra produktbidrag er ikke dokumentert anonymisering.
-Se [datakart og kontrollstatus](../privacy-data-inventory.md) før endringer i
+Se det interne datakartet før endringer i
 sletting, eksport eller lagringstid.
 
 **Lokal eksport 3. oktober 2026:** JSON-eksporten har `export_schema_version: 2`

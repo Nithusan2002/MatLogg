@@ -12,10 +12,10 @@ porsjons-/søkeresultatlayout er tilpasset svært stor tekst. Manuell
 redigering på tidligere dato og porsjonsøkning etter omstart har bestått
 fysisk retest. Gjenlogging/Angre har også bestått etter retting av foreldet
 logg-ID i hurtigmenyens state, med 7 grønne målrettede enhetstester.
-Endelige resultater føres i `production-readiness.md`.
+Endelige resultater føres i den interne releaseoversikten.
 
 Målet er å lukke de åpne funnene fra fysisk QA og dokumentere at ett
-oppdatert kandidatbygg oppfyller [releaseporten](production-readiness.md).
+oppdatert kandidatbygg oppfyller kravene i den interne releaseoversikten.
 [Kontrollplanen](critical-flows-qa-plan.md) beskriver testscenarioene;
 denne planen angir hva som skal forbedres og i hvilken rekkefølge.
 
@@ -87,7 +87,7 @@ krever avklaring etter prosjektets regler; denne planen godkjenner ikke slike ti
 Før hvert funn med ID, reproduksjon, konsekvens, ansvarlig, rettelse,
 testgrunnlag og faktisk retestresultat. Ansvarlige tildeles før gjennomføring.
 Arkiver xcresult og logger varig utenfor Git. Ikke ta med ekte persondata.
-Oppdater eksisterende `production-readiness.md` fremfor å lage nye rapportfiler.
+Oppdater den interne releaseoversikten med resultatene.
 
 Etter hver rettelse kjøres minste relevante regresjon og fysisk berørt flyt.
 Avslutt med samlet UI-runde på endelig kandidat; utvid automatiske tester
