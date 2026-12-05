@@ -1075,8 +1075,9 @@ Bildene er lokalt bundlet (1000 px bredde), uten nettverkskall.
 Manuell produktregistrering og påfølgende mengdevalg har ett lokalt utkast per
 profil, også uten konto. Hjem, Søk og Loggfør viser Fortsett/Forkast. Et nytt
 manuelt forsøk tilbyr først å fortsette eller forkaste et eksisterende utkast.
-Lukk beholder utkastet; Forkast krever bekreftelse og sletter ikke et allerede
-lagret produkt. Første logging og ukjent strekkode bruker samme flyt. Manuell
+Når vareskjemaet lukkes, forkastes et urørt vareutkast uten strekkode. Andre
+utkast beholdes. Forkast krever bekreftelse og lar allerede lagrede produkter
+bli stående. Første logging og ukjent strekkode bruker samme flyt. Manuell
 oppretting som del av bygging av en måltidsmal beholder eksisterende adferd.
 
 Tekst, næringsgrunnlag, porsjon, ferdig importert bilde og registreringskontekst
@@ -1098,13 +1099,12 @@ telefonramme som bevarer hele skjermbildet. En samlet måltidsseksjon viser gjen
 kompakte yoghurt- og lakseillustrasjoner og et ekte appbilde.
 Oversiktsseksjonen har en mørk kontrastflate med egne lyse teksttokens;
 lokal logging vises på en varm, lys flate. Måltidsbilder merkes som
-AI-genererte illustrasjoner. Primærhandlingen er «Se demoen» så lenge betapåmelding ikke er
-åpnet. Den lover ikke tilgang eller samler inn kontaktopplysninger.
+AI-genererte illustrasjoner. «Se demo» åpner bildedemoen. I en egen
+betaseksjon går «Bli med i betaen» til TestFlight.
 
 Forsiden prioriterer matlogging uten konto, norske matvarer og lokal lagring.
 To utfyllende funksjonskort erstatter den lengre funksjonslisten. FAQ på forsiden
 begrenser seg til tilgjengelighet, konto og lagring, inkludert manglende skybackup.
-«Se demoen» er den gjennomgående primærhandlingen fram til tilgjengelighet er avklart.
 Navnebyttet forklares kort nær toppen: «MatLogg heter nå Spor Mat. Samme app, nytt navn.»
 Bildedemoen viser søk → mengde → logg og åpner med mengdebildet. Brukeren velger steg manuelt;
 ingen automatisk avspilling eller spillknapp vises. Ved redusert bevegelse
