@@ -230,3 +230,29 @@ destruktive migrasjoner mot eneste kopi av data.
 Oppgi testkommando, miljø, resultat og eventuelle kontroller som gjenstår.
 Bruk simulator, lokal database eller en isolert QA-app med testdata ved tester
 som skriver data. Kandidatresultater føres internt.
+
+## Search-a-licious i isolert QA-bygg
+
+Bruk et Debug-bygg med separat appidentitet og startargumentet
+`--search-a-licious-qa`. Samme bygg uten argumentet bruker den eksisterende
+søkeinngangen. Send inn et navnesøk for å teste den valgte inngangen. QA-bygget
+ber om 20 varer og bruker Norge-filter i det vanlige søket. «Søk i hele verden»
+bruker samme inngang med globalt område.
+
+For norske navnesøk prøves den eksisterende inngangen hvis Search-a-licious
+gir null brukbare treff, et ugyldig svar, tidsavbrudd eller HTTP 5xx. Begge
+inngangene deler den vanlige tidsrammen på 15 sekunder. Avbrutte søk og HTTP
+429 starter ikke reserveoppslag. Bruk for eksempel «gilde karbonadedeig» for å
+kontrollere et søk der reserveinngangen ga treff i QA-målingen.
+
+Sammenlign varenavn, merke, pakningsstørrelse og frontbilde der kilden leverer
+dem. Åpne en pakkevare og loggfør den i QA-profilen. Kontroller at treff med
+ufullstendige makroer ikke vises. Bruk syntetisk historikk og offentlige
+produktnavn. Startargumentet leses bare i Debug.
+
+På iPhone 17 over USB ga dagens inngang og QA-reserveflyten 9 av 12 loggbare
+treff blant de fem første i samme målerunde. Median svartid var henholdsvis
+1,70 og 0,11 sekunder. QA-flyten brukte reserven i fire søk, med 2,80 sekunders
+median og ett loggbart treff. Ett søk endte med HTTP 503 med dagens inngang og
+to med QA-flyten. Dette var én måling av et fast utvalg, og dagens inngang
+beholdes som standard.

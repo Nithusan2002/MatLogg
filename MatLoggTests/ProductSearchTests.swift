@@ -2,6 +2,14 @@ import Foundation
 import Testing
 @testable import MatLogg
 
+private struct SearchALiciousHTTPStub: HTTPClientProtocol {
+    let respond: (URLRequest) throws -> HTTPClientResponse
+
+    func send(_ request: URLRequest, timeout: TimeInterval) async throws -> HTTPClientResponse {
+        try respond(request)
+    }
+}
+
 @Suite(.serialized)
 @MainActor
 struct ProductSearchTests {
@@ -597,6 +605,102 @@ struct ProductSearchTests {
         #expect(products.first?.servings?.first?.label == "500 ml")
         #expect(products.first?.servings?.first?.amountUnit == .milliliters)
         #expect(products.first?.servings?.last?.label == "100 ml")
+    }
+
+    @Test func searchALiciousQAUsesNorwayFilterAndMapsUsableProducts() async throws {
+        let client = SearchALiciousHTTPStub { request in
+            let url = try #require(request.url)
+            #expect(url.absoluteString == "https://search.openfoodfacts.org/search")
+            #expect(request.httpMethod == "POST")
+            #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+            let requestBody = try #require(request.httpBody)
+            let payload = try #require(JSONSerialization.jsonObject(with: requestBody) as? [String: Any])
+            #expect(payload["q"] as? String == "freia +countries:\"en:norway\"")
+            #expect(payload["page_size"] as? Int == 20)
+            let body = """
+            {"hits":[{"code":"7040110069200","product_name":"Melkesjokolade","brands":["xx:Freia"],
+              "quantity":"200 g","nutriments":{"energy-kcal_100g":550,"proteins_100g":8,
+              "carbohydrates_100g":50,"fat_100g":35},
+              "images":{"selected":{"front":{"nb":{"rev":24}}}}},
+              {"code":"1234567890123","product_name":"Mangler næringsdata","brands":["xx:Freia"]}],
+              "timed_out":false}
+            """
+            let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return HTTPClientResponse(data: Data(body.utf8), response: response)
+        }
+        let service = APIService(httpClient: client, useSearchALicious: true)
+        let products = try await service.searchProductsByNameOpenFoodFacts("Freia+")
+        let product = try #require(products.first)
+        #expect(products.count == 1)
+        #expect(product.brand == "Freia")
+        #expect(product.packageQuantityLabel == "200 g")
+        #expect(product.imageUrl == "https://images.openfoodfacts.org/images/products/704/011/006/9200/front_nb.24.400.jpg")
+        #expect(product.caloriesPer100g == 550)
+        #expect(product.nutritionSource == .openFoodFacts)
+    }
+
+    @Test(arguments: ["empty", "unrelated", "unavailable", "invalid"])
+    func norwegianSearchALiciousFallsBackToLegacy(_ failure: String) async throws {
+        var methods: [String] = []
+        let client = SearchALiciousHTTPStub { request in
+            let url = try #require(request.url)
+            methods.append(request.httpMethod ?? "")
+            if url.host == "search.openfoodfacts.org" {
+                let status = failure == "unavailable" ? 503 : 200
+                let body: String
+                switch failure {
+                case "empty", "unavailable": body = #"{"hits":[]}"#
+                case "unrelated":
+                    body = """
+                    {"hits":[{"product_name":"Eple","nutriments":{
+                    "energy-kcal_100g":52,"proteins_100g":0.3,"carbohydrates_100g":14,"fat_100g":0.2}}]}
+                    """
+                default: body = #"{"unexpected":[]}"#
+                }
+                let response = try #require(HTTPURLResponse(
+                    url: url, statusCode: status, httpVersion: nil, headerFields: ["Retry-After": "30"]))
+                return HTTPClientResponse(data: Data(body.utf8), response: response)
+            }
+            #expect(url.host == "no.openfoodfacts.org")
+            #expect(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first { $0.name == "search_terms" }?.value == "Gilde karbonadedeig")
+            let body = """
+            {"products":[{"product_name":"Karbonadedeig","brands":"Gilde","nutriments":{
+            "energy-kcal_100g":120,"proteins_100g":20,"carbohydrates_100g":0,"fat_100g":4}}]}
+            """
+            let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return HTTPClientResponse(data: Data(body.utf8), response: response)
+        }
+        let service = APIService(httpClient: client, useSearchALicious: true)
+        let products = try await service.searchProductsByNameOpenFoodFacts("Gilde karbonadedeig")
+        #expect(products.map(\.name) == ["Karbonadedeig"])
+        #expect(methods == ["POST", "GET"])
+    }
+
+    @Test func norwegianSearchALiciousDoesNotFallBackWhenRateLimitedOrCancelled() async throws {
+        let rateLimitedClient = SearchALiciousHTTPStub { request in
+            let url = try #require(request.url)
+            #expect(url.host == "search.openfoodfacts.org")
+            let response = try #require(HTTPURLResponse(
+                url: url, statusCode: 429, httpVersion: nil, headerFields: ["Retry-After": "30"]))
+            return HTTPClientResponse(data: Data(), response: response)
+        }
+        let rateLimited = APIService(httpClient: rateLimitedClient, useSearchALicious: true)
+        do {
+            _ = try await rateLimited.searchProductsByNameOpenFoodFacts("Freia")
+            Issue.record("Expected a rate-limit error")
+        } catch APIService.APIError.rateLimited(let retryAfterSeconds) {
+            #expect(retryAfterSeconds == 30)
+        }
+
+        let cancelledClient = SearchALiciousHTTPStub { request in
+            #expect(request.url?.host == "search.openfoodfacts.org")
+            throw CancellationError()
+        }
+        let cancelled = APIService(httpClient: cancelledClient, useSearchALicious: true)
+        await #expect(throws: CancellationError.self) {
+            try await cancelled.searchProductsByNameOpenFoodFacts("Freia")
+        }
     }
 
     @Test func preparedNutritionDoesNotUseDryPackageWeight() async throws {

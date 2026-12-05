@@ -63,7 +63,7 @@ struct MatLoggContent: View {
         if let client = ProductSearchRetryQAFixture.makeClient() {
             nameSearchAPI = APIService(httpClient: client)
         } else {
-            nameSearchAPI = APIService()
+            nameSearchAPI = APIService(useSearchALicious: ProcessInfo.processInfo.arguments.contains("--search-a-licious-qa"))
         }
         #else
         nameSearchAPI = APIService()

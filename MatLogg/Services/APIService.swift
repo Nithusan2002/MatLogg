@@ -18,6 +18,7 @@ class APIService {
     private let refreshCoordinator: TokenRefreshCoordinator
     private let syncEnabled: () -> Bool
     private let catalogRetryLimit: Int
+    private let useSearchALicious: Bool
     private let sleep: (TimeInterval) async throws -> Void
 
     init(
@@ -28,6 +29,7 @@ class APIService {
         refreshCoordinator: TokenRefreshCoordinator = TokenRefreshCoordinator(),
         syncEnabled: @escaping () -> Bool = { FeatureFlags.backendSyncEnabled },
         catalogRetryLimit: Int = 1,
+        useSearchALicious: Bool = false,
         sleep: @escaping (TimeInterval) async throws -> Void = { seconds in
             try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
         }
@@ -39,6 +41,7 @@ class APIService {
         self.refreshCoordinator = refreshCoordinator
         self.syncEnabled = syncEnabled
         self.catalogRetryLimit = max(0, catalogRetryLimit)
+        self.useSearchALicious = useSearchALicious
         self.sleep = sleep
     }
     
@@ -384,11 +387,59 @@ class APIService {
     func searchProductsByNameOpenFoodFacts(_ query: String, scope: FoodSearchScope = .norway) async throws -> [Product] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        if useSearchALicious && !trimmed.contains(where: { $0.isLetter || $0.isNumber }) { return [] }
 
+        guard useSearchALicious else {
+            return try await performNameSearch(legacyOpenFoodFactsSearchRequest(trimmed, scope: scope))
+        }
+        let primary = try searchALiciousRequest(trimmed, scope: scope)
+        guard scope == .norway else {
+            return try await performNameSearch(primary, searchALiciousQuery: trimmed)
+        }
+
+        let deadline = ContinuousClock.now + .seconds(15)
+        do {
+            let products = try await performNameSearch(primary, searchALiciousQuery: trimmed, budget: .seconds(6))
+            if !products.isEmpty { return products }
+        } catch APIError.serverError(let status) where (500...599).contains(status) {
+            // Retry through the other search endpoint after a provider failure.
+        } catch is DecodingError {
+            // An invalid primary response can still have a usable legacy result.
+        } catch HTTPClientError.timedOut {
+            // The shorter primary budget leaves time for the legacy endpoint.
+        }
+        try Task.checkCancellation()
+        let remaining = ContinuousClock.now.duration(to: deadline)
+        guard remaining > .zero else { throw HTTPClientError.timedOut }
+        return try await performNameSearch(legacyOpenFoodFactsSearchRequest(trimmed, scope: scope), budget: remaining)
+    }
+
+    private func performNameSearch(
+        _ request: URLRequest, searchALiciousQuery: String? = nil, budget: Duration = .seconds(15)
+    ) async throws -> [Product] {
+        var request = request
+        request.setValue(openFoodFactsUserAgent, forHTTPHeaderField: "User-Agent")
+        let result = try await ProductNameSearchRequest.send(request, client: httpClient, budget: budget, sleep: sleep)
+        let status = result.response.statusCode
+        if status == 429 {
+            let delay = ProductNameSearchRequest.retryDelay(
+                result.response.value(forHTTPHeaderField: "Retry-After"), now: Date())
+            throw APIError.rateLimited(retryAfterSeconds: delay.map { Int(min($0.rounded(.up), Double(Int.max / 2))) })
+        }
+        guard (200...299).contains(status) else { throw APIError.serverError(status) }
+        let data = result.data
+        return try await BackgroundWork.run {
+            let products = try OpenFoodFactsParser.search(data, useSearchALicious: searchALiciousQuery != nil)
+            guard let query = searchALiciousQuery else { return products }
+            return products.filter { FoodSearchMatcher.matches(query: query, name: $0.name, brand: $0.brand) }
+        }
+    }
+
+    private func legacyOpenFoodFactsSearchRequest(_ query: String, scope: FoodSearchScope) throws -> URLRequest {
         let host = scope == .norway ? "no.openfoodfacts.org" : "world.openfoodfacts.org"
         var components = URLComponents(string: "https://\(host)/cgi/search.pl")
         components?.queryItems = [
-            URLQueryItem(name: "search_terms", value: trimmed),
+            URLQueryItem(name: "search_terms", value: query),
             URLQueryItem(name: "search_simple", value: "1"),
             URLQueryItem(name: "action", value: "process"),
             URLQueryItem(name: "json", value: "1"),
@@ -402,17 +453,28 @@ class APIService {
 
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.httpMethod = "GET"
-        request.setValue(openFoodFactsUserAgent, forHTTPHeaderField: "User-Agent")
-        let result = try await ProductNameSearchRequest.send(request, client: httpClient, sleep: sleep)
-        let status = result.response.statusCode
-        if status == 429 {
-            let delay = ProductNameSearchRequest.retryDelay(
-                result.response.value(forHTTPHeaderField: "Retry-After"), now: Date())
-            throw APIError.rateLimited(retryAfterSeconds: delay.map { Int(min($0.rounded(.up), Double(Int.max / 2))) })
-        }
-        guard (200...299).contains(status) else { throw APIError.serverError(status) }
-        let data = result.data
-        return try await BackgroundWork.run { try OpenFoodFactsParser.search(data) }
+        return request
+    }
+
+    private func searchALiciousRequest(_ query: String, scope: FoodSearchScope) throws -> URLRequest {
+        guard let url = URL(string: "https://search.openfoodfacts.org/search") else { throw APIError.invalidURL }
+        // The provider interprets Lucene syntax. Only the app supplies filter operators.
+        let terms = query.split { !$0.isLetter && !$0.isNumber }.joined(separator: " ").lowercased()
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "q": terms + (scope == .norway ? " +countries:\"en:norway\"" : ""),
+            "page_size": 20,
+            "langs": ["nb", "no", "en"],
+            "fields": [
+                "code", "product_name", "brands", "categories", "categories_tags", "images",
+                "quantity", "product_quantity", "product_quantity_unit", "serving_size", "serving_quantity",
+                "nutriments", "nutrition_data_per", "nutrition_data_prepared_per",
+                "last_modified_t", "rev", "schema_version"
+            ]
+        ])
+        return request
     }
     
     func searchProductByBarcodeOpenFoodFacts(_ ean: String) async throws -> Product {
@@ -554,9 +616,12 @@ class APIService {
 }
 
 nonisolated private enum OpenFoodFactsParser {
-    static func search(_ data: Data) throws -> [Product] {
-        let response = try JSONDecoder().decode(OpenFoodFactsSearchResponse.self, from: data)
-        return response.products.compactMap {
+    static func search(_ data: Data, useSearchALicious: Bool) throws -> [Product] {
+        let decoder = JSONDecoder()
+        let products = try useSearchALicious
+            ? decoder.decode(SearchALiciousResponse.self, from: data).hits
+            : decoder.decode(OpenFoodFactsSearchResponse.self, from: data).products
+        return products.compactMap {
             makeOpenFoodFactsProduct($0, barcode: $0.code, requiresCompleteMacros: true)
         }
     }
@@ -823,16 +888,57 @@ private struct BackendErrorResponse: Decodable {
     }
 }
 
-nonisolated private struct OpenFoodFactsResponse: Codable {
+nonisolated private struct OpenFoodFactsResponse: Decodable {
     let status: String
     let product: OpenFoodFactsProduct?
 }
 
-nonisolated private struct OpenFoodFactsSearchResponse: Codable {
+nonisolated private struct OpenFoodFactsSearchResponse: Decodable {
     let products: [OpenFoodFactsProduct]
 }
 
-nonisolated private struct OpenFoodFactsProduct: Codable {
+nonisolated private struct SearchALiciousResponse: Decodable {
+    let hits: [OpenFoodFactsProduct]
+    let timedOut: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case hits
+        case timedOut = "timed_out"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        timedOut = try container.decodeIfPresent(Bool.self, forKey: .timedOut)
+        guard timedOut != true else { throw HTTPClientError.timedOut }
+        hits = try container.decode([OpenFoodFactsProduct].self, forKey: .hits)
+    }
+}
+
+nonisolated private struct OpenFoodFactsSelectedImages: Codable {
+    struct Selection: Codable { let rev: Int }
+    let selected: [String: [String: Selection]]
+
+    func frontURL(code: String?) -> String? {
+        guard let code, code.range(of: #"^[0-9]{8,13}$"#, options: .regularExpression) != nil,
+              let front = selected["front"] else { return nil }
+        let path: String
+        if code.count == 13 {
+            let characters = Array(code)
+            path = [String(characters[0..<3]), String(characters[3..<6]),
+                    String(characters[6..<9]), String(characters[9...])].joined(separator: "/")
+        } else {
+            path = code
+        }
+        for language in ["nb", "no", "en"] {
+            if let revision = front[language]?.rev, revision > 0 {
+                return "https://images.openfoodfacts.org/images/products/\(path)/front_\(language).\(revision).400.jpg"
+            }
+        }
+        return nil
+    }
+}
+
+nonisolated private struct OpenFoodFactsProduct: Decodable {
     let code: String?
     let productName: String?
     let brands: String?
@@ -882,10 +988,17 @@ nonisolated private struct OpenFoodFactsProduct: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         code = try c.decodeIfPresent(String.self, forKey: .code)
         productName = try c.decodeIfPresent(String.self, forKey: .productName)
-        brands = try c.decodeIfPresent(String.self, forKey: .brands)
-        categories = try c.decodeIfPresent(String.self, forKey: .categories)
-        categoryTags = try? c.decode([String].self, forKey: .categoryTags)
-        imageUrl = try c.decodeIfPresent(String.self, forKey: .imageUrl)
+        if let names = try? c.decode([String].self, forKey: .brands) {
+            let labels = names.map { $0.hasPrefix("xx:") ? String($0.dropFirst(3)) : $0 }
+            brands = labels.isEmpty ? nil : labels.joined(separator: ", ")
+        } else {
+            brands = try c.decodeIfPresent(String.self, forKey: .brands)
+        }
+        categories = try? c.decode(String.self, forKey: .categories)
+        categoryTags = (try? c.decode([String].self, forKey: .categoryTags))
+            ?? (try? c.decode([String].self, forKey: .categories))
+        let images = try? c.decode(OpenFoodFactsSelectedImages.self, forKey: .images)
+        imageUrl = try c.decodeIfPresent(String.self, forKey: .imageUrl) ?? images?.frontURL(code: code)
         servingSize = try c.decodeIfPresent(String.self, forKey: .servingSize)
         servingQuantity = try c.decodeIfPresent(FlexibleDouble.self, forKey: .servingQuantity)
         quantity = ProductPackageLabel.validated(try? c.decode(String.self, forKey: .quantity))
@@ -924,6 +1037,7 @@ nonisolated private struct OpenFoodFactsProduct: Codable {
         case categories
         case categoryTags = "categories_tags"
         case imageUrl = "image_front_url"
+        case images
         case servingSize = "serving_size"
         case servingQuantity = "serving_quantity"
         case quantity
