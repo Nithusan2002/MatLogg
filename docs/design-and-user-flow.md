@@ -221,13 +221,19 @@ skal ikke vinne bare fordi en beskrivende produkttittel har flere ord. Ved lik t
 prioriteres favoritter, deretter siste loggføring og stabil navn-/merke-/ID-sortering.
 Eksempel: «melk» prioriterer en egen melk-vare foran melk som ingrediens i en
 bolle og foran «melkesjokolade». Alle søkeord må fortsatt finnes i navn eller
-merke; søket gjetter ikke skrivefeil, synonymer eller tilberedningsform.
+merke. Etter direkte treff kan søket også finne varianter med ø/o og æ/ae
+eller sammensatte ord med bindestrek, som «Kjøttdeig» ved «kjottdeig» og
+«Havre-melk» ved «havremelk». Søket gjetter ikke skrivefeil, synonymer eller
+tilberedningsform.
 
 I Søk og Loggfør vises «Tidligere logget» først ved aktivt søk, med maksimalt
 tre ulike produkter. Tidligere loggede varer på beste tekstpresisjonsnivå
 kvalifiserer. Fra to normaliserte tegn kvalifiserer også tidligere loggede
 varer der navnet begynner med søketeksten, så lenge trefflisten ikke inneholder
-et eksakt varenavn. «Pålegg av kylling» kan dermed komme før «Dessert-topping
+et eksakt varenavn. Med samme vern kan søk fra tre normaliserte tegn også løfte
+fram hele ord eller starten av ord i varenavn og merke, uansett plassering.
+«Gresk yoghurt naturell» kan dermed vises under «Tidligere logget» ved «yogh».
+«Pålegg av kylling» kan komme før «Dessert-topping
 på boks» ved «på». Et eksakt treff på «Melk» går foran «Melkesjokolade».
 Innen historikkseksjonen sorteres treff etter tekstpresisjon, deretter nyeste
 loggtid (`loggedTime`) og produkt-ID ved likt tidspunkt. Den vanlige

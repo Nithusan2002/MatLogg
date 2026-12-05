@@ -283,10 +283,30 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
 
 nonisolated enum FoodSearchMatcher {
     static func matches(query: String, name: String, brand: String? = nil) -> Bool {
-        let tokens = normalized(query).split(separator: " ")
+        let normalizedQuery = normalized(query)
+        let tokens = normalizedQuery.split(separator: " ")
         guard !tokens.isEmpty else { return false }
-        let searchableText = normalized([name, brand].compactMap { $0 }.joined(separator: " "))
-        return tokens.allSatisfy { searchableText.contains($0) }
+        let text = name + " " + (brand ?? "")
+        let searchable = normalized(text)
+        if contains(tokens, in: searchable) { return true }
+        return contains(alternateSpelling(normalizedQuery).split(separator: " "),
+                        in: alternateSearchText(text, normalized: searchable))
+    }
+
+    static func contains(_ tokens: [Substring], in text: String) -> Bool {
+        tokens.allSatisfy { text.contains($0) }
+    }
+
+    static func alternateSpelling(_ text: String) -> String {
+        text.replacingOccurrences(of: "ø", with: "o")
+            .replacingOccurrences(of: "æ", with: "ae")
+    }
+
+    static func alternateSearchText(_ text: String, normalized searchable: String) -> String {
+        let joinedCompounds = String(text.filter { !"-‐‑".contains($0) })
+        // Keep both forms so a query can mix joined and separated compounds.
+        guard joinedCompounds != text else { return alternateSpelling(searchable) }
+        return alternateSpelling(searchable + " " + normalized(joinedCompounds))
     }
 
     // Text precision always precedes personal preferences. Position separates a food
@@ -321,7 +341,8 @@ nonisolated enum FoodSearchMatcher {
         else if containsAll(combined) { tier = tokens.count > 1 ? 2 : 3 }
         else if prefixesMatch(words) { tier = 4 }
         else if prefixesMatch(combined) { tier = tokens.count > 1 ? 4 : 5 }
-        else { tier = 6 }
+        else if tokens.allSatisfy({ token in combined.contains { $0.contains(token) } }) { tier = 6 }
+        else { tier = 7 }
         let position = tokens.reduce(0) { total, token in
             // A brand stored separately has no position in the product name.
             total + (words.firstIndex { word in
@@ -426,6 +447,7 @@ actor FoodSearchIndex {
         let name: String
         let brand: String
         let searchable: String
+        let alternateSearchable: String
     }
     private var fields: [UUID: Fields] = [:]
 
@@ -442,9 +464,12 @@ actor FoodSearchIndex {
         let best = matches.first.map(relevance)
         // Keep exact names above historical prefixes, including exact matches fetched later.
         let promotesPrefixes = normalizedQuery.count >= 2 && best?.tier != 0
+        let promotesWordMatches = normalizedQuery.count >= 3 && promotesPrefixes
         let history = Array(matches.filter { product in
             guard loggedProductTimes[product.id] != nil else { return false }
-            return relevance(product) == best
+            let match = relevance(product)
+            return match == best
+                || (promotesWordMatches && match.tier < 6)
                 || (promotesPrefixes && fields[product.id]?.name.hasPrefix(normalizedQuery) == true)
         }.sorted {
             let leftRelevance = relevance($0)
@@ -467,6 +492,7 @@ actor FoodSearchIndex {
         let normalizedQuery = FoodSearchMatcher.normalized(query)
         let tokens = normalizedQuery.split(separator: " ")
         guard !tokens.isEmpty else { return [] }
+        let alternateTokens = FoodSearchMatcher.alternateSpelling(normalizedQuery).split(separator: " ")
         let activeIDs = Set((library + remote).map(\.id))
         fields = fields.filter { activeIDs.contains($0.key) }
         func indexed(_ product: Product) -> Fields {
@@ -475,8 +501,11 @@ actor FoodSearchIndex {
             }
             let name = FoodSearchMatcher.normalized(product.name)
             let brand = FoodSearchMatcher.normalized(product.brand ?? "")
+            let searchable = name + " " + brand
             let value = Fields(originalName: product.name, originalBrand: product.brand,
-                               name: name, brand: brand, searchable: name + " " + brand)
+                               name: name, brand: brand, searchable: searchable,
+                               alternateSearchable: FoodSearchMatcher.alternateSearchText(
+                                   product.name + " " + (product.brand ?? ""), normalized: searchable))
             fields[product.id] = value
             return value
         }
@@ -484,7 +513,10 @@ actor FoodSearchIndex {
         for product in library + remote {
             try Task.checkCancellation()
             let field = indexed(product)
-            if tokens.allSatisfy({ field.searchable.contains($0) }) { matching.append(product) }
+            if FoodSearchMatcher.contains(tokens, in: field.searchable)
+                || FoodSearchMatcher.contains(alternateTokens, in: field.alternateSearchable) {
+                matching.append(product)
+            }
         }
         // Local rows still own identity and nutrition after deduplication. A fresh
         // matching public source may contribute only a missing package label.

@@ -51,6 +51,25 @@ struct FoodSearchTests {
         #expect(results.prefix(5).contains { $0.name == expected }, "\(query): \(results.prefix(5).map(\.name))")
     }
 
+    @Test func spellingVariantsMatchWithoutOvertakingDirectResults() async throws {
+        let direct = product("Havremelk")
+        let hyphenated = product("Havre-melk")
+        let meat = product("Kjøttdeig", brand: "Gilde")
+        let index = FoodSearchIndex()
+        let library = [hyphenated, direct, meat]
+
+        #expect(FoodSearchMatcher.matches(query: "kjottdeig gilde", name: meat.name, brand: meat.brand))
+        #expect(FoodSearchMatcher.matches(query: "havremelk", name: hyphenated.name))
+        #expect(!FoodSearchMatcher.matches(query: "havremelk", name: "Havre", brand: "Melk"))
+        #expect(!FoodSearchMatcher.matches(query: "kjottdeig tine", name: meat.name, brand: meat.brand))
+        #expect(try await index.results(library: library, remote: [], query: "kjottdeig gilde").map(\.id) == [meat.id])
+
+        let results = try await index.sections(library: library, remote: [], query: "havremelk",
+            loggedProductTimes: [hyphenated.id: Date()], favoriteIDs: [hyphenated.id])
+        #expect(results.all.map(\.id) == [direct.id, hyphenated.id])
+        #expect(results.history.isEmpty)
+    }
+
     @Test func wholeWordsOutrankCompoundAndIngredientMatches() async throws {
         let milk = product("Skummet melk")
         let compound = product("Melkesjokolade")
@@ -87,6 +106,28 @@ struct FoodSearchTests {
             loggedProductTimes: times)
         #expect(withRemote.all.first?.id == exact.id)
         #expect(withRemote.history.isEmpty)
+    }
+
+    @Test func historyIncludesStrongMatchesBeyondTheStartOfTheName() async throws {
+        let ordinary = product("Yoghurt naturell")
+        let logged = product("Gresk yoghurt naturell")
+        let substring = product("Jordbæryoghurtis")
+        let exact = product("Yoghurt")
+        let times = [logged.id: Date(), substring.id: Date()]
+        let library = [ordinary, logged, substring]
+        let index = FoodSearchIndex()
+
+        for query in ["yogh", "yoghurt"] {
+            let sections = try await index.sections(library: library, remote: [], query: query,
+                loggedProductTimes: times)
+            #expect(sections.history.map(\.id) == [logged.id])
+            #expect(sections.other.map(\.id) == [ordinary.id, substring.id])
+        }
+
+        let withExact = try await index.sections(library: library, remote: [exact], query: "yoghurt",
+            loggedProductTimes: times)
+        #expect(withExact.all.first?.id == exact.id)
+        #expect(withExact.history.isEmpty)
     }
 
     @Test func weakHistoryDoesNotHideExactUnloggedMatch() async throws {
