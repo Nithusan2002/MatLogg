@@ -8,6 +8,8 @@ Les `docs/README.md` og relevante spesifikasjoner før produktmessige eller arki
 
 `docs/architecture-principles.md` er normativ for alle kodeendringer. Les den før implementering og bruk den aktivt i review og ferdigvurdering. Dersom en foreslått endring bryter prinsippene, skal agenten enten endre løsningen eller synliggjøre avviket og be om avklaring før implementering.
 
+Bruk den eksisterende [Figma-filen for Spor Mat](https://www.figma.com/design/6FvF6bOvgOmtR93MRNf3Xi?node-id=0-1) ved designarbeid. Hold grunnlag, komponenter, referanser og prototyper i tydelige seksjoner på samme side. Bruk dagens SwiftUI-implementasjon som fasit for appens utseende og oppførsel, og utvid Figma når et konkret designarbeid trenger det.
+
 ## Arkitekturkrav
 
 Detaljkrav til MVVM, avhengighetsretning, state, IO, transaksjoner, eierskap og testbarhet finnes i `docs/architecture-principles.md`; ikke kopier reglene til nye instruksjonsfiler. Kravene til lesefeil, retry og kontekstvern samt kontrollert filoppdeling står i «Lokal lesing og feiltilstander» og «Ansvarsdeling og kontrollert refaktorering» i samme dokument.
