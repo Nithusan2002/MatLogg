@@ -527,6 +527,39 @@ nonisolated enum ActivityLevel: String, Codable, CaseIterable, Sendable {
 
 // MARK: - Logs
 
+/// Optional values for the logged amount, all in grams.
+nonisolated struct AdditionalNutrition: Codable, Equatable, Sendable {
+    let saturatedFat: Double?
+    let sugar: Double?
+    let fiber: Double?
+    let sodium: Double?
+
+    func scaled(by factor: Double) -> Self? {
+        guard factor.isFinite, factor > 0 else { return nil }
+        func scale(_ value: Double?) -> Double? {
+            guard let value, value.isFinite, value >= 0 else { return nil }
+            let result = value * factor
+            return result.isFinite ? result : nil
+        }
+        let result = Self(saturatedFat: scale(saturatedFat), sugar: scale(sugar),
+                          fiber: scale(fiber), sodium: scale(sodium))
+        return [result.saturatedFat, result.sugar, result.fiber, result.sodium].contains { $0 != nil } ? result : nil
+    }
+}
+
+extension Product {
+    nonisolated func additionalNutrition(forAmount amount: Float) -> AdditionalNutrition? {
+        let sodium = sodiumMgPer100g.flatMap { $0 >= 0 ? Double($0) / 1_000 : nil }
+            ?? saltGPer100g.map { Double($0) / 2.5 }
+        return AdditionalNutrition(
+            saturatedFat: saturatedFatGPer100g.map(Double.init),
+            sugar: sugarGPer100g.map(Double.init),
+            fiber: fiberGPer100g.map(Double.init),
+            sodium: sodium
+        ).scaled(by: Double(amount) / 100)
+    }
+}
+
 nonisolated struct FoodLog: Codable, Identifiable, Sendable {
     let id: UUID
     let userId: UUID
@@ -546,6 +579,7 @@ nonisolated struct FoodLog: Codable, Identifiable, Sendable {
     let proteinG: Float
     let carbsG: Float
     let fatG: Float
+    let additionalNutrition: AdditionalNutrition?
     
     let createdAt: Date
     let isSynced: Bool
@@ -566,6 +600,7 @@ nonisolated struct FoodLog: Codable, Identifiable, Sendable {
         proteinG: Float,
         carbsG: Float,
         fatG: Float,
+        additionalNutrition: AdditionalNutrition? = nil,
         createdAt: Date = Date(),
         isSynced: Bool = false
     ) {
@@ -584,6 +619,7 @@ nonisolated struct FoodLog: Codable, Identifiable, Sendable {
         self.proteinG = proteinG
         self.carbsG = carbsG
         self.fatG = fatG
+        self.additionalNutrition = additionalNutrition
         self.createdAt = createdAt
         self.isSynced = isSynced
     }
@@ -649,6 +685,7 @@ nonisolated struct SavedMealItem: Codable, Identifiable, Equatable, Sendable {
     var proteinG: Float
     var carbsG: Float
     var fatG: Float
+    var additionalNutrition: AdditionalNutrition?
     let nutritionSource: NutritionSource
     var sortIndex: Int
 
@@ -664,6 +701,7 @@ nonisolated struct SavedMealItem: Codable, Identifiable, Equatable, Sendable {
         proteinG: Float,
         carbsG: Float,
         fatG: Float,
+        additionalNutrition: AdditionalNutrition? = nil,
         nutritionSource: NutritionSource,
         sortIndex: Int
     ) {
@@ -678,6 +716,7 @@ nonisolated struct SavedMealItem: Codable, Identifiable, Equatable, Sendable {
         self.proteinG = proteinG
         self.carbsG = carbsG
         self.fatG = fatG
+        self.additionalNutrition = additionalNutrition
         self.nutritionSource = nutritionSource
         self.sortIndex = sortIndex
     }

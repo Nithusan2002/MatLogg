@@ -106,7 +106,8 @@ final class LogViewModel: ObservableObject {
                     amountG: log.amountG, amountUnit: log.resolvedAmountUnit, portionSelection: log.portionSelection,
                     nutritionPreparation: log.nutritionPreparation, nutritionSource: log.nutritionSource, loggedDate: log.loggedDate, loggedTime: log.loggedTime,
                     calories: log.calories, proteinG: log.proteinG,
-                    carbsG: log.carbsG, fatG: log.fatG, createdAt: log.createdAt)
+                    carbsG: log.carbsG, fatG: log.fatG,
+                    additionalNutrition: log.additionalNutrition, createdAt: log.createdAt)
         }
         let success = await persist(errorPrefix: "Kunne ikke angre sletting") {
             try await repository.saveLogs(restored)
@@ -311,7 +312,8 @@ final class LogViewModel: ObservableObject {
             calories: nutrition.calories,
             proteinG: nutrition.protein,
             carbsG: nutrition.carbs,
-            fatG: nutrition.fat
+            fatG: nutrition.fat,
+            additionalNutrition: product.additionalNutrition(forAmount: amountG)
         )
 
         return await persist(errorPrefix: "Kunne ikke lagre logging") {
@@ -397,6 +399,7 @@ final class LogViewModel: ObservableObject {
             proteinG: nutrition.protein,
             carbsG: nutrition.carbs,
             fatG: nutrition.fat,
+            additionalNutrition: log.additionalNutrition?.scaled(by: Double(amountG) / Double(log.amountG)),
             createdAt: log.createdAt,
             isSynced: log.isSynced
         )
@@ -440,7 +443,8 @@ final class LogViewModel: ObservableObject {
                 amountG: log.amountG, amountUnit: log.resolvedAmountUnit,
                 portionSelection: log.portionSelection, nutritionPreparation: log.nutritionPreparation,
                 nutritionSource: log.nutritionSource, loggedDate: targetDay, loggedTime: timestamp,
-                calories: log.calories, proteinG: log.proteinG, carbsG: log.carbsG, fatG: log.fatG)
+                calories: log.calories, proteinG: log.proteinG, carbsG: log.carbsG, fatG: log.fatG,
+                additionalNutrition: log.additionalNutrition)
         }
         let success = await persist(errorPrefix: "Kunne ikke kopiere logging") {
             try await repository.saveLogs(copies)

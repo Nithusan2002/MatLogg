@@ -212,6 +212,7 @@ final class SavedMealsViewModel: ObservableObject {
                 proteinG: log.proteinG,
                 carbsG: log.carbsG,
                 fatG: log.fatG,
+                additionalNutrition: log.additionalNutrition,
                 nutritionSource: log.nutritionSource ?? product.nutritionSource,
                 sortIndex: index
             ))
@@ -260,6 +261,7 @@ final class SavedMealsViewModel: ObservableObject {
             ) else { return false }
             var item = original
             item.portionSelection = original.portionSelection?.scaled(to: amount)
+            item.additionalNutrition = original.additionalNutrition?.scaled(by: Double(amount) / Double(original.amountG))
             item.amountG = amount
             item.calories = nutrition.calories
             item.proteinG = nutrition.protein
@@ -355,6 +357,7 @@ final class SavedMealsViewModel: ObservableObject {
                 proteinG: nutrition.protein,
                 carbsG: nutrition.carbs,
                 fatG: nutrition.fat,
+                additionalNutrition: item.additionalNutrition?.scaled(by: Double(amount) / Double(item.amountG)),
                 createdAt: timestamp
             ))
         }

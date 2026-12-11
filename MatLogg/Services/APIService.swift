@@ -624,7 +624,7 @@ nonisolated private enum OpenFoodFactsParser {
             sugarGPer100g: nutritionGrams(nutriments?.sugars100g),
             fiberGPer100g: nutritionGrams(nutriments?.fiber100g),
             saltGPer100g: nutritionGrams(nutriments?.salt100g),
-            sodiumMgPer100g: nutriments?.sodium100g.map { Int(($0 * 1000).rounded()) },
+            sodiumMgPer100g: nutritionGrams(nutriments?.sodium100g).map { Int(($0 * 1000).rounded()) },
             imageUrl: product.imageUrl,
             servings: servings,
             nutritionSource: .openFoodFacts,
@@ -963,7 +963,7 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
     let sugars100g: FlexibleDouble?
     let fiber100g: FlexibleDouble?
     let salt100g: FlexibleDouble?
-    let sodium100g: Double?
+    let sodium100g: FlexibleDouble?
 
     var energyKcalPrepared100g: Double? = nil
     var proteinPrepared100g: Double? = nil
@@ -973,7 +973,7 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
     var sugarsPrepared100g: FlexibleDouble? = nil
     var fiberPrepared100g: FlexibleDouble? = nil
     var saltPrepared100g: FlexibleDouble? = nil
-    var sodiumPrepared100g: Double? = nil
+    var sodiumPrepared100g: FlexibleDouble? = nil
 
     var preparedValues: Self {
         Self(
