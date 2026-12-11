@@ -45,7 +45,6 @@ private struct ProductDetailContent: View {
     @State private var showImagePreview = false
     @State private var showNutritionImproving = true
     @State private var showPer100g = false
-    @State private var showSourceDetails = false
     @State private var showManualValues = false
     private var isLogging: Bool { detailModel.isLogging }
     private var logError: String? { detailModel.logError }
@@ -181,11 +180,6 @@ private struct ProductDetailContent: View {
                                     .foregroundColor(AppColors.ink)
                                     .frame(minHeight: 44, alignment: .leading)
                                 }
-                                if preferencesViewModel.showNutritionSource || product.nutritionSource == .openFoodFacts {
-                                    Text("Kilde: \(product.nutritionSource == .matvaretabellen ? "Matvaretabellen" : product.nutritionSource == .openFoodFacts ? "Open Food Facts" : "Brukeroppgitt")")
-                                        .font(AppTypography.caption)
-                                        .foregroundStyle(AppColors.textSecondary)
-                                }
                                 if detailModel.processingInfo != nil {
                                     Divider()
                                     Button { showNutriScoreInfo = true } label: {
@@ -262,79 +256,7 @@ private struct ProductDetailContent: View {
                                     .accessibilityIdentifier("productProcessingInfo")
                                     .accessibilityHint("Åpner forklaring, ingredienser og kilde")
                                 }
-                                Divider()
-                                DisclosureGroup(isExpanded: $showSourceDetails) {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        if product.nutritionSource == .openFoodFacts || product.imageSource == .openFoodFacts,
-                                           let sourceURL = detailModel.processingSourceURL ?? URL(string: "https://world.openfoodfacts.org") {
-                                            Link(destination: sourceURL) {
-                                                Label("Data fra Open Food Facts", systemImage: "link")
-                                                    .font(AppTypography.caption)
-                                                    .foregroundColor(AppColors.actionText)
-                                                    .frame(minHeight: 44, alignment: .leading)
-                                            }
-                                            .accessibilityHint("Åpner kilden i nettleseren")
-                                        }
-
-                                        Group {
-                                            Text("Næringskilde: \(product.nutritionSource.displayName)")
-                                                .font(AppTypography.caption)
-                                                .foregroundStyle(AppColors.textSecondary)
-                                            if product.imageSource != .none,
-                                               !(product.imageSource == .openFoodFacts && product.nutritionSource == .openFoodFacts),
-                                               !(product.imageSource == .user && product.nutritionSource == .user) {
-                                                Text("Bildekilde: \(product.imageSource == .openFoodFacts ? "Open Food Facts" : "Brukeroppgitt")")
-                                                    .font(AppTypography.caption)
-                                                    .foregroundStyle(AppColors.textSecondary)
-                                            }
-                                            if let updatedAt = product.sourceUpdatedAt {
-                                                Text("Oppdatert hos kilden: \(updatedAt.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "nb_NO"))))")
-                                                    .font(AppTypography.caption)
-                                                    .foregroundStyle(AppColors.textSecondary)
-                                            }
-                                        }
-
-                                        if detailModel.canRefresh {
-                                            if let fetchedAt = product.fetchedAt {
-                                                Text("Sist hentet: \(fetchedAt.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "nb_NO"))))")
-                                                    .font(AppTypography.caption)
-                                                    .foregroundColor(AppColors.textSecondary)
-                                            }
-                                            Button {
-                                                Task { await detailModel.refresh(manually: true) }
-                                            } label: {
-                                                Label(detailModel.isRefreshing ? "Henter produktdata …" : "Oppdater",
-                                                      systemImage: "arrow.clockwise")
-                                                    .font(AppTypography.secondaryEmphasis)
-                                                    .frame(minWidth: 44, minHeight: 44)
-                                            }
-                                            .foregroundColor(AppColors.actionText)
-                                            .accessibilityLabel(detailModel.isRefreshing ? "Henter produktdata" : "Hent oppdaterte produktdata")
-                                            .disabled(detailModel.isRefreshing || isLogging)
-                                            if let message = detailModel.refreshMessage {
-                                                Text(message)
-                                                    .font(AppTypography.caption)
-                                                    .foregroundColor(AppColors.textSecondary)
-                                                    .multilineTextAlignment(.leading)
-                                                    .accessibilityIdentifier("productRefreshMessage")
-                                            }
-                                        }
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.top, 8)
-                                } label: {
-                                    Text("Kilde og oppdatering")
-                                        .font(AppTypography.bodyEmphasis)
-                                        .foregroundStyle(AppColors.ink)
-                                        .frame(minHeight: 44)
-                                }
-                                .accessibilityIdentifier("product-source-details")
-                                if !showSourceDetails, let message = detailModel.refreshMessage {
-                                    Text(message)
-                                        .font(AppTypography.caption)
-                                        .foregroundStyle(AppColors.textSecondary)
-                                        .accessibilityIdentifier("productRefreshMessage")
-                                }
+                                sourceAndRefresh
                             }
                         }
                         .padding(.horizontal)
@@ -423,6 +345,91 @@ private struct ProductDetailContent: View {
                                            sourceURL: detailModel.processingSourceURL,
                                            presentation: presentation, fetchedAt: product.fetchedAt)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var sourceAndRefresh: some View {
+        let showsNutritionSource = preferencesViewModel.showNutritionSource || product.nutritionSource == .openFoodFacts
+        let showsImageSource = product.imageSource == .openFoodFacts && product.nutritionSource != .openFoodFacts
+
+        if showsNutritionSource || showsImageSource || detailModel.canRefresh {
+            Divider()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    productSource
+                    Spacer(minLength: 0)
+                    refreshProductButton
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    productSource
+                    refreshProductButton
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+
+        if let message = detailModel.refreshMessage {
+            Text(message)
+                .font(AppTypography.caption)
+                .foregroundColor(AppColors.textSecondary)
+                .accessibilityIdentifier("productRefreshMessage")
+        }
+    }
+
+    @ViewBuilder
+    private var productSource: some View {
+        if product.nutritionSource == .openFoodFacts {
+            openFoodFactsLink("Kilde: Open Food Facts")
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                if preferencesViewModel.showNutritionSource {
+                    Text("Kilde: \(product.nutritionSource.displayName)")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+                if product.imageSource == .openFoodFacts {
+                    openFoodFactsLink("Bildekilde: Open Food Facts")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func openFoodFactsLink(_ title: String) -> some View {
+        if let url = detailModel.processingSourceURL {
+            Link(destination: url) {
+                HStack(spacing: 4) {
+                    Text(title)
+                    Image(systemName: "arrow.up.right")
+                        .accessibilityHidden(true)
+                }
+                .font(AppTypography.caption)
+                .frame(minHeight: 44, alignment: .leading)
+            }
+            .foregroundStyle(AppColors.actionText)
+            .accessibilityHint("Åpner varen hos Open Food Facts")
+        } else {
+            Text(title)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
+        }
+    }
+
+    @ViewBuilder
+    private var refreshProductButton: some View {
+        if detailModel.canRefresh {
+            Button {
+                Task { await detailModel.refresh(manually: true) }
+            } label: {
+                Text(detailModel.isRefreshing ? "Henter …" : "Oppdater")
+                    .font(AppTypography.secondaryEmphasis)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(AppColors.actionText)
+            .accessibilityLabel(detailModel.isRefreshing ? "Henter produktdata" : "Hent oppdaterte produktdata")
+            .disabled(detailModel.isRefreshing || isLogging)
         }
     }
 
