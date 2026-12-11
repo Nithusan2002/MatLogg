@@ -159,16 +159,20 @@ private struct ProductDetailContent: View {
                                         )
                                         NutritionRowView(
                                         label: "Protein",
-                                        value: "\(String(format: "%.1f", locale: Locale(identifier: "nb_NO"), product.proteinGPer100g)) g"
-                                        )
-                                        NutritionRowView(
-                                        label: "Karbohydrat",
-                                        value: "\(String(format: "%.1f", locale: Locale(identifier: "nb_NO"), product.carbsGPer100g)) g"
+                                        value: per100Grams(product.proteinGPer100g)
                                         )
                                         NutritionRowView(
                                         label: "Fett",
-                                        value: "\(String(format: "%.1f", locale: Locale(identifier: "nb_NO"), product.fatGPer100g)) g"
+                                        value: per100Grams(product.fatGPer100g)
                                         )
+                                        optionalNutritionRow("Hvorav mettet fett", grams: product.saturatedFatGPer100g, indented: true)
+                                        NutritionRowView(
+                                        label: "Karbohydrat",
+                                        value: per100Grams(product.carbsGPer100g)
+                                        )
+                                        optionalNutritionRow("Hvorav sukkerarter", grams: product.sugarGPer100g, indented: true)
+                                        optionalNutritionRow("Kostfiber", grams: product.fiberGPer100g)
+                                        optionalNutritionRow("Salt", grams: product.saltGPer100g)
                                     }
                                     .padding(.top, 8)
                                 } label: {
@@ -629,15 +633,29 @@ private struct ProductLogButton: View {
 }
 
 
+private func per100Grams(_ grams: Float) -> String {
+    let value = grams.formatted(.number.precision(.fractionLength(0...3)).locale(Locale(identifier: "nb_NO")))
+    return "\(value) g"
+}
+
+@ViewBuilder
+private func optionalNutritionRow(_ label: String, grams: Float?, indented: Bool = false) -> some View {
+    if let grams, (0...100).contains(grams) {
+        NutritionRowView(label: label, value: per100Grams(grams), indented: indented)
+    }
+}
+
 struct NutritionRowView: View {
     let label: String
     let value: String
+    var indented = false
 
     var body: some View {
         HStack {
             Text(label)
                 .font(AppTypography.body)
                 .foregroundColor(AppColors.textSecondary)
+                .padding(.leading, indented ? 8 : 0)
             Spacer()
             Text(value)
                 .font(AppTypography.bodyEmphasis)

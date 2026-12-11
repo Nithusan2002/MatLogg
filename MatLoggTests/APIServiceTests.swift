@@ -109,6 +109,42 @@ struct APIServiceTests {
         #expect(ProductNutriScoreInfo(grade: "C", version: "future")?.imageAssetName == nil)
     }
 
+    @Test func barcodeReadsOptionalNutritionOnTheSelectedBasisAndCachesIt() async throws {
+        for prepared in [false, true] {
+            let suffix = prepared ? "_prepared_100g" : "_100g"
+            let client = HTTPClientStub { request, _ in
+                let url = try #require(request.url)
+                let body = """
+                {"status":"success","product":{"product_name":"Testvare","nutrition_data_prepared_per":"100ml","nutriments":{
+                  "energy-kcal\(suffix)":95,"proteins\(suffix)":1.7,"carbohydrates\(suffix)":21,"fat\(suffix)":2,
+                  "saturated-fat\(suffix)":0,"sugars\(suffix)":12.5,
+                  "fiber_100g":\(prepared ? "3" : "-1"),"salt\(suffix)":"0,15"
+                }}}
+                """
+                return (try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)), Data(body.utf8))
+            }
+            let product = try await APIService(httpClient: client).searchProductByBarcodeOpenFoodFacts("1000000000016")
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let url = directory.appendingPathComponent("test.sqlite")
+            do {
+                let store = try LocalStore(databaseURL: url)
+                try store.cacheCatalogProduct(product)
+            }
+            let store = try LocalStore(databaseURL: url)
+            let cached = try #require(try store.getProductByBarcode("1000000000016", ownerUserId: nil))
+            for item in [product, cached] {
+                #expect(item.nutritionPreparation == (prepared ? .prepared : .asSold))
+                #expect(item.nutritionBasis == (prepared ? .per100ml : .per100g))
+                #expect(item.saturatedFatGPer100g == 0)
+                #expect(item.sugarGPer100g == 12.5)
+                #expect(item.fiberGPer100g == nil)
+                #expect(item.saltGPer100g == 0.15)
+            }
+        }
+    }
+
     @Test func nutriScoreMappingWorksForBarcodeAndNameSearch() async throws {
         for grade in ["a", "B", "c", "D", "e", "unknown", "", "not-applicable"] {
             let client = HTTPClientStub { request, _ in

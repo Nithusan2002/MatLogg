@@ -135,13 +135,15 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
     let source: String // "matvaretabellen", "openfoodfacts", "user", "shared"
     let kind: ProductKind
     
-    // Nutrition per 100g
+    // Nutrition per 100 g or 100 ml, according to nutritionBasis
     let caloriesPer100g: Float
     let proteinGPer100g: Float
     let carbsGPer100g: Float
     let fatGPer100g: Float
+    let saturatedFatGPer100g: Float?
     let sugarGPer100g: Float?
     let fiberGPer100g: Float?
+    let saltGPer100g: Float?
     let sodiumMgPer100g: Int?
     
     let localImageData: Data?
@@ -185,8 +187,10 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
         proteinGPer100g: Float,
         carbsGPer100g: Float,
         fatGPer100g: Float,
+        saturatedFatGPer100g: Float? = nil,
         sugarGPer100g: Float? = nil,
         fiberGPer100g: Float? = nil,
+        saltGPer100g: Float? = nil,
         sodiumMgPer100g: Int? = nil,
         localImageData: Data? = nil,
         imageUrl: String? = nil,
@@ -224,8 +228,10 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
         self.proteinGPer100g = proteinGPer100g
         self.carbsGPer100g = carbsGPer100g
         self.fatGPer100g = fatGPer100g
+        self.saturatedFatGPer100g = saturatedFatGPer100g
         self.sugarGPer100g = sugarGPer100g
         self.fiberGPer100g = fiberGPer100g
+        self.saltGPer100g = saltGPer100g
         self.sodiumMgPer100g = sodiumMgPer100g
         self.localImageData = localImageData
         self.imageUrl = imageUrl
