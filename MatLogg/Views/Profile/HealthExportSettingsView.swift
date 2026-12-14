@@ -9,6 +9,12 @@ struct HealthExportSettingsView: View {
             Section {
                 Toggle("Kalorier og makroer", isOn: $model.choices.shareNutrition)
                     .accessibilityIdentifier("health-share-nutrition")
+                if model.choices.shareNutrition {
+                    Toggle("Mettet fett, sukkerarter, kostfiber og natrium", isOn: Binding(
+                        get: { model.choices.shareAdditionalNutrition == true },
+                        set: { model.choices.shareAdditionalNutrition = $0 }
+                    ))
+                }
                 Toggle("Vekt registrert i Spor Mat", isOn: $model.choices.shareWeight)
                     .accessibilityIdentifier("health-share-weight")
                 Button("Lagre valg") { Task { await model.connect() } }

@@ -13,6 +13,10 @@ final class AppleHealthKitClient: HealthKitClient {
         case .protein: identifier = .dietaryProtein
         case .carbohydrates: identifier = .dietaryCarbohydrates
         case .fat: identifier = .dietaryFatTotal
+        case .saturatedFat: identifier = .dietaryFatSaturated
+        case .sugar: identifier = .dietarySugar
+        case .fiber: identifier = .dietaryFiber
+        case .sodium: identifier = .dietarySodium
         case .weight: identifier = .bodyMass
         }
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { throw HealthIntegrationError.unavailable }

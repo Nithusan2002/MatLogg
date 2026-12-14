@@ -82,8 +82,10 @@ nonisolated enum DemoProductCatalog {
         let protein: Float
         let carbs: Float
         let fat: Float
+        let saturatedFat: Float?
         let sugar: Float?
         let fiber: Float?
+        let salt: Float?
         let sodium: Float?
     }
 
@@ -107,8 +109,9 @@ nonisolated enum DemoProductCatalog {
                     name: entry.name, brand: entry.brand, barcodeEan: entry.code,
                     source: "openfoodfacts", caloriesPer100g: entry.calories,
                     proteinGPer100g: entry.protein, carbsGPer100g: entry.carbs,
-                    fatGPer100g: entry.fat, sugarGPer100g: entry.sugar,
-                    fiberGPer100g: entry.fiber,
+                    fatGPer100g: entry.fat,
+                    saturatedFatGPer100g: entry.saturatedFat, sugarGPer100g: entry.sugar,
+                    fiberGPer100g: entry.fiber, saltGPer100g: entry.salt,
                     sodiumMgPer100g: entry.sodium.map { Int(($0 * 1000).rounded()) },
                     localImageData: try Data(contentsOf: image), imageUrl: entry.imageURL,
                     nutritionSource: .openFoodFacts, imageSource: .openFoodFacts,

@@ -15,7 +15,8 @@ av egne mål. En beta tilbys via TestFlight.
   og måned. Skritt og treningsøkter kan hentes fra Apple Helse etter at brukeren gir tilgang.
 - **Profil** gir tilgang til innstillinger, ernæringsmål og lokal eksport.
   Brukeren kan velge å dele kalorier, makroer og manuelt registrert vekt med
-  Apple Helse.
+  Apple Helse. Et eget valg inkluderer tilgjengelig mettet fett, sukkerarter,
+  kostfiber og natrium for nye og endrede matlogger.
 
 ## Lagring og konto
 

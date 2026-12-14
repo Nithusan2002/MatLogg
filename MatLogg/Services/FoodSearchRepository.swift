@@ -275,7 +275,8 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
                           portionSelection: candidate.log.portionSelection,
                           nutritionPreparation: candidate.product.nutritionPreparation, nutritionSource: candidate.product.nutritionSource, loggedDate: Calendar.current.startOfDay(for: date), loggedTime: Date(),
                           calories: nutrition.calories, proteinG: nutrition.protein,
-                          carbsG: nutrition.carbs, fatG: nutrition.fat)
+                          carbsG: nutrition.carbs, fatG: nutrition.fat,
+                          additionalNutrition: candidate.product.additionalNutrition(forAmount: candidate.log.amountG))
         try await recentFoods.saveLog(log)
         return .logged(candidate.product, log)
     }

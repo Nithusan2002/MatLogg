@@ -4,16 +4,30 @@ import CryptoKit
 /// Local HealthKit routing. These types are deliberately absent from sync-contract v1.
 nonisolated enum HealthDataKind: String, Codable, CaseIterable, Sendable {
     case energy, protein, carbohydrates, fat, weight
+    case saturatedFat, sugar, fiber, sodium
+
+    var isAdditionalNutrition: Bool {
+        switch self {
+        case .saturatedFat, .sugar, .fiber, .sodium: true
+        default: false
+        }
+    }
+
     var unit: String { self == .energy ? "kcal" : self == .weight ? "kg" : "g" }
 }
 
 nonisolated struct HealthIntegrationSettings: Codable, Equatable, Sendable {
     var shareNutrition = false
+    var shareAdditionalNutrition: Bool?
     var shareWeight = false
     var connectionID: UUID?
     var exportNamespace = UUID()
     var isConnected: Bool { connectionID != nil }
-    func exports(_ kind: HealthDataKind) -> Bool { isConnected && (kind == .weight ? shareWeight : shareNutrition) }
+    func exports(_ kind: HealthDataKind) -> Bool {
+        guard isConnected else { return false }
+        if kind == .weight { return shareWeight }
+        return shareNutrition && (!kind.isAdditionalNutrition || shareAdditionalNutrition == true)
+    }
 }
 
 nonisolated enum HealthExportType: String, Codable, Sendable {

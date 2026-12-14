@@ -59,8 +59,10 @@
     "protein": 24,
     "carbs": 14,
     "fat": 49,
+    "saturatedFat": 8,
     "sugar": 9,
     "fiber": 8,
+    "salt": 0.59,
     "sodium": 0.236
   },
   {
