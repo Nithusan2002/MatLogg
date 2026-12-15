@@ -126,12 +126,11 @@ måltidskort beholder måltidet som kontekst. En egen hurtigvalgseksjon vises ik
 på Hjem. Kontekstuelle forslag om gjenbruk beholdes ved det aktuelle måltidet.
 
 Når målstatus er skjult eller mangler, skal matlogging fortsatt være like synlig
-og brukbar. En tom dag beskrives med «Ingen logget ennå», ikke som manglende
-måloppnåelse. Under måltidsoverskriften vises da «Loggfør første måltid», som
-åpner eksisterende loggingark for valgt dato. Handlingen vises bare etter
+og brukbar. Under måltidsoverskriften vises «Ingen måltider logget i dag»
+for i dag og «Ingen måltider logget» for andre datoer. Statusen vises etter
 vellykket lasting av en dag uten matlogger, også når målstatus er skjult.
-Den skjules under lasting og ved feil. Dager med matlogger bruker den faste
-«Loggfør»-handlingen i bunnmenyen og «Legg til» på måltidene.
+Den faste «Loggfør»-handlingen i bunnmenyen og «Legg til» på måltidene er
+tilgjengelige både på tomme dager og dager med matlogger.
 
 ### Vektregistrering
 

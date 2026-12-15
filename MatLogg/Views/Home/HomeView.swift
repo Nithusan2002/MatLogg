@@ -671,13 +671,12 @@ private struct HomeTabContent: View {
             }
 
             if overviewModel.shouldShowEmptyDay(userId: authViewModel.currentUser?.id, date: selectedDate) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Ingen logget ennå")
-                        .font(AppTypography.body)
-                        .foregroundStyle(AppColors.textSecondary)
-                    PrimaryButton(title: "Loggfør første måltid", systemImage: "plus", action: onOpenQuickLog)
-                        .accessibilityIdentifier("home-log-food")
-                }
+                Text(Calendar.current.isDateInToday(selectedDate)
+                     ? "Ingen måltider logget i dag"
+                     : "Ingen måltider logget")
+                    .font(AppTypography.body)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .accessibilityIdentifier("home-empty-day")
             }
 
         }

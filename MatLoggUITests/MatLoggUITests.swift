@@ -323,7 +323,7 @@ final class MatLoggUITests: XCTestCase {
         app.launch()
         let ready = app.buttons["home-diary-menu"]
         XCTAssertTrue(ready.waitForExistence(timeout: 15))
-        let emptyDay = app.buttons["home-log-food"]
+        let emptyDay = app.staticTexts["home-empty-day"]
         for _ in 0..<12 {
             if emptyDay.exists { break }
             selectPreviousDiaryDay(in: app)
@@ -374,7 +374,7 @@ final class MatLoggUITests: XCTestCase {
         app.launch()
         let dailyLog = app.buttons["home-diary-menu"]
         XCTAssertTrue(dailyLog.waitForExistence(timeout: 10))
-        let emptyDay = app.buttons["home-log-food"]
+        let emptyDay = app.staticTexts["home-empty-day"]
         for _ in 0..<7 {
             if emptyDay.exists { break }
             app.buttons["Forrige dag"].tap()
@@ -582,7 +582,7 @@ final class MatLoggUITests: XCTestCase {
         app.launch()
         let dailyLog = app.buttons["home-diary-menu"]
         XCTAssertTrue(dailyLog.waitForExistence(timeout: 10))
-        let emptyDay = app.buttons["home-log-food"]
+        let emptyDay = app.staticTexts["home-empty-day"]
         for _ in 0..<12 {
             if emptyDay.exists { break }
             selectPreviousDiaryDay(in: app)
@@ -1689,11 +1689,11 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-log-food"].waitForExistence(timeout: 10))
         var daysBack = 0
         for _ in 0..<12 {
-            if app.buttons["home-log-food"].exists { break }
+            if app.staticTexts["home-empty-day"].exists { break }
             selectPreviousDiaryDay(in: app)
             daysBack += 1
         }
-        XCTAssertTrue(app.buttons["home-log-food"].exists)
+        XCTAssertTrue(app.staticTexts["home-empty-day"].exists)
         logPortionTestBread(in: app, returningTo: app.buttons["home-select"], meal: "Frokost")
         let original = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH 'home-log-row-' AND label CONTAINS[c] 'Porsjonstestbrød'")).firstMatch
