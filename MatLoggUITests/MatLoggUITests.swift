@@ -333,15 +333,15 @@ final class MatLoggUITests: XCTestCase {
         revealDiaryElement(add, in: app)
         add.tap()
         app.buttons["logging-done"].tap()
-        for _ in 0..<4 { logPortionTestBread(in: app, returningTo: ready) }
+        for _ in 0..<4 { logPortionTestBread(in: app, returningTo: ready, meal: "Frokost") }
         let close = app.buttons["log-receipt-close"]
         if close.exists { close.tap() }
         let rows = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'home-log-row-' AND label CONTAINS[c] 'Porsjonstestbrød'"))
-        revealDiaryElement(rows.firstMatch, in: app)
-        XCTAssertGreaterThanOrEqual(rows.count, 4, "Alle registreringer må vises, også den fjerde.")
         let nutrition = app.descendants(matching: .any)["home-meal-nutrition-frokost"].firstMatch
+        // Scroll past the meal rows so SwiftUI has materialized the fourth row.
         revealDiaryElement(nutrition, in: app)
+        XCTAssertGreaterThanOrEqual(rows.count, 4, "Alle registreringer må vises, også den fjerde.")
         let expandedNutrition = nutrition.label
         for nutrient in ["kilokalorier", "proteiner", "karbohydrater", "fett"] {
             XCTAssertTrue(expandedNutrition.contains(nutrient))
@@ -356,12 +356,14 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(add.isHittable)
         meal.tap()
         XCTAssertEqual(meal.value as? String, "Utvidet")
+        revealDiaryElement(nutrition, in: app)
         XCTAssertGreaterThanOrEqual(rows.count, 4)
+        revealDiaryElement(meal, in: app)
         meal.tap()
         add.tap()
         XCTAssertTrue(app.buttons["Logg til Frokost"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Logg til Frokost"].isSelected)
-        app.buttons["Lukk"].tap()
+        app.buttons["logging-done"].tap()
         XCTAssertEqual(meal.value as? String, "Utvidet")
         attachSearchScreenshot(app, name: "Hjem – full dagslogg og sammenleggbare måltider")
     }
