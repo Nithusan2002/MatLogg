@@ -2,7 +2,86 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppScreenshot } from "./components/AppScreenshot";
 import { DemoSection } from "./components/DemoApp";
 
+const animationCaptions = [
+  "Lettkokte havregryn.",
+  "Finn varen i søket.",
+  "Velg 60 g.",
+  "60 g lagt til frokost.",
+];
+
 const TESTFLIGHT_URL = "https://testflight.apple.com/join/zyjV4nHm";
+
+const mobileVideoQuery = "(max-width: 767px)";
+
+function HeroVideo() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [scene, setScene] = useState(0);
+  const [mobile, setMobile] = useState(() => window.matchMedia(mobileVideoQuery).matches);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const compact = window.matchMedia(mobileVideoQuery);
+    function updatePlayback() {
+      setMobile(compact.matches);
+      if (compact.matches || preference.matches) video.current?.pause();
+      else void video.current?.play().catch(() => {});
+    }
+    updatePlayback();
+    preference.addEventListener("change", updatePlayback);
+    compact.addEventListener("change", updatePlayback);
+    return () => {
+      preference.removeEventListener("change", updatePlayback);
+      compact.removeEventListener("change", updatePlayback);
+    };
+  }, []);
+
+  function togglePlayback() {
+    const clip = video.current;
+    if (!clip) return;
+    if (clip.paused) {
+      if (clip.ended) clip.currentTime = 0;
+      setFinished(false);
+      void clip.play().catch(() => {});
+    } else {
+      clip.pause();
+    }
+  }
+
+  return (
+    <figure className="mx-auto w-full breakfast-preview">
+      <button className="hero-video-mobile-control" type="button" onClick={togglePlayback}>
+        {playing ? "Pause video" : finished ? "Spill av igjen" : "Spill av"}
+      </button>
+      <div className="phone-frame hero-video-frame">
+        <video
+          ref={video}
+          poster="./havregryntreff.jpg"
+          aria-label="Spor Mat viser søk etter lettkokte havregryn og logger 60 gram til frokost"
+          muted
+          playsInline
+          preload={mobile ? "none" : "auto"}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setFinished(true)}
+          onTimeUpdate={(event) => {
+            const time = event.currentTarget.currentTime;
+            setScene(time >= 5.63 ? 3 : time >= 2.67 ? 2 : time >= 1.74 ? 1 : 0);
+          }}
+        >
+          <source src="./spor-mat-landing-30.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <figcaption className="hero-video-caption">
+        <p className="breakfast-caption" key={scene}>{animationCaptions[scene]}</p>
+        <button className="hero-video-desktop-control" type="button" onClick={togglePlayback}>
+          {playing ? "Pause video" : finished ? "Spill av igjen" : "Spill av video"}
+        </button>
+      </figcaption>
+    </figure>
+  );
+}
 
 function Logo({ showFormerName = false }: { showFormerName?: boolean }) {
   return (
@@ -119,7 +198,7 @@ export default function App() {
         <section id="top" className="hero-section mx-auto grid max-w-6xl items-center gap-6 px-5 py-8 sm:py-10 lg:grid-cols-[1.15fr_1fr]">
           <div>
             <h1 className="text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
-              Logg maten raskt. <span className="hero-highlight block">Bruk favorittmåltidene igjen.</span>
+              Logg maten raskt. <span className="hero-highlight block">Finn matvarene du kjenner.</span>
             </h1>
             <p className="mt-4 max-w-lg text-base text-muted-foreground sm:text-lg">Søk etter norske matvarer eller skann strekkoden. Matloggen lagres på iPhonen, og du kan bruke appen uten konto.</p>
             <div className="mt-5 flex flex-col items-start gap-2">
@@ -129,7 +208,7 @@ export default function App() {
           </div>
           <div className="hero-stage">
             <div className="hero-orbit" aria-hidden="true" />
-            <div className="hero-phone"><AppScreenshot screen="flow-amount" label="Velg mengde før du loggfører maten" priority /></div>
+            <div className="hero-phone"><HeroVideo /></div>
           </div>
         </section>
 
