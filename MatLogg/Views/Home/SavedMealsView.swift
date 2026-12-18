@@ -324,6 +324,8 @@ private struct SavedMealLogContent: View {
     let onLogged: () -> Void
     @StateObject private var nutritionModel: SavedMealNutritionPreviewViewModel
     @State private var isChoosingTarget = false
+    @State private var isLogging = false
+    private var isSaving: Bool { isLogging || formState.isSaving }
 
     init(viewModel: SavedMealsViewModel, meal: SavedMeal, startsEditing: Bool, onLogged: @escaping () -> Void) {
         _detail = StateObject(wrappedValue: SavedMealDetailViewModel(meal: meal))
@@ -339,7 +341,7 @@ private struct SavedMealLogContent: View {
         NavigationStack {
             VStack(spacing: 0) {
                 MatLoggSheetHeader(title: meal.name,
-                                   isCloseDisabled: formState.isSaving || formState.isLoadingPhoto) {
+                                   isCloseDisabled: isSaving || formState.isLoadingPhoto) {
                     requestExit(close: true)
                 }
                     .padding(.horizontal, 16)
@@ -359,10 +361,10 @@ private struct SavedMealLogContent: View {
                         }
                         .accessibilityLabel("Del måltid")
                         .accessibilityIdentifier("saved-meal-share")
-                        .disabled(formState.isSaving || formState.isLoadingPhoto)
+                        .disabled(isSaving || formState.isLoadingPhoto)
                     }
                     editModeButton
-                        .disabled(formState.isSaving || formState.isLoadingPhoto)
+                        .disabled(isSaving || formState.isLoadingPhoto)
                         .accessibilityIdentifier("saved-meal-edit-toggle")
                 }
                 .padding(.horizontal, 16)
@@ -513,7 +515,7 @@ private struct SavedMealLogContent: View {
                     }
                     .padding(16)
                 }
-                .disabled(formState.isSaving)
+                .disabled(isSaving)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 8) {
@@ -525,6 +527,7 @@ private struct SavedMealLogContent: View {
 
                     if !detail.isEditing {
                         targetPicker
+                            .disabled(isSaving)
                     }
 
                     PrimaryButton(title: primaryButtonTitle) {
@@ -534,7 +537,7 @@ private struct SavedMealLogContent: View {
                         }
                     }
                     .disabled((detail.isEditing ? !detail.canSave : nutritionModel.preview.validAmounts == nil)
-                              || formState.isSaving || formState.isLoadingPhoto)
+                              || isSaving || formState.isLoadingPhoto)
                     .accessibilityIdentifier("saved-meal-log")
                 }
                 .padding(.horizontal, 16)
@@ -549,7 +552,7 @@ private struct SavedMealLogContent: View {
                     Button("Ferdig") { hideKeyboard() }
                 }
             }
-            .interactiveDismissDisabled(formState.isSaving || detail.isEditing)
+            .interactiveDismissDisabled(isSaving || detail.isEditing)
         }
         .sheet(isPresented: $showShare, onDismiss: { shareModel.reset() }) {
             MealShareView(model: shareModel)
@@ -671,7 +674,7 @@ private struct SavedMealLogContent: View {
     }
 
     private func requestExit(close: Bool) {
-        guard !formState.isSaving && !formState.isLoadingPhoto else { return }
+        guard !isSaving && !formState.isLoadingPhoto else { return }
         if detail.isEditing && detail.hasChanges(photoData: viewModel.photoData) {
             closeAfterDiscard = close
             showDiscard = true
@@ -695,8 +698,8 @@ private struct SavedMealLogContent: View {
     }
 
     private var primaryButtonTitle: String {
-        if detail.isEditing { return formState.isSaving ? "Lagrer …" : "Lagre endringer" }
-        if formState.isSaving { return "Logger …" }
+        if detail.isEditing { return isSaving ? "Lagrer …" : "Lagre endringer" }
+        if isSaving { return "Logger …" }
         return "Loggfør måltidet"
     }
 
@@ -709,7 +712,10 @@ private struct SavedMealLogContent: View {
     }
 
     private func logMeal() async {
-        guard let userId = authViewModel.currentUser?.id, let parsedAmounts = nutritionModel.preview.validAmounts else { return }
+        guard !isSaving, let userId = authViewModel.currentUser?.id,
+              let parsedAmounts = nutritionModel.preview.validAmounts else { return }
+        isLogging = true
+        defer { isLogging = false }
         if await viewModel.log(
             meal,
             mealType: appState.selectedMealType,
