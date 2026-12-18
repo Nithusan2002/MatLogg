@@ -1,11 +1,13 @@
 ---
 name: offline-sync
-description: Utform og endre MatLoggs lokale lagring, synkkø, event-format, retry, idempotens og konfliktregler mellom iOS og backend.
+description: Utform og endre lokal lagring, synkkø, event-format, retry, idempotens og konfliktregler mellom iOS og backend.
 ---
 
 # Offline-first og synk
 
-Velg kontekst etter endringen: Ved lokal lagring/kø, les berørte deler av `LocalStore.swift`, `LocalStore+History.swift`, `LocalStore+Products.swift`, `LocalStore+Profiles.swift`, `SQLiteReadStatement.swift` og `SyncEngine.swift` samt relevante tester. Ved transport/backend, les `SupabaseService.swift`, `sync-events` og berørte SQL/RPC-er. Ved event-format eller kompatibilitet, les `docs/sync-contract-v1.md` og relevant del av `docs/specs/05-data-model-sync.md` og `docs/specs/07-edge-cases.md`. Les legacy-backendens sync-modul bare ved kompatibilitetsarbeid i `backend/`.
+Les `project-manifest.yaml` fra repo-roten hvis det ikke allerede er lest i oppgaven. Bruk manifestet for felles prosjektkontekst og henvisninger; les bare relevante autoritative kilder.
+
+Velg kontekst etter endringen: Ved lokal lagring/kø, les klientens `platforms.ios.entry_points.local_store` og `sync_engine`, relevante LocalStore-utvidelser (`+History`, `+Products`, `+Profiles`), `SQLiteReadStatement.swift` og tester. Ved transport/backend, les `entry_points.account_and_sync_transport`, `sync-events` under aktiv plattforms `functions` og berørte SQL/RPC-er. Ved event-format eller kompatibilitet, les `sources_of_truth.sync_contract` og relevant del av `docs/specs/05-data-model-sync.md` og `docs/specs/07-edge-cases.md`. Les legacy-backendens sync-modul bare ved kompatibilitetsarbeid under `platforms.legacy_backend.root`.
 
 Lokale brukerhandlinger skal lagres atomisk før nettverksforsøk. Hver hendelse skal ha stabil unik ID, eksplisitt type og schema-versjon. Retry må være trygg: backend skal deduplisere på event-ID, og klienten skal ikke miste en hendelse ved timeout eller prosessavbrudd.
 
@@ -15,12 +17,12 @@ Test minst den berørte happy pathen og relevante feilmoduser: gjentatt levering
 
 Ved en rent lokal lagringsendring trenger du ikke backend-api eller serverkontroller når transport, server og synkkontrakt er uberørt.
 
-Finn målrettede testkommandoer i `docs/testing.md` og `ios-swiftui`/`backend-api` etter hvilken side som endres. Ved kontraktsendring skal relevante tester på begge sider kjøres; grønne klienttester alene bekrefter ikke kompatibilitet.
+Finn målrettede testkommandoer i `sources_of_truth.testing_and_release` og `ios-swiftui`/`backend-api` etter hvilken side som endres. Ved kontraktsendring skal relevante tester på begge sider kjøres; grønne klienttester alene bekrefter ikke kompatibilitet.
 
 ## Lokal lesing og oppdeling
 
 Følg «Lokal lesing og feiltilstander» og «Ansvarsdeling og kontrollert
-refaktorering» i `docs/architecture-principles.md`. Nye/endrede domene-lesinger
+refaktorering» i `sources_of_truth.architecture`. Nye/endrede domene-lesinger
 skal skille tomt/fravær fra SQL-/dekodingsfeil, kontrollere prepare/bind/step
 og avvise misvisende delresultater. Standardmetoder og kompatibilitetslag må
 bevare feilkontrakten. Cachefallback krever dokumentert, testet alternativ kilde.

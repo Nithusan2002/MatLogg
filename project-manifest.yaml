@@ -1,0 +1,75 @@
+# Stable project context for maintainers and agents. Not runtime configuration.
+# Paths are relative to the repository root. Follow the referenced sources for
+# current behavior, schemas, standards, commands and release decisions.
+manifest_version: 1
+
+project:
+  product_name: Spor Mat
+  technical_name: MatLogg
+  repository: Nithusan2002/MatLogg
+  language: Norwegian
+  purpose: Enkel matlogging, ernæringsoversikt og måloppfølging
+
+platforms:
+  ios:
+    framework: SwiftUI
+    persistence: SQLite
+    architecture: local-first
+    project: MatLogg.xcodeproj
+    scheme: MatLogg
+    root: MatLogg/
+    paths:
+      app_state_and_models: MatLogg/App/
+      design_system: MatLogg/DesignSystem/
+      services: MatLogg/Services/
+      view_models: MatLogg/ViewModels/
+      views: MatLogg/Views/
+      unit_tests: MatLoggTests/
+      ui_tests: MatLoggUITests/
+    entry_points:
+      composition: MatLogg/MatLoggApp.swift
+      app_state: MatLogg/App/AppState.swift
+      local_store: MatLogg/Services/LocalStore.swift
+      sync_engine: MatLogg/Services/SyncEngine.swift
+      product_api: MatLogg/Services/APIService.swift
+      account_and_sync_transport: MatLogg/Services/SupabaseService.swift
+  active_backend:
+    provider: Supabase
+    authentication: Supabase Auth
+    database: PostgreSQL
+    authorization: RLS
+    setup: supabase/README.md
+    config: supabase/config.toml
+    functions: supabase/functions/
+    schema_and_migrations: supabase/migrations/
+    tests: supabase/tests/
+  legacy_backend:
+    framework: NestJS
+    persistence: Prisma
+    root: backend/
+    source: backend/src/
+    schema_and_migrations: backend/prisma/
+    cutover_requirements: backend/README.md
+  web:
+    landing_page: matlogg-web/
+
+design:
+  figma: https://www.figma.com/design/6FvF6bOvgOmtR93MRNf3Xi?node-id=0-1
+
+sources_of_truth:
+  agent_rules: AGENTS.md
+  documentation_index: docs/README.md
+  product_and_launch_scope: docs/product-brief.md
+  implemented_status: docs/current-state.md
+  architecture: docs/architecture-principles.md
+  design_and_user_flow: docs/design-and-user-flow.md
+  design_system: docs/design-system.md
+  sync_contract: docs/sync-contract-v1.md
+  detailed_specifications: docs/specs/
+  privacy: matlogg-legal/privacy.md
+  legal_documents: matlogg-legal/
+  testing_and_release: docs/testing.md
+  decisions: docs/decisions.md
+  shared_platform_commands: package.json
+  automation_scripts: scripts/
+  ci_workflows: .github/workflows/
