@@ -2,9 +2,8 @@ name: Supabase CI
 
 on:
   push:
-    paths: ["supabase/**", "package.json", "package-lock.json", "MatLogg/**", "MatLoggTests/**", "MatLoggUITests/**", "MatLogg.xcodeproj/**", "scripts/measure-test-coverage.sh", "scripts/create-qa-simulator.sh", "scripts/rehearse-staging-migrations.sh", "scripts/validate-release-configuration.py", "scripts/tests/**", "Config/**", ".github/workflows/supabase-ci.yml"]
-  pull_request:
-    paths: ["supabase/**", "package.json", "package-lock.json", "MatLogg/**", "MatLoggTests/**", "MatLoggUITests/**", "MatLogg.xcodeproj/**", "scripts/measure-test-coverage.sh", "scripts/create-qa-simulator.sh", "scripts/rehearse-staging-migrations.sh", "scripts/validate-release-configuration.py", "scripts/tests/**", "Config/**", ".github/workflows/supabase-ci.yml"]
+    paths: ["supabase/**", "package.json", "package-lock.json", "deno.json", "deno.lock", "ci_scripts/**", "MatLogg/**", "MatLoggTests/**", "MatLoggUITests/**", "MatLogg.xcodeproj/**", "scripts/measure-test-coverage.sh", "scripts/create-qa-simulator.sh", "scripts/rehearse-staging-migrations.sh", "scripts/validate-release-configuration.py", "scripts/tests/**", "Config/**", ".github/workflows/supabase-ci.yml"]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -33,26 +32,26 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - name: Start disposable Supabase
-        run: npx supabase start
+        run: npm run supabase:start
       - name: Lint application schemas
-        run: npx supabase db lint --local --schema public --schema private --schema matlogg_internal --level warning
+        run: npm run supabase:lint
       - name: Run pgTAP tests
-        run: npx supabase test db
+        run: npm run supabase:test
       - name: Test Auth and account deletion end to end
         run: bash supabase/tests/run-account-deletion-e2e.sh
       - name: Test sync HTTP auth, replay and partial batches
         run: bash supabase/tests/run-sync-http-e2e.sh
       - name: Rehearse missing staging migrations and quota guard
         run: |
-          npx supabase stop --no-backup
+          npm run supabase:stop -- --no-backup
           bash scripts/rehearse-staging-migrations.sh
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.5.4
       - name: Check Edge Functions
-        run: deno check supabase/functions/sync-events/index.ts supabase/functions/delete-account/index.ts supabase/functions/purge-accounts/index.ts
+        run: npm run functions:check
       - name: Lint Edge Functions
-        run: deno lint supabase/functions
+        run: npm run functions:lint
       - name: Test Edge Function contract
         run: npm run functions:coverage
       - uses: actions/upload-artifact@v4
