@@ -362,7 +362,6 @@ final class MatLoggUITests: XCTestCase {
         amount.tap()
         amount.typeText("80")
         XCTAssertEqual(amount.value as? String, "80 g")
-        app.buttons["Ferdig"].firstMatch.tap()
         log.tap()
         XCTAssertTrue(app.staticTexts["\(mealName) lagt til i Frokost"].waitForExistence(timeout: 8))
     }
