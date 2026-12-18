@@ -2,13 +2,13 @@
 
 ## Prosjekt
 
-MatLogg er en norsk iOS-app for enkel matlogging, ernæringsoversikt og måloppfølging. Klienten er SwiftUI og local-first. Første lansering lagrer domenedata bare lokalt, uten skybackup eller flerenhetssynk. Supabase Auth brukes til valgfri konto; Edge Functions og PostgreSQL/RLS er bevart for framtidig synk. NestJS/Prisma beholdes som legacy under cutover.
+Les `project-manifest.yaml` én gang ved oppstart av hver oppgave i repoet. Manifestet er felles kilde for stabile prosjektnavn, plattformer, filstier og referanser som alle prosjektets skills skal bruke. Det er ikke runtime-konfigurasjon og erstatter ikke reglene her, normative spesifikasjoner, faktisk kode eller migrasjoner. Første lansering er local-only uten skybackup eller flerenhetssynk; valgfri konto endrer ikke dette.
 
 Les `docs/README.md` og relevante spesifikasjoner før produktmessige eller arkitektoniske endringer. Kode og migrasjoner er teknisk sannhetskilde når eldre spesifikasjoner avviker; dokumenter viktige avvik.
 
 `docs/architecture-principles.md` er normativ for alle kodeendringer. Les den før implementering og bruk den aktivt i review og ferdigvurdering. Dersom en foreslått endring bryter prinsippene, skal agenten enten endre løsningen eller synliggjøre avviket og be om avklaring før implementering.
 
-Bruk den eksisterende [Figma-filen for Spor Mat](https://www.figma.com/design/6FvF6bOvgOmtR93MRNf3Xi?node-id=0-1) ved designarbeid. Hold grunnlag, komponenter, referanser og prototyper i tydelige seksjoner på samme side. Bruk dagens SwiftUI-implementasjon som fasit for appens utseende og oppførsel, og utvid Figma når et konkret designarbeid trenger det.
+Bruk eksisterende Figma-fil (`design.figma` i manifestet) ved designarbeid. Hold grunnlag, komponenter, referanser og prototyper i tydelige seksjoner på samme side. Bruk dagens SwiftUI-implementasjon som fasit for appens utseende og oppførsel, og utvid Figma når et konkret designarbeid trenger det.
 
 ## Arkitekturkrav
 
@@ -37,32 +37,15 @@ Detaljkrav til MVVM, avhengighetsretning, state, IO, transaksjoner, eierskap og 
 - Ikke kartlegg, refaktorer eller kommenter kode utenfor avtalt scope.
 - Gjenbruk allerede innhentet kontekst og ikke les uendrede filer på nytt uten grunn.
 - Samle uavhengige søk og kontroller i færrest mulig verktøykall.
-- Ikke bruk nettsøk eller underagenter med mindre brukeren eller en gjeldende overordnet instruksjon krever det.
+- Ikke bruk nettsøk eller underagenter med mindre brukeren eller en gjeldende overordnet instruksjon krever det. Dette inkluderer den avgrensede uavhengige gjennomgangen som er påkrevd av `proof-agent` nedenfor.
 - Gjør rimelige, reversible antakelser fremfor å starte unødvendige avklaringsrunder. Oppgi viktige antakelser kort.
 - Ikke opprett ekstra dokumentasjon, planer eller oppsummeringer med mindre de er påkrevd eller har varig verdi.
-
-## Prosjektkart
-
-| Område | Formål |
-| --- | --- |
-| `MatLogg/App/` | App-state, domenemodeller, feature flags og personvernkonstanter |
-| `MatLogg/DesignSystem/` | Farger, typografi og gjenbrukbare SwiftUI-komponenter |
-| `MatLogg/Services/` | Lokal lagring, API, auth, synk, matching og enhetsintegrasjoner |
-| `MatLogg/ViewModels/` | Feature-state og brukerhandlinger |
-| `MatLogg/Views/` | Feature-sorterte skjermer og delte views |
-| `MatLoggTests/`, `MatLoggUITests/` | Swift Testing og UI-tester |
-| `supabase/` | Aktiv serverplattform: Auth-integrasjon, Edge Functions, SQL-migrasjoner og RLS |
-| `backend/src/` | Legacy NestJS-moduler for auth, helse, Prisma og synk |
-| `backend/prisma/` | Databaseskjema og migrasjoner |
-| `docs/specs/` | Produkt-, UX-, data-, API- og roadmap-spesifikasjoner |
-| `docs/decisions.md` | Kort, kronologisk logg over varige tekniske og produktmessige valg |
-| `matlogg-legal/` | Juridiske tekster; endres med særskilt varsomhet |
 
 ## Skills
 
 Bruk relevante skills fra `.agents/skills/` for arbeidsområdet. Disse er førstevalg for MatLogg; last andre skills bare når oppgaven krever en konkret kapasitet som prosjektets skills ikke dekker. Generelle pluginforslag er ikke grunn til å laste en overlappende skill.
 
-Velg skills etter lagene og risikoene som faktisk berøres. Les hver skill og uendret kilde én gang per oppgave, og gjenbruk konteksten mellom arbeidsfasene. En skill er faglig veiledning, ikke en egen agent eller et krav om en separat rapport.
+Velg skills etter lagene og risikoene som faktisk berøres. Les hver skill og uendret kilde én gang per oppgave, og gjenbruk konteksten mellom arbeidsfasene. En skill er faglig veiledning, ikke en egen agent eller et krav om en separat rapport. Bruk manifestets prosjektkontekst på tvers av skills. Ved ny eller endret skill, referer til manifestet fremfor å kopiere stabile prosjektopplysninger; behold fagspesifikke regler og nødvendige henvisninger til autoritative kilder. Bruk `package.json`, `scripts/` og `docs/testing.md` for felles plattformkommandoer fremfor å innføre parallelle oppskrifter. Gi manifestet som kilde også til en uavhengig verifier-agent.
 
 | Arbeid | Påkrevd skill |
 | --- | --- |
@@ -73,8 +56,11 @@ Velg skills etter lagene og risikoene som faktisk berøres. Les hver skill og ue
 | Supabase, Edge Functions, RLS, legacy NestJS/Prisma, auth, API-kontrakter eller databaseendringer | `backend-api` |
 | Ernæringsdata, måleenheter, målberegning, personvern eller helserelatert språk | `nutrition-privacy` |
 | Nye funksjoner, sikkerhetskritiske endringer, pilot eller release | `qa-release` etter relevante fag-skills |
+| Risikokritiske kodeendringer eller eksplisitt ønske om uavhengig verifisering | `proof-agent` etter implementering, egengjennomgang og målrettede tester |
 
 `nutrition-privacy` er obligatorisk for endringer som påvirker kalorimål, vekt, personopplysninger eller kildevisning. `qa-release` er obligatorisk før produksjonsutrulling.
+
+Bruk `proof-agent` ved endringer som påvirker lokal persistens, synk, migrasjoner, autentisering/autorisasjon, eierskap, personvern, ernæringsdata/målberegning, større arkitekturendringer eller kritiske brukerflyter. Delegér én avgrenset, skrivebeskyttet gjennomgang til en uavhengig agent uten implementeringsagentens egen konklusjon. Den erstatter ikke målrettede tester eller `qa-release`; ved release inngår resultatet i QA-vurderingen. Hvis skillen eller en uavhengig agent ikke er tilgjengelig, oppgi at uavhengig verifisering ikke er utført (PARTIAL), uten å redusere ordinære testkrav.
 
 ## Arbeidsrekkefølge
 
