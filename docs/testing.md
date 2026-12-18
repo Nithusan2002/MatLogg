@@ -39,9 +39,8 @@ omfatter bare lastede moduler; dagens tester laster `_shared/sync-contract.ts`
 og `_shared/account-deletion.ts`, ikke HTTP-handlerne eller `_shared/client.ts`.
 
 Supabase CI lagrer rapportene som artifacts, kjører hele iOS-enhetstesttargetet
-og fire UI-tester for første logging, redigering med omstart, samlet
-sletting/Angre og vannlogging med omstart. Testfeil stopper jobben; det er
-foreløpig ingen prosentbasert gate. pgTAP og HTTP-/integrasjonstester
+og UI-smoke-testene definert i `.github/workflows/supabase-ci.yml`.
+Testfeil stopper jobben; det er foreløpig ingen prosentbasert gate. pgTAP og HTTP-/integrasjonstester
 rapporteres som beståtte scenarioer, ikke som en felles kode-dekningsprosent.
 
 ## Forutsetninger
@@ -130,11 +129,14 @@ npm run supabase:start
 npm run supabase:reset
 npm run supabase:lint
 npm run supabase:test
+npm run functions:check
+npm run functions:lint
 npm run functions:test
 ```
 
-`.github/workflows/supabase-ci.yml` kjører database-reset, lint, pgTAP,
-Deno check/lint/test og målrettet iOS-bygg/test. pgTAP dekker blant annet RLS,
+`.github/workflows/supabase-ci.yml` starter disponibel lokal Supabase, kjører
+lint, pgTAP, HTTP-/migrasjonskontroller, Deno check/lint/test og iOS-tester.
+CI og lokal verifisering gjenbruker kommandoene i `package.json`. pgTAP dekker blant annet RLS,
 grants, `auth.uid()`, kryssbrukerangrep, slettet profil og purge.
 
 ## Legacy-backend under cutover
@@ -147,7 +149,7 @@ npm run build
 npm test
 ```
 
-Pull requests som berører `backend/` kjører også `.github/workflows/backend-ci.yml`:
+Pull requests som berører `backend/` kjører `.github/workflows/backend-ci.yml` via Merge CI:
 låst installasjon, Prisma-generering, build, enhets-/kontrakttester, migrasjoner
 og alle PostgreSQL-integrasjonstestene, kritisk dependency-audit og bygging av
 produksjonscontaineren.
@@ -165,6 +167,34 @@ npm run prisma:migrate
 
 Migrasjoner skal valideres mot en ikke-produksjonsdatabase. Ikke test
 destruktive migrasjoner mot eneste kopi av data.
+
+## Merge CI – felles PR-port
+
+`.github/workflows/merge-ci.yml` kjører på alle pull requests uten
+workflow-nivåets filstifilter. `scripts/ci_gate.py` klassifiserer diffen mellom
+base og testet merge-commit; sletting og begge sider av filflytting tas med.
+
+- Gitleaks og regresjonstester for CI-porten kjøres alltid.
+- iOS, Supabase og tilhørende konfigurasjon kjører eksisterende samlet
+  Supabase CI, inkludert alle tidligere iOS-/serverkontroller.
+- `backend/` kjører alle eksisterende legacy-kontroller; kontraktdokumenter
+  velger både Supabase CI og Backend CI.
+- `matlogg-web/` bygger landingssiden uten publisering.
+- Rene dokumentasjons-/skill-endringer kan hoppe over tunge tester; endrede
+  workflows, delte scripts og ukjente stier velger alle suiter konservativt.
+
+Jobben `Required CI gate` må feile ved mislykket klassifisering, manglende
+resultat, avbrutt/feilet påkrevd kontroll eller uventet skip. Den kan først
+konfigureres som obligatorisk statuskontroll for `main` i GitHub Rulesets
+etter at workflowen er publisert og faktisk PR-kjøring er verifisert.
+Den er ikke en godkjenning for produksjonsutrulling eller synkaktivering.
+Eksisterende push- og manuelle kjøringer beholdes.
+
+Lokalt (ingen app-, database- eller produksjonsavhengigheter):
+
+```bash
+python3 -m unittest discover -s scripts/tests -p test_ci_gate.py -v
+```
 
 ## Manuell kontroll per endringstype
 

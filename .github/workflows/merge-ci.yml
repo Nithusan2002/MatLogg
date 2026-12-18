@@ -1,0 +1,74 @@
+name: Merge CI
+
+# No workflow-level path filter: the required check must appear for every PR.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    name: Select required suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      supabase: ${{ steps.scope.outputs.supabase }}
+      backend: ${{ steps.scope.outputs.backend }}
+      web: ${{ steps.scope.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify gate logic
+        run: python3 -m unittest discover -s scripts/tests -p test_ci_gate.py -v
+      - name: Classify changed paths
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci_gate.py scope "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+  secrets:
+    uses: ./.github/workflows/secret-scan.yml
+
+  supabase:
+    needs: scope
+    if: ${{ needs.scope.outputs.supabase == 'true' }}
+    uses: ./.github/workflows/supabase-ci.yml
+
+  backend:
+    needs: scope
+    if: ${{ needs.scope.outputs.backend == 'true' }}
+    uses: ./.github/workflows/backend-ci.yml
+
+  web:
+    name: Landing page build (no deploy)
+    needs: scope
+    if: ${{ needs.scope.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: matlogg-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: matlogg-web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  gate:
+    name: Required CI gate
+    needs: [scope, secrets, supabase, backend, web]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require success for every selected suite
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 scripts/ci_gate.py gate
