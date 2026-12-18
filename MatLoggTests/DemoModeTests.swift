@@ -15,6 +15,14 @@ struct DemoModeTests {
         #expect(cached.localImageData == expected.localImageData && cached.localImageData != nil)
         #expect(refreshed.localImageData == expected.localImageData && manual.localImageData == expected.localImageData)
         #expect(refreshed.name == expected.name && refreshed.caloriesPer100g == expected.caloriesPer100g)
+        let peanutButter = try #require(try await repo.cached(barcode: "7036110008844", owner: nil))
+        let updatedPeanutButter = try #require(try await repo.refresh(peanutButter, manually: true))
+        for product in [peanutButter, updatedPeanutButter] {
+            #expect(product.saturatedFatGPer100g == 8)
+            #expect(product.sugarGPer100g == 9)
+            #expect(product.fiberGPer100g == 8)
+            #expect(product.saltGPer100g == 0.59)
+        }
         #expect(loads == 1)
         #expect(try await repo.cached(barcode: "1000000000000", owner: nil) == nil)
         await #expect(throws: BarcodeLookupFailure.notFound) { _ = try await repo.fetch(barcode: "1000000000000") }

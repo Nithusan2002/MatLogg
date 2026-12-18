@@ -1908,9 +1908,16 @@ extension LocalStore {
     }
 
     private nonisolated func enqueueHealthLogLocked(_ log: FoodLog) throws {
-        let values: [(HealthDataKind, Float)] = [(.energy, log.calories), (.protein, log.proteinG), (.carbohydrates, log.carbsG), (.fat, log.fatG)]
-        for (kind, value) in values {
-            try enqueueHealthValueLocked(owner: log.userId, entity: log.id, kind: kind, value: Double(value), date: log.healthExportTimestamp(),
+        let extras = log.additionalNutrition
+        let values: [(HealthDataKind, Double?)] = [
+            (.energy, Double(log.calories)), (.protein, Double(log.proteinG)),
+            (.carbohydrates, Double(log.carbsG)), (.fat, Double(log.fatG)),
+            (.saturatedFat, extras?.saturatedFat), (.sugar, extras?.sugar),
+            (.fiber, extras?.fiber), (.sodium, extras?.sodium)
+        ]
+        for (kind, amount) in values {
+            guard let value = amount else { continue }
+            try enqueueHealthValueLocked(owner: log.userId, entity: log.id, kind: kind, value: value, date: log.healthExportTimestamp(),
                                          source: log.nutritionSource, amount: log.amountG, unit: log.resolvedAmountUnit.rawValue)
         }
     }

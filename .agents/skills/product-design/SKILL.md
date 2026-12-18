@@ -1,11 +1,13 @@
 ---
 name: product-design
-description: Utform og vurder MatLoggs visuelle retning, informasjonsarkitektur, brukerflyter, UX-tekst og designsystem før SwiftUI-implementering.
+description: Utform og vurder visuell retning, informasjonsarkitektur, brukerflyter, UX-tekst og designsystem før SwiftUI-implementering.
 ---
 
 # Produktdesign
 
-Start med relevante deler av `docs/product-brief.md`, `docs/design-and-user-flow.md` og `docs/design-system.md`. Disse er normative for produkt og design. Bruk relevante deler av `docs/specs/02-user-stories-flows.md`, `docs/specs/03-wireframes-screens.md` og `docs/specs/04-microinteractions.md` som utdyping og historikk. Les berørte filer under `MatLogg/DesignSystem/` og berørte views for å skille dokumentert intensjon fra faktisk implementasjon. Ved konflikt, følg de normative dokumentene og samordne berørt spesifikasjon; kode viser hva som faktisk er implementert.
+Les `project-manifest.yaml` fra repo-roten hvis det ikke allerede er lest i oppgaven. Bruk manifestet for felles prosjektkontekst og henvisninger; les bare relevante autoritative kilder.
+
+Start med relevante deler av manifestets `sources_of_truth.product_and_launch_scope`, `design_and_user_flow` og `design_system`. Disse er normative for produkt og design. Bruk eksisterende Figma-fil fra `design.figma` når oppgaven krever designarbeid i Figma. Bruk relevante deler av `docs/specs/02-user-stories-flows.md`, `docs/specs/03-wireframes-screens.md` og `docs/specs/04-microinteractions.md` som utdyping og historikk. Les berørte filer under `platforms.ios.paths.design_system` og berørte views for å skille dokumentert intensjon fra faktisk implementasjon. Ved konflikt, følg de normative dokumentene og samordne berørt spesifikasjon; kode viser hva som faktisk er implementert.
 
 ## Prinsipper
 

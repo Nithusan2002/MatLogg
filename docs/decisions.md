@@ -1231,3 +1231,15 @@ Begge innganger krever ett trykk. Informasjonen om valgfri konto og lokal
 lagring uten skybackup står på introen. Konto er en sekundær handling,
 og mål settes valgfritt under Profil → Daglige mål. Begge valg fullfører
 introen per profil. «Logg første matvare» åpner den vanlige Søk-fanen.
+
+## 2026-12-18 – Samlet risikobasert PR-kontroll
+
+Merge CI samler de eksisterende CI-suitene bak én statuskontroll som
+rapporteres også for dokumentasjonsendringer. Behold alle eksisterende
+Supabase/iOS-, legacy- og hemmelighetskontroller, med konservativt valg av
+relevante suiter og en ikke-publiserende landingssidebuild. Gjenbruk
+kommandoene i `package.json` fremfor dupliserte CLI-flagg. Ukjent scope,
+feilet klassifisering og manglende påkrevde testresultater skal ikke
+gi en grønn port. Se `docs/testing.md`. Grenregler aktiveres separat først
+etter verifisert GitHub-kjøring; deploygodkjenning og lokal-only-policy er
+uendret.

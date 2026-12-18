@@ -136,6 +136,6 @@ Uferdige registreringer
 
 
 Valgfri eksport til Apple Helse
-  - Fra versjon 2.0 kan du velge å dele kalorier/makroer fra matloggen og manuelt registrert vekt hver for seg. Appen ber om valgt skrivetilgang ved aktiv tilkobling. Eksisterende lesing fra Helse er uendret.
+  - Fra versjon 2.0 kan du velge å dele kalorier/makroer fra matloggen og manuelt registrert vekt hver for seg. Du kan i tillegg velge å dele mettet fett, sukkerarter, kostfiber og natrium for nye og endrede matregistreringer der verdiene finnes. Appen ber om valgt skrivetilgang når du lagrer valgene. Eksisterende lesing fra Helse er uendret.
   - Nye eller endrede registreringer etter aktivering overføres med lagret verdi, enhet og tidspunkt. Tidligere historikk deles ikke automatisk. Med «Del tidligere registreringer» kan du velge periode og datagrupper, se antall registreringer og bekrefte en egen overføring uten å endre matloggen. En lokal kø beholder ventende verdier for nye forsøk; etter fullføring beholdes bare identitet, revisjon, overføringsstatus og et fingeravtrykk av eksportgrunnlaget for å unngå unødvendig gjentatt overføring. Dette sendes ikke til Spor Mats server.
   - Stopp av deling beholder allerede delte data i Helse. Du kan separat slette denne profilens delte data fra Helse før du sletter Spor Mat-profilen. Sletting av Spor Mat-data fjerner ikke automatisk kopier i Helse. Tilgang og videre bruk av andre apper styres i Helse og av Apples innstillinger.

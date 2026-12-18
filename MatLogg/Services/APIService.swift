@@ -620,9 +620,11 @@ nonisolated private enum OpenFoodFactsParser {
             proteinGPer100g: Float(completeNutrition.protein),
             carbsGPer100g: Float(completeNutrition.carbohydrates),
             fatGPer100g: Float(completeNutrition.fat),
-            sugarGPer100g: nutriments?.sugars100g.map(Float.init),
-            fiberGPer100g: nutriments?.fiber100g.map(Float.init),
-            sodiumMgPer100g: nutriments?.sodium100g.map { Int(($0 * 1000).rounded()) },
+            saturatedFatGPer100g: nutritionGrams(nutriments?.saturatedFat100g),
+            sugarGPer100g: nutritionGrams(nutriments?.sugars100g),
+            fiberGPer100g: nutritionGrams(nutriments?.fiber100g),
+            saltGPer100g: nutritionGrams(nutriments?.salt100g),
+            sodiumMgPer100g: nutritionGrams(nutriments?.sodium100g).map { Int(($0 * 1000).rounded()) },
             imageUrl: product.imageUrl,
             servings: servings,
             nutritionSource: .openFoodFacts,
@@ -642,6 +644,11 @@ nonisolated private enum OpenFoodFactsParser {
             dataQualityWarnings: (product.dataQualityErrors ?? []) + (product.dataQualityWarnings ?? []),
             packageQuantityLabel: product.quantity
         )
+    }
+
+    private static func nutritionGrams(_ field: FlexibleDouble?) -> Float? {
+        guard let value = field?.value, (0...100).contains(value) else { return nil }
+        return Float(value)
     }
 
     private static func preparedNutritionBasis(_ raw: String?) -> NutritionBasis? {
@@ -952,20 +959,34 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
     let protein100g: Double?
     let carbs100g: Double?
     let fat100g: Double?
-    let sugars100g: Double?
-    let fiber100g: Double?
-    let sodium100g: Double?
+    let saturatedFat100g: FlexibleDouble?
+    let sugars100g: FlexibleDouble?
+    let fiber100g: FlexibleDouble?
+    let salt100g: FlexibleDouble?
+    let sodium100g: FlexibleDouble?
 
     var energyKcalPrepared100g: Double? = nil
     var proteinPrepared100g: Double? = nil
     var carbsPrepared100g: Double? = nil
     var fatPrepared100g: Double? = nil
-    var sugarsPrepared100g: Double? = nil
-    var fiberPrepared100g: Double? = nil
-    var sodiumPrepared100g: Double? = nil
+    var saturatedFatPrepared100g: FlexibleDouble? = nil
+    var sugarsPrepared100g: FlexibleDouble? = nil
+    var fiberPrepared100g: FlexibleDouble? = nil
+    var saltPrepared100g: FlexibleDouble? = nil
+    var sodiumPrepared100g: FlexibleDouble? = nil
 
     var preparedValues: Self {
-        Self(energyKcal100g: energyKcalPrepared100g, protein100g: proteinPrepared100g, carbs100g: carbsPrepared100g, fat100g: fatPrepared100g, sugars100g: sugarsPrepared100g, fiber100g: fiberPrepared100g, sodium100g: sodiumPrepared100g)
+        Self(
+            energyKcal100g: energyKcalPrepared100g,
+            protein100g: proteinPrepared100g,
+            carbs100g: carbsPrepared100g,
+            fat100g: fatPrepared100g,
+            saturatedFat100g: saturatedFatPrepared100g,
+            sugars100g: sugarsPrepared100g,
+            fiber100g: fiberPrepared100g,
+            salt100g: saltPrepared100g,
+            sodium100g: sodiumPrepared100g
+        )
     }
 
     enum CodingKeys: String, CodingKey {
@@ -973,6 +994,8 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
         case protein100g = "proteins_100g"
         case carbs100g = "carbohydrates_100g"
         case fat100g = "fat_100g"
+        case saturatedFat100g = "saturated-fat_100g"
+        case salt100g = "salt_100g"
         case sugars100g = "sugars_100g"
         case fiber100g = "fiber_100g"
         case sodium100g = "sodium_100g"
@@ -980,6 +1003,8 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
         case proteinPrepared100g = "proteins_prepared_100g"
         case carbsPrepared100g = "carbohydrates_prepared_100g"
         case fatPrepared100g = "fat_prepared_100g"
+        case saturatedFatPrepared100g = "saturated-fat_prepared_100g"
+        case saltPrepared100g = "salt_prepared_100g"
         case sugarsPrepared100g = "sugars_prepared_100g"
         case fiberPrepared100g = "fiber_prepared_100g"
         case sodiumPrepared100g = "sodium_prepared_100g"

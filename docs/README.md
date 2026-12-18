@@ -1,6 +1,6 @@
 # Spor Mat-dokumentasjon
 
-Spor Mat het tidligere MatLogg. Tekniske navn og filstier beholdes ved navnebyttet.
+Se [prosjektmanifestet](../project-manifest.yaml) for stabile prosjektnavn, plattformer, prosjektkart og felles kildehenvisninger. Manifestet er felles kilde for alle prosjektets skills; det erstatter ikke normative dokumenter, kode eller migrasjoner.
 
 Dette er inngangen til prosjektets produkt- og tekniske grunnlag. Dokumentene beskriver ønsket retning; gjeldende kode og versjonerte migrasjoner er teknisk sannhetskilde. Under Supabase-cutover er `supabase/` sannhetskilde for ny serverplattform, mens `backend/` beholdes midlertidig fram til godkjent pilot.
 

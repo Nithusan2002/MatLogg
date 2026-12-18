@@ -5,7 +5,7 @@ mkdir -p build/coverage
 rehearsal_output="$(mktemp -d build/coverage/staging-rehearsal.XXXXXX)"
 rehearsal_workdir="$rehearsal_output/project"
 cleanup() {
-  npx supabase stop --no-backup --workdir "$rehearsal_workdir" > /dev/null 2>&1 || true
+  npm run --silent supabase:stop -- --no-backup --workdir "$rehearsal_workdir" > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
 python3 - "$rehearsal_workdir" <<'PY'
@@ -27,7 +27,7 @@ for p in (source/'migrations').glob('*.sql'):
 assert len(list((target/'migrations').glob('*.sql'))) == 8, 'Expected the observed eight staging migrations'
 PY
 # Discard startup stdout because it includes disposable local API keys.
-npx supabase start --workdir "$rehearsal_workdir" > /dev/null
+npm run --silent supabase:start -- --workdir "$rehearsal_workdir" > /dev/null
 # Seed a synthetic legacy row and old batch credit before the upgrade.
 docker exec -i supabase_db_matlogg-staging-rehearsal-qa psql -U postgres -d postgres -v ON_ERROR_STOP=1 > "$rehearsal_output/legacy-data.log" <<'SQL'
 insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
@@ -54,6 +54,6 @@ end $$;
 delete from private.sync_rate_windows where owner_id='75000000-0000-4000-8000-000000000001';
 delete from auth.users where id='75000000-0000-4000-8000-000000000001';
 SQL
-npx supabase test db --workdir "$rehearsal_workdir" > "$rehearsal_output/tests.log" 2>&1
-npx supabase db lint --local --workdir "$rehearsal_workdir" --schema public --schema private --schema matlogg_internal --level warning > "$rehearsal_output/lint.log" 2>&1
+npm run --silent supabase:test -- --workdir "$rehearsal_workdir" > "$rehearsal_output/tests.log" 2>&1
+npm run --silent supabase:lint -- --workdir "$rehearsal_workdir" > "$rehearsal_output/lint.log" 2>&1
 echo "PASS: historical staging state -> current migrations, pgTAP and schema lint ($rehearsal_output)"

@@ -107,6 +107,7 @@ final class DefaultHealthIntegrationRepository: HealthIntegrationRepository {
         var settings = try await store.healthSettings(owner: owner)
         let previousConnection = settings.connectionID
         settings.shareNutrition = choices.shareNutrition
+        settings.shareAdditionalNutrition = choices.shareNutrition && choices.shareAdditionalNutrition == true
         settings.shareWeight = choices.shareWeight
         if !settings.isConnected { settings.connectionID = UUID() }
 
@@ -170,6 +171,7 @@ final class DefaultHealthIntegrationRepository: HealthIntegrationRepository {
         guard self.owner == owner, contextID == context else { throw HealthIntegrationError.staleContext }
         settings.connectionID = nil
         settings.shareNutrition = false
+        settings.shareAdditionalNutrition = false
         settings.shareWeight = false
         // Persist opt-out before any subsequent native operation.
         try await store.setHealthSettings(settings, owner: owner)

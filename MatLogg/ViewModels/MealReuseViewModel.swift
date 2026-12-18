@@ -241,7 +241,9 @@ final class MealReuseViewModel: ObservableObject {
                                   portionSelection: original.portionSelection?.scaled(to: amount),
                                   nutritionPreparation: original.nutritionPreparation, nutritionSource: original.nutritionSource, loggedDate: day, loggedTime: timestamp,
                                   calories: nutrition.calories,
-                                  proteinG: nutrition.protein, carbsG: nutrition.carbs, fatG: nutrition.fat, createdAt: timestamp))
+                                  proteinG: nutrition.protein, carbsG: nutrition.carbs, fatG: nutrition.fat,
+                                  additionalNutrition: original.additionalNutrition?.scaled(by: Double(amount) / Double(original.amountG)),
+                                  createdAt: timestamp))
         }
         do {
             try await repository.saveLogs(copies)

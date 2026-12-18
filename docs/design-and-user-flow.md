@@ -1173,8 +1173,10 @@ Se [lagrede måltider](saved-meals.md#del-måltidskort) for feiltilstander og in
 
 I Release fra versjon 2.0, og i Debug med `--enable-healthkit-export`, viser Apple Helse-innstillingene
 «Del til Apple Helse». Skjermen bruker eksisterende Form, semantiske tokens og
-bunnmenyklaring. To brytere velger kalorier/makroer og manuelt registrert vekt;
-«Lagre valg og be om tilgang» innhenter bare valgt skrivetilgang. Dagens
+bunnmenyklaring. Brukeren velger kalorier/makroer og manuelt registrert vekt.
+Når matdeling er valgt, kan brukeren også velge mettet fett, sukkerarter,
+kostfiber og natrium for nye og endrede matlogger. «Lagre valg» ber om
+skrivetilgang til de valgte datatypene. Dagens
 lesebrytere er uavhengige. Nye/endrede registreringer deles, uten automatisk
 historikkeksport. Status skiller ventende overføring fra sist fullførte overføring;
 feil skal bekrefte at maten fortsatt er lagret lokalt. «Prøv overføring nå»

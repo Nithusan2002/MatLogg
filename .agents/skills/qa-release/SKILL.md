@@ -1,11 +1,13 @@
 ---
 name: qa-release
-description: Planlegg risikobasert QA og vurder release readiness for MatLogg-funksjoner, sikkerhetskritiske endringer, piloter og produksjonsutrulling.
+description: Planlegg risikobasert QA og vurder release readiness for funksjoner, sikkerhetskritiske endringer, piloter og produksjonsutrulling.
 ---
 
 # QA og release
 
-Les berørte spesifikasjoner, diffen, eksisterende tester og `docs/specs/09-risks-mitigation.md`.
+Les `project-manifest.yaml` fra repo-roten hvis det ikke allerede er lest i oppgaven. Bruk manifestet for felles prosjektkontekst og henvisninger; les bare relevante autoritative kilder.
+
+Les berørte spesifikasjoner, diffen, eksisterende tester, `docs/specs/09-risks-mitigation.md` og `sources_of_truth.testing_and_release`.
 
 Tilpass verifisering til risiko. Prioriter tester for datatap, feil ernæringsberegning, auth/eierskap, synk/idempotens, sletting, personvernvalg og kritiske brukerflyter. Kontroller også loading, tomtilstand, offline, ugyldig input og gjenoppretting etter feil.
 
@@ -23,7 +25,7 @@ Lever verifiseringsresultat, ikke bare sjekkliste: kommandoer/testmiljø, pass/f
 Knytt resultatet til kodecommit, eventuelle lokale endringer, scheme/
 konfigurasjon og plattform/OS. Skill kompilering, macOS-harness, iOS-runtime,
 UI-smoke og manuell kontroll; historiske grønne tester verifiserer ikke ny kode.
-Ved endrede lesegrenser, velg relevante feiltester fra `docs/testing.md`,
+Ved endrede lesegrenser, velg relevante feiltester fra `sources_of_truth.testing_and_release`,
 inkludert avvisning av delresultat og retry/kontekstvern. Bruk separate QA-
 identiteter ved fysisk testing som skriver data. Behold tester og korte
 resultatreferanser i repoet, rå logger og store QA-artifacts utenfor.

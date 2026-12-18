@@ -69,7 +69,8 @@ final class SavedMealDetailViewModel: ObservableObject {
         addedItems.append(SavedMealItem(productId: product.id, productName: product.name,
             amountG: amount, amountUnit: product.amountUnit,
             nutritionPreparation: product.nutritionPreparation, calories: values.calories, proteinG: values.protein, carbsG: values.carbs,
-            fatG: values.fat, nutritionSource: product.nutritionSource,
+            fatG: values.fat, additionalNutrition: product.additionalNutrition(forAmount: amount),
+            nutritionSource: product.nutritionSource,
             sortIndex: (visibleItems.map(\.sortIndex).max() ?? -1) + 1))
         var draft = meal
         draft.items = visibleItems
