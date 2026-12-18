@@ -317,6 +317,57 @@ final class MatLoggUITests: XCTestCase {
     }
 
     @MainActor
+    func testBreakfastCardSavesMealAndOpensLibrary() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demoModeActive", "YES"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["home-diary-menu"].waitForExistence(timeout: 20))
+        let saveBreakfast = app.buttons["home-meal-save-frokost"]
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.60))
+        for _ in 0..<6 {
+            if saveBreakfast.isHittable, saveBreakfast.frame.midY < app.frame.height * 0.84 { break }
+            lower.press(forDuration: 0.05, thenDragTo: upper)
+        }
+        XCTAssertTrue(saveBreakfast.isHittable)
+        saveBreakfast.tap()
+
+        let name = app.textFields["saved-meal-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 8))
+        name.tap()
+        let mealName = "Frokost QA \(UUID().uuidString.prefix(8))"
+        name.typeText(mealName)
+        app.buttons["saved-meal-save"].tap()
+
+        let library = app.buttons["home-saved-meal-library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 8))
+        library.tap()
+        let meal = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-meal-open-", mealName
+        )).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 8))
+        meal.tap()
+
+        let log = app.buttons["saved-meal-log"]
+        XCTAssertTrue(log.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Frokost · I dag"].exists)
+
+        let amount = app.textFields.firstMatch
+        for _ in 0..<4 {
+            if amount.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(amount.isHittable)
+        amount.tap()
+        amount.typeText("80")
+        XCTAssertEqual(amount.value as? String, "80 g")
+        app.buttons["Ferdig"].firstMatch.tap()
+        log.tap()
+        XCTAssertTrue(app.staticTexts["\(mealName) lagt til i Frokost"].waitForExistence(timeout: 8))
+    }
+
+    @MainActor
     func testHomeShowsAllMealRowsAndCanCollapseWithoutLosingAddAction() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--skip-auth", "--portion-qa", "-demoModeActive", "NO"]
