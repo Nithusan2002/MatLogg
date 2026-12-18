@@ -333,6 +333,8 @@ private struct HomeTabContent: View {
     @StateObject private var selection: LogScreenViewModel
     @StateObject private var copyPresentation: DayCopyReceiptViewModel
     @State private var savedMealSource: SavedMealCreationSource?
+    @State private var savedMealConfirmation: (name: String, mealType: String)?
+    @State private var showSavedMeals = false
     @State private var showBatchDeletion = false
     @State private var editingLog: FoodLog?
     private var isSummaryLoading: Bool { overviewModel.isLoading }
@@ -409,6 +411,9 @@ private struct HomeTabContent: View {
                             }
                         },
                         onDismiss: { mealReuseViewModel.dismissReceipt(id: receipt.id) })
+                } else if let confirmation = savedMealConfirmation, logViewModel.deletionReceiptID == nil,
+                          savedMealsViewModel.receipt == nil {
+                    savedMealConfirmationCard(name: confirmation.name, mealType: confirmation.mealType)
                 } else {
                     LogReceiptOverlay(logs: logViewModel, payload: nil, isUndoing: false,
                         onDeletionUndo: undoDeletion, onLoggingUndo: {}, onLoggingDismiss: {})
@@ -419,16 +424,52 @@ private struct HomeTabContent: View {
         }
     }
 
+    private func savedMealConfirmationCard(name: String, mealType: String) -> some View {
+        CardContainer {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(name) lagret")
+                    .font(AppTypography.bodyEmphasis)
+                    .foregroundStyle(AppColors.ink)
+                HStack {
+                    Button("Se lagrede måltider") {
+                        savedMealConfirmation = nil
+                        appState.selectedMealType = mealType
+                        showSavedMeals = true
+                    }
+                    .font(AppTypography.secondaryEmphasis)
+                    .foregroundStyle(AppColors.actionText)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("home-saved-meal-library")
+                    Spacer()
+                    Button {
+                        savedMealConfirmation = nil
+                    } label: {
+                        Image(systemName: "xmark")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Lukk bekreftelse")
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private var navigationContent: some View {
         NavigationStack {
             diaryList
                 .navigationDestination(isPresented: $showDailyGoals) {
                     DailyGoalsView(healthProfile: healthProfileViewModel)
                 }
+                .navigationDestination(isPresented: $showSavedMeals) {
+                    SavedMealsListView(isPresentedAsSheet: false) { showSavedMeals = false }
+                }
         }
         .preference(key: MatLoggDiarySelectionKey.self, value: diarySelectionPresentation)
         .sheet(item: $savedMealSource) { source in
-            SaveMealFromLogsView(source: source) { selection.endSelection() }
+            SaveMealFromLogsView(source: source) { name, mealType in
+                selection.endSelection()
+                savedMealConfirmation = (name, mealType)
+            }
         }
         .confirmationDialog("Slette \(selection.selectedLogIDs.count) registreringer?",
             isPresented: $showBatchDeletion, titleVisibility: .visible) {
@@ -447,6 +488,8 @@ private struct HomeTabContent: View {
             selection.endSelection()
             collapsedMeals = []
             savedMealSource = nil
+            savedMealConfirmation = nil
+            showSavedMeals = false
             dismissDeletion()
             await refreshSummaries()
         }
@@ -712,6 +755,11 @@ private struct HomeTabContent: View {
                     onSelect: { selection.toggleSelection($0.id) },
                     onEdit: { editingLog = $0 },
                     onDelete: deleteLog,
+                    onSaveMeal: {
+                        guard let logs = logsByMeal[meal.key], !logs.isEmpty else { return }
+                        savedMealConfirmation = nil
+                        savedMealSource = SavedMealCreationSource(mealType: meal.key, logs: logs)
+                    },
                     onAdd: {
                         collapsedMeals.remove(meal.key)
                         appState.selectedMealType = meal.key
@@ -1031,6 +1079,7 @@ private struct MealOverviewCard: View {
     var onSelect: (FoodLog) -> Void = { _ in }
     var onEdit: (FoodLog) -> Void = { _ in }
     let onDelete: (FoodLog) -> Void
+    let onSaveMeal: () -> Void
     let onAdd: () -> Void
     var reuseSuggestion: MealReuseSuggestion? = nil
     var isReusing = false
@@ -1207,6 +1256,15 @@ private struct MealOverviewCard: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Totalt for \(meal.title): \(NutritionDisplay.wholeCalories(totals.calories)) kilokalorier, proteiner \(NutritionDisplay.wholeGrams(totals.protein)) gram, karbohydrater \(NutritionDisplay.wholeGrams(totals.carbs)) gram, fett \(NutritionDisplay.wholeGrams(totals.fat)) gram")
                 .accessibilityIdentifier("home-meal-nutrition-\(meal.key)")
+            }
+            if isExpanded && !isSelecting {
+                Button("Lagre som måltid", action: onSaveMeal)
+                    .font(AppTypography.secondaryEmphasis)
+                    .foregroundStyle(AppColors.actionText)
+                    .frame(minHeight: 44)
+                    .buttonStyle(.borderless)
+                    .accessibilityHint("Lagrer registreringene i \(meal.title)")
+                    .accessibilityIdentifier("home-meal-save-\(meal.key)")
             }
         }
     }

@@ -16,11 +16,11 @@ struct SaveMealFromLogsView: View {
     @EnvironmentObject private var authViewModel: AuthViewModel
     @EnvironmentObject private var productViewModel: ProductViewModel
     let source: SavedMealCreationSource
-    var onSaved: () -> Void = {}
+    let onSaved: (String, String) -> Void
     @State private var name = ""
     @State private var mealType: String
 
-    init(source: SavedMealCreationSource, onSaved: @escaping () -> Void = {}) {
+    init(source: SavedMealCreationSource, onSaved: @escaping (String, String) -> Void = { _, _ in }) {
         self.source = source
         self.onSaved = onSaved
         _mealType = State(initialValue: source.mealType)
@@ -146,7 +146,7 @@ struct SaveMealFromLogsView: View {
             logs: source.logs,
             userId: userId
         ) {
-            onSaved()
+            onSaved(name.trimmingCharacters(in: .whitespacesAndNewlines), mealType)
             dismiss()
         }
     }
@@ -414,10 +414,6 @@ private struct SavedMealLogContent: View {
                                 .foregroundStyle(AppColors.textSecondary)
                         }
 
-                        if !detail.isEditing {
-                            CardContainer { targetPicker }
-                        }
-
                         CardContainer {
                             let items = detail.isEditing ? detail.visibleItems : itemsModel.sortedItems
                             VStack(alignment: .leading, spacing: 16) {
@@ -525,6 +521,10 @@ private struct SavedMealLogContent: View {
                         ErrorMessageView(error)
                             .font(AppTypography.caption)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    if !detail.isEditing {
+                        targetPicker
                     }
 
                     PrimaryButton(title: primaryButtonTitle) {
