@@ -72,7 +72,7 @@ private struct LoggContent: View {
         .sheet(isPresented: $showAddActions) { loggingSheet }
         .sheet(item: $editingLog) { log in logEditor(for: log) }
         .sheet(item: $savedMealSource) { source in
-            SaveMealFromLogsView(source: source) { screen.endSelection() }
+            SaveMealFromLogsView(source: source) { _, _ in screen.endSelection() }
         }
         .onChange(of: authViewModel.currentUser?.id) { _, _ in
             logViewModel.dismissDeletionReceipt()

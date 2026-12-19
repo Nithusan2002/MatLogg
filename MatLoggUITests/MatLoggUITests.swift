@@ -317,13 +317,63 @@ final class MatLoggUITests: XCTestCase {
     }
 
     @MainActor
+    func testBreakfastCardSavesMealAndOpensLibrary() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demoModeActive", "YES"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["home-diary-menu"].waitForExistence(timeout: 20))
+        let saveBreakfast = app.buttons["home-meal-save-frokost"]
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.60))
+        for _ in 0..<6 {
+            if saveBreakfast.isHittable, saveBreakfast.frame.midY < app.frame.height * 0.84 { break }
+            lower.press(forDuration: 0.05, thenDragTo: upper)
+        }
+        XCTAssertTrue(saveBreakfast.isHittable)
+        saveBreakfast.tap()
+
+        let name = app.textFields["saved-meal-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 8))
+        name.tap()
+        let mealName = "Frokost QA \(UUID().uuidString.prefix(8))"
+        name.typeText(mealName)
+        app.buttons["saved-meal-save"].tap()
+
+        let library = app.buttons["home-saved-meal-library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 8))
+        library.tap()
+        let meal = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-meal-open-", mealName
+        )).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 8))
+        meal.tap()
+
+        let log = app.buttons["saved-meal-log"]
+        XCTAssertTrue(log.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Frokost · I dag"].exists)
+
+        let amount = app.textFields.firstMatch
+        for _ in 0..<4 {
+            if amount.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(amount.isHittable)
+        amount.tap()
+        amount.typeText("80")
+        XCTAssertEqual(amount.value as? String, "80 g")
+        log.tap()
+        XCTAssertTrue(app.staticTexts["\(mealName) lagt til i Frokost"].waitForExistence(timeout: 8))
+    }
+
+    @MainActor
     func testHomeShowsAllMealRowsAndCanCollapseWithoutLosingAddAction() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--skip-auth", "--portion-qa", "-demoModeActive", "NO"]
         app.launch()
         let ready = app.buttons["home-diary-menu"]
         XCTAssertTrue(ready.waitForExistence(timeout: 15))
-        let emptyDay = app.buttons["home-log-food"]
+        let emptyDay = app.staticTexts["home-empty-day"]
         for _ in 0..<12 {
             if emptyDay.exists { break }
             selectPreviousDiaryDay(in: app)
@@ -333,15 +383,15 @@ final class MatLoggUITests: XCTestCase {
         revealDiaryElement(add, in: app)
         add.tap()
         app.buttons["logging-done"].tap()
-        for _ in 0..<4 { logPortionTestBread(in: app, returningTo: ready) }
+        for _ in 0..<4 { logPortionTestBread(in: app, returningTo: ready, meal: "Frokost") }
         let close = app.buttons["log-receipt-close"]
         if close.exists { close.tap() }
         let rows = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'home-log-row-' AND label CONTAINS[c] 'Porsjonstestbrød'"))
-        revealDiaryElement(rows.firstMatch, in: app)
-        XCTAssertGreaterThanOrEqual(rows.count, 4, "Alle registreringer må vises, også den fjerde.")
         let nutrition = app.descendants(matching: .any)["home-meal-nutrition-frokost"].firstMatch
+        // Scroll past the meal rows so SwiftUI has materialized the fourth row.
         revealDiaryElement(nutrition, in: app)
+        XCTAssertGreaterThanOrEqual(rows.count, 4, "Alle registreringer må vises, også den fjerde.")
         let expandedNutrition = nutrition.label
         for nutrient in ["kilokalorier", "proteiner", "karbohydrater", "fett"] {
             XCTAssertTrue(expandedNutrition.contains(nutrient))
@@ -356,12 +406,14 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(add.isHittable)
         meal.tap()
         XCTAssertEqual(meal.value as? String, "Utvidet")
+        revealDiaryElement(nutrition, in: app)
         XCTAssertGreaterThanOrEqual(rows.count, 4)
+        revealDiaryElement(meal, in: app)
         meal.tap()
         add.tap()
         XCTAssertTrue(app.buttons["Logg til Frokost"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Logg til Frokost"].isSelected)
-        app.buttons["Lukk"].tap()
+        app.buttons["logging-done"].tap()
         XCTAssertEqual(meal.value as? String, "Utvidet")
         attachSearchScreenshot(app, name: "Hjem – full dagslogg og sammenleggbare måltider")
     }
@@ -374,7 +426,7 @@ final class MatLoggUITests: XCTestCase {
         app.launch()
         let dailyLog = app.buttons["home-diary-menu"]
         XCTAssertTrue(dailyLog.waitForExistence(timeout: 10))
-        let emptyDay = app.buttons["home-log-food"]
+        let emptyDay = app.staticTexts["home-empty-day"]
         for _ in 0..<7 {
             if emptyDay.exists { break }
             app.buttons["Forrige dag"].tap()
@@ -582,7 +634,7 @@ final class MatLoggUITests: XCTestCase {
         app.launch()
         let dailyLog = app.buttons["home-diary-menu"]
         XCTAssertTrue(dailyLog.waitForExistence(timeout: 10))
-        let emptyDay = app.buttons["home-log-food"]
+        let emptyDay = app.staticTexts["home-empty-day"]
         for _ in 0..<12 {
             if emptyDay.exists { break }
             selectPreviousDiaryDay(in: app)
@@ -1689,11 +1741,11 @@ final class MatLoggUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-log-food"].waitForExistence(timeout: 10))
         var daysBack = 0
         for _ in 0..<12 {
-            if app.buttons["home-log-food"].exists { break }
+            if app.staticTexts["home-empty-day"].exists { break }
             selectPreviousDiaryDay(in: app)
             daysBack += 1
         }
-        XCTAssertTrue(app.buttons["home-log-food"].exists)
+        XCTAssertTrue(app.staticTexts["home-empty-day"].exists)
         logPortionTestBread(in: app, returningTo: app.buttons["home-select"], meal: "Frokost")
         let original = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH 'home-log-row-' AND label CONTAINS[c] 'Porsjonstestbrød'")).firstMatch
