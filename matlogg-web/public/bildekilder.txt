@@ -35,3 +35,6 @@ https://world.openfoodfacts.org/product/7622210816672
 https://images.openfoodfacts.org/images/products/762/221/081/6672/front_en.18.400.jpg
 
 Yoghurt- og laksebildene i meals/ er AI-genererte MatLogg-illustrasjoner. Ingen næringsverdier utledes fra bildene.
+
+Frokostbollen på forsiden er en KI-generert Spor Mat-illustrasjon.
+Skannerbildet kommer fra Spor Mats eget App Store-utkast.
