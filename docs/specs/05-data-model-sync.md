@@ -867,6 +867,8 @@ Open Food Facts-feltene for enumettet fett, flerumettet fett, stivelse,
 sukkeralkoholer og energi i kJ lagres når kilden oppgir dem. De følger samme
 mengdegrunnlag og eventuell tilberedning som produktets øvrige næringsverdier.
 Matloggen bevarer porsjonsverdiene lokalt. Eldre logger kan mangle feltene.
+Varesiden viser de tilgjengelige verdiene i den sammenleggbare næringslisten.
+Kilojoule vises ved siden av kcal når kilden oppgir begge.
 
 Ved frivillig deling av detaljert næring eksporteres enumettet og flerumettet
 fett sammen med de detaljerte typene appen allerede deler. Periodedelt
