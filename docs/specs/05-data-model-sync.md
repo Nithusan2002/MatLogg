@@ -860,3 +860,16 @@ manglende pakningstekst fra samme ID/strekkode, også etter sammenslåing med
 lokale treff. Næringsverdier, enheter, lokal identitet, brukeroppgitte data og
 allerede dokumentert pakning beholdes. Denne visningsberikelsen skriver
 ikke til cache eller outbox. Eldre offline-cache kan fortsatt mangle teksten.
+
+## Detaljert vareernæring og Apple Helse
+
+Open Food Facts-feltene for enumettet fett, flerumettet fett, stivelse,
+sukkeralkoholer og energi i kJ lagres når kilden oppgir dem. De følger samme
+mengdegrunnlag og eventuell tilberedning som produktets øvrige næringsverdier.
+Matloggen bevarer porsjonsverdiene lokalt. Eldre logger kan mangle feltene.
+
+Ved frivillig deling av detaljert næring eksporteres enumettet og flerumettet
+fett sammen med de detaljerte typene appen allerede deler. Periodedelt
+historikk bruker snapshotet i matloggen. Salt representeres som natrium og
+energi registreres én gang i kcal. Stivelse, sukkeralkoholer og den separate
+kJ-verdien beholdes lokalt. Synkkontrakt v1 er uendret.

@@ -2,6 +2,15 @@
 
 Bruk denne filen for varige valg som påvirker produktretning, arkitektur, datakontrakter eller drift. Hold hvert innslag kort: dato, beslutning, begrunnelse og konsekvens.
 
+## 2026-12-20 – Detaljert vareernæring og Apple Helse
+
+Bevar alle deklarerte felt i den avtalte næringslisten i produktet og
+matloggen når varekilden oppgir dem. Hold kJ, stivelse og sukkeralkoholer
+i den lokale matloggen. Helse får én energiverdi, natrium for salt og
+støttede detaljer, inkludert enumettet og flerumettet fett, ved valgt
+detaljdeling og gitt skrivetilgang. Historikk deles bare etter periodevalg
+og bekreftelse, med verdier som allerede finnes i matloggen.
+
 ## 2026-11-25 – Viderefør praksis for lesefeil og teknisk gjeld
 
 **Beslutning:** Feilformidlende domene-lesing, eksplisitt cachefallback,

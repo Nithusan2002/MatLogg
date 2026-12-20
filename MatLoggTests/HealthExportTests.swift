@@ -36,13 +36,15 @@ struct HealthExportTests {
         FoodLog(id: id, userId: owner, productId: UUID(), mealType: "frokost", amountG: 75,
                 loggedDate: Date(), calories: calories, proteinG: 4.5, carbsG: 12.25, fatG: 3)
     }
-    @Test func additionalNutritionRequiresOptInAndKeepsHistoryUnchanged() async throws {
+    @Test func additionalNutritionRequiresOptInAndSupportsHistory() async throws {
         try await withStore { store, url in
             let owner = UUID()
             let id = UUID()
             let date = Date()
             let product = Product(name: "Testvare", caloriesPer100g: 100, proteinGPer100g: 5,
                                   carbsGPer100g: 10, fatGPer100g: 5, saturatedFatGPer100g: 0,
+                                  monounsaturatedFatGPer100g: 2, polyunsaturatedFatGPer100g: 1,
+                                  starchGPer100g: 2, polyolsGPer100g: 1, energyKjPer100g: 420,
                                   sugarGPer100g: 4, saltGPer100g: 0.5)
             func entry(amount: Float) -> FoodLog {
                 FoodLog(id: id, userId: owner, productId: product.id, mealType: "lunsj", amountG: amount,
@@ -57,10 +59,30 @@ struct HealthExportTests {
 
             choices.shareAdditionalNutrition = true
             try store.setHealthSettings(choices, owner: owner)
+            let legacyChoices = try store.healthSettings(owner: owner)
+            #expect(legacyChoices.exports(.saturatedFat))
+            #expect(!legacyChoices.exports(.monounsaturatedFat))
+            #expect(!legacyChoices.exports(.polyunsaturatedFat))
+            let client = ExportTestClient()
+            let repository = DefaultHealthIntegrationRepository(store: LocalHealthExportStorage(store: store),
+                                                                client: client, enabled: { true })
+            repository.selectOwner(owner)
+            try await repository.connect(owner: owner, choices: choices)
+            #expect(client.requestedSettings?.exports(.monounsaturatedFat) == true)
+            #expect(client.requestedSettings?.exports(.polyunsaturatedFat) == true)
             #expect(try store.healthExports(owner: owner).count == 4)
+            let request = HealthHistoryRequest(start: Calendar.current.startOfDay(for: date),
+                                               end: date.addingTimeInterval(86_400), nutrition: true, weight: false)
+            let preview = try store.previewHealthHistory(owner: owner, request: request)
+            #expect(preview.sampleCount == 9)
+            #expect(preview.unchangedCount == 4)
+            _ = try store.queueHealthHistory(owner: owner, preview: preview)
+            #expect(try store.healthExports(owner: owner).count == 9)
             try store.saveLog(entry(amount: 50))
             let before = try store.healthExports(owner: owner).filter { $0.kind.isAdditionalNutrition }
-            #expect(before.count == 3)
+            #expect(before.count == 5)
+            #expect(before.first { $0.kind == .monounsaturatedFat }?.value == 1)
+            #expect(before.first { $0.kind == .polyunsaturatedFat }?.value == 0.5)
             #expect(before.first { $0.kind == .saturatedFat }?.value == 0)
             #expect(before.first { $0.kind == .sugar }?.value == 2)
             #expect(before.first { $0.kind == .sodium }?.value == 0.1)
@@ -73,14 +95,17 @@ struct HealthExportTests {
             let reopened = try LocalStore(databaseURL: url, healthWritesEnabled: true)
             let stored = try #require(try reopened.loadAllLogs(userId: owner).first)
             #expect(stored.additionalNutrition?.sugar == 1)
+            #expect(stored.additionalNutrition?.energyKj == 105)
+            #expect(stored.additionalNutrition?.polyols == 0.25)
+            #expect(stored.additionalNutrition?.starch == 0.5)
+            #expect(stored.additionalNutrition?.salt == 0.125)
             let after = try reopened.healthExports(owner: owner).filter { $0.kind.isAdditionalNutrition }
             #expect(Set(after.map(\.id)) == Set(before.map(\.id)))
             #expect(after.first { $0.kind == .sodium }?.value == 0.05)
 
-            let request = HealthHistoryRequest(start: Calendar.current.startOfDay(for: date),
-                                               end: date.addingTimeInterval(86_400), nutrition: true, weight: false)
-            let preview = try reopened.previewHealthHistory(owner: owner, request: request)
-            #expect(preview.sampleCount == 4)
+            let updatedPreview = try reopened.previewHealthHistory(owner: owner, request: request)
+            #expect(updatedPreview.sampleCount == 9)
+            #expect(updatedPreview.unchangedCount == 9)
 
             try reopened.deleteLog(id)
             let deleted = try reopened.healthExports(owner: owner).filter { $0.kind.isAdditionalNutrition }
@@ -541,7 +566,8 @@ private final class ExportTestClient: HealthKitClient {
     var deleted: [String] = []
     var saveCalls = 0
     var onSave: ((HealthExportRecord) async -> Void)?
-    func requestAccess(settings: HealthIntegrationSettings) async throws {}
+    var requestedSettings: HealthIntegrationSettings?
+    func requestAccess(settings: HealthIntegrationSettings) async throws { requestedSettings = settings }
     func canWrite(_ kind: HealthDataKind) -> Bool { !denied.contains(kind) }
     func save(_ record: HealthExportRecord) async throws {
         let operation = onSave
