@@ -106,7 +106,7 @@ final class ProgressHubUITests: XCTestCase {
         let originalWeek = range.label
         app.buttons["progress-period-day"].tap()
         XCTAssertNotEqual(range.label, originalWeek)
-        XCTAssertFalse(nutrition.exists)
+        XCTAssertTrue(nutrition.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["progress-week-title"].exists)
         let distribution = app.staticTexts["progress-day-macro-distribution"]
         XCTAssertTrue(distribution.waitForExistence(timeout: 5))
