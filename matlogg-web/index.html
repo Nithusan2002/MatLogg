@@ -1,3 +1,129 @@
 <!doctype html>
-<html lang="nb"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Logg mat uten konto med Spor Mat, tidligere MatLogg. Norske råvarer, strekkodesøk og lokal lagring på iPhone. Se bildedemoen eller bli med i betaen via TestFlight."><meta name="robots" content="noindex, nofollow"><link rel="icon" type="image/png" href="./matlogg-logo.png"><link rel="apple-touch-icon" href="./matlogg-logo.png"><meta name="theme-color" content="#faf7f0"><title>Spor Mat (tidligere MatLogg) – matlogging på norsk</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Loggfør mat uten konto med Spor Mat. Søk etter norske matvarer, skann strekkoder og prøv betaen på iPhone.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fffaf1">
+<title>Spor Mat (tidligere MatLogg) – matlogging på norsk</title>
+<link rel="preload" as="image" href="./landing/diary-preview.jpg" imagesrcset="./landing/diary-hero-mobile.jpg 440w, ./landing/diary-preview.jpg 650w" imagesizes="(max-width: 490px) 180px, (max-width: 800px) 205px, 270px" fetchpriority="high">
+<link rel="icon" type="image/png" href="./landing/logo-small.png">
+<link rel="apple-touch-icon" href="./matlogg-logo.png">
+<link rel="stylesheet" href="/src/landing.css">
+<noscript><style>.feature-image img[data-image-preview]{display:none}</style></noscript>
+</head>
+<body>
 
+<a class="skip-link" href="#main">Hopp til innhold</a>
+<div class="site-header" id="top">
+  <header>
+    <div class="brand"><img src="./landing/logo-small.png" width="42" height="42" alt="">Spor Mat</div>
+    <nav aria-label="Hovedmeny">
+      <a href="#funksjoner">Se appen</a>
+      <a href="#faq">Vanlige spørsmål</a>
+    </nav>
+    <a class="btn" href="https://testflight.apple.com/join/zyjV4nHm">Prøv betaen på iPhone</a>
+  </header>
+</div>
+<main id="main"><div class=stage><section class=hero><div class=copy><h1>Matlogging<br><em>på norsk.</em></h1><p>Søk etter norske matvarer eller skann strekkoden for å legge maten i dagboka.</p><div class="row actions"><div class="hero-primary"><a class=btn href="https://testflight.apple.com/join/zyjV4nHm"><svg width="18" height="22" viewBox="0 0 18 22" fill="currentColor"><path d="M14 0Q14 5 9 5Q9 1 14 0M17 7Q13 11 18 15Q15 23 12 21Q9 20 6 21C1 22-4 6 5 6Q7 6 9 7Q14 4 17 7"/></svg>Prøv betaen på iPhone</a><span class="hero-cta-note"><span>Åpnes i TestFlight</span><span>Du trenger ingen konto for å loggføre</span></span></div><a class=play href="#funksjoner">Se appen</a></div></div>
+<div class=art aria-label="Skjermbilde av dagsoversikten med eksempeldata"><img class=bowl src="./landing/bowl.webp" srcset="./landing/bowl-mobile.jpg 540w, ./landing/bowl.webp 960w" sizes="(max-width: 490px) 260px, (max-width: 800px) 310px, 500px" width="960" height="960" alt="Yoghurt med bær, banan og granola"><svg class=spark viewBox="0 0 70 70" fill="none" stroke="#e35726" stroke-width="5" stroke-linecap="round"><path d="M51 34L43 6M37 44L11 28M33 59L8 62"/></svg>
+<div class="phone" id="hero-phone">
+  <img src="./landing/diary-preview.jpg" srcset="./landing/diary-hero-mobile.jpg 440w, ./landing/diary-preview.jpg 650w" sizes="(max-width: 490px) 180px, (max-width: 800px) 205px, 270px" width="1206" height="2622" fetchpriority="high" alt="Dagens kalorier og måltider i Spor Mat">
+  <video id="hero-preview" data-src="./spor-mat-landing-30.mp4" muted playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
+  <button type="button" id="hero-pause" hidden>Pause<span class="sr-only"> forhåndsvisning</span></button>
+</div><button class="float row" id=watch><span class=play><span>▶</span> Se skjermopptaket</span></button></div></section></div>
+<div class=band><div class=strip></div></div>
+<section class="feature-story" id="funksjoner" aria-labelledby="features-heading">
+  <h2 id="features-heading">Se appen</h2>
+  <div class="feature-grid">
+    <article class="feature-card feature-card--log">
+      <h3>Loggfør mat</h3>
+      <p>Finn varen med søk eller strekkode. Velg deretter hvor mye du spiste.</p>
+      <div class="feature-log-steps">
+        <figure>
+          <a class="feature-image" href="./landing/gallery-flow-search.png" aria-label="Åpne i full størrelse: Søk etter havregryn i Spor Mat"><img data-image-preview="./landing/gallery-flow-search-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Søk etter havregryn i Spor Mat"><noscript><img src="./landing/gallery-flow-search-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Søk etter havregryn i Spor Mat"></noscript></a>
+          <figcaption>Søk etter varen</figcaption>
+        </figure>
+        <figure id="skann">
+          <a class="feature-image" href="./landing/skanner-havregryn.jpg" aria-label="Åpne i full størrelse: Kameravisningen i Spor Mat med strekkoden på AXA Bjørn Lettkokte havregryn i skannerammen"><img data-image-preview="./landing/skanner-havregryn-preview.jpg" loading="lazy" fetchpriority="low" width="1206" height="2622" alt="Kameravisningen i Spor Mat med strekkoden på AXA Bjørn Lettkokte havregryn i skannerammen"><noscript><img src="./landing/skanner-havregryn-preview.jpg" loading="lazy" fetchpriority="low" width="1206" height="2622" alt="Kameravisningen i Spor Mat med strekkoden på AXA Bjørn Lettkokte havregryn i skannerammen"></noscript></a>
+          <figcaption>Skann strekkoden</figcaption>
+        </figure>
+        <figure>
+          <a class="feature-image" href="./landing/gallery-flow-amount.png" aria-label="Åpne i full størrelse: Velg mengde for lettkokte havregryn"><img data-image-preview="./landing/gallery-flow-amount-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Velg mengde for lettkokte havregryn"><noscript><img src="./landing/gallery-flow-amount-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Velg mengde for lettkokte havregryn"></noscript></a>
+          <figcaption>Velg mengde</figcaption>
+        </figure>
+      </div>
+    </article>
+    <article class="feature-card feature-card--side">
+      <div>
+        <h3>Dagsoversikt</h3>
+        <p>Se hva du har spist, samlet under dagens måltider.</p>
+      </div>
+      <a class="feature-image" href="./landing/gallery-diary.png" aria-label="Åpne i full størrelse: Dagsoversikten med mat loggført under Frokost"><img data-image-preview="./landing/gallery-diary-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Dagsoversikten med mat loggført under Frokost"><noscript><img src="./landing/gallery-diary-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Dagsoversikten med mat loggført under Frokost"></noscript></a>
+    </article>
+    <article class="feature-card feature-card--side feature-card--progress">
+      <div>
+        <h3>Utvikling</h3>
+        <p>Bla mellom dag, uke og måned.</p>
+      </div>
+      <a class="feature-image" href="./landing/overview-week.png" aria-label="Åpne i full størrelse: Ukevisningen i Utvikling med demodata for mat, skritt, treningsøkter og vekt"><img data-image-preview="./landing/overview-week-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Ukevisningen i Utvikling med demodata for mat, skritt, treningsøkter og vekt"><noscript><img src="./landing/overview-week-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Ukevisningen i Utvikling med demodata for mat, skritt, treningsøkter og vekt"></noscript></a>
+    </article>
+    <aside class="health-summary" id="apple-helse" aria-labelledby="health-heading">
+      <div class="health-title">
+        <h3 id="health-heading">Apple Helse</h3>
+      </div>
+      <div class="health-directions">
+        <div>
+          <h4>Hent fra Helse</h4>
+          <p>Se skritt, treningsøkter og vekt sammen med matloggen i Utvikling.</p>
+        </div>
+        <div>
+          <h4>Del til Helse</h4>
+          <p>Del kalorier, protein, karbohydrater og fett fra matloggen, eller vekt du har lagt inn selv. Da slipper du å føre det to ganger.</p>
+        </div>
+      </div>
+      <p class="health-choice">Du velger selv hva du vil hente og dele. Tidligere registreringer deles bare hvis du ber om det.</p>
+    </aside>
+  </div>
+</section>
+<section class=story id=demo aria-labelledby="reuse-heading">
+  <div>
+    <h2 id="reuse-heading">Samme frokost<br><em>i morgen?</em></h2>
+    <p>Lagre frokosten du pleier å spise, så finner du den igjen under <strong>Lagrede måltider</strong>.</p>
+    <small>Skjermbildene viser eksempeldata.</small>
+  </div>
+  <div class="reuse-screens">
+    <figure>
+      <img src="./landing/reuse-meals-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Listen Lagrede måltider med Yoghurt med havre og granateple øverst">
+      <figcaption>1. Velg et lagret måltid</figcaption>
+    </figure>
+    <figure>
+      <img src="./landing/reuse-log-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Detaljene for det lagrede måltidet med Frokost valgt under Logg til og knappen Loggfør måltidet">
+      <figcaption>2. Sjekk «Logg til» og loggfør</figcaption>
+    </figure>
+    <figure>
+      <img src="./landing/reuse-diary-preview.jpg" width="1206" height="2622" loading="lazy" fetchpriority="low" alt="Bekreftelse i Spor Mat på at Yoghurt med havre og granateple ble lagt til i Frokost, med en Angre-knapp">
+      <figcaption>3. Frokosten er loggført</figcaption>
+    </figure>
+  </div>
+</section>
+<section class=story id=faq><div><h2>Vanlige spørsmål</h2></div><div>
+<details open><summary>Hvordan får jeg appen?</summary><p>Last ned TestFlight på iPhonen. Åpne deretter <a style="text-decoration:underline" href="https://testflight.apple.com/join/zyjV4nHm">invitasjonen til Spor Mat</a> og trykk <strong>Installer</strong>. Du kan også gi tilbakemelding i TestFlight.</p></details>
+<details><summary>Hvor lagres matloggen?</summary><p>Matloggen lagres på iPhonen din. Spor Mat har ingen egen skybackup eller synkronisering, så du kan miste loggen hvis du sletter appen eller mister telefonen.</p></details>
+<details><summary>Kan jeg logge uten nett?</summary><p>Ja, matvarer du har lagret kan du logge uten nett. Du kan trenge nett når du søker etter en ny vare.</p></details>
+<details><summary>Må jeg sette meg et mål?</summary><p>Nei. Du kan føre matdagbok uten å sette deg et mål eller legge inn vekta di.</p></details></div></section>
+<div class=band><section id=beta><div><h2>Prøv Spor Mat</h2><p>Skann QR-koden med iPhonen.</p><a class=btn href="https://testflight.apple.com/join/zyjV4nHm">Prøv betaen på iPhone</a></div><img src="./landing/qr.svg" alt="Skann med iPhone for å åpne TestFlight"></section></div></main>
+<footer><b>Spor Mat · Tidligere MatLogg</b><a href="mailto:spormat.app@gmail.com">Kontakt</a><a href="./personvern.html">Personvern</a><a href="https://instagram.com/spormat.app/">Instagram ↗</a><a href="#">Til toppen ↑</a></footer>
+<dialog id="app-image-dialog" aria-label="Forstørret appbilde">
+  <div class="image-dialog-view" role="region" aria-label="Appbilde" tabindex="0">
+    <img id="app-image-large" alt="">
+  </div>
+  <div class="image-dialog-controls">
+    <button type="button" id="image-close" autofocus>Lukk</button>
+  </div>
+</dialog>
+<dialog id=film aria-label="Skjermopptak fra Spor Mat"><button id=close>Lukk ×</button><video id=clip data-src="./spor-mat-landing-30.mp4" controls playsinline muted preload="none" aria-label="Søk etter lettkokte havregryn og logg 60 gram til frokost"></video></dialog>
+<script type="module" src="/src/landing.js"></script>
+</body>
+</html>
