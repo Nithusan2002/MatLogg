@@ -37,4 +37,4 @@ https://images.openfoodfacts.org/images/products/762/221/081/6672/front_en.18.40
 Yoghurt- og laksebildene i meals/ er AI-genererte MatLogg-illustrasjoner. Ingen næringsverdier utledes fra bildene.
 
 Frokostbollen på forsiden er en KI-generert Spor Mat-illustrasjon.
-Skannerbildet kommer fra Spor Mats eget App Store-utkast.
+Skannerbildet viser strekkoden på AXA Bjørn Lettkokte havregryn, tatt i Spor Mat.

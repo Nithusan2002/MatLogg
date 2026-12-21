@@ -102,23 +102,9 @@ if('IntersectionObserver' in window){
   })
 }
 const imageDialog=el('app-image-dialog')
-const imageView=el('image-dialog-view')
 const largeImage=el('app-image-large')
-const zoomOut=el('image-zoom-out')
-const zoomIn=el('image-zoom-in')
 let imageTrigger
-let zoom=1
 
-function setImageZoom(nextZoom){
-  zoom=nextZoom
-  imageView.style.setProperty('--image-zoom',zoom)
-  el('image-zoom-level').textContent=Math.round(zoom*100)+' %'
-  zoomOut.disabled=zoom===1
-  zoomIn.disabled=zoom===2.5
-  if(zoom===1)imageView.scrollTo(0,0)
-}
-zoomOut.addEventListener('click',()=>setImageZoom(zoom-.5))
-zoomIn.addEventListener('click',()=>setImageZoom(zoom+.5))
 el('image-close').addEventListener('click',()=>imageDialog.close())
 imageDialog.addEventListener('close',()=>imageTrigger?.focus({preventScroll:true}))
 imageDialog.addEventListener('click',event=>{
@@ -135,7 +121,6 @@ if(typeof imageDialog.showModal==='function'){
       imageTrigger=link
       largeImage.src=link.href
       largeImage.alt=link.querySelector('img').alt
-      setImageZoom(1)
       imageDialog.showModal()
     })
   }
