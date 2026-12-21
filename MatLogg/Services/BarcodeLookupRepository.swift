@@ -163,7 +163,7 @@ extension Product {
 final class DemoBarcodeLookupRepository: BarcodeLookupRepository {
     private let loadCatalog: () async throws -> [Product]
     private var catalog: [Product]?
-    init(loadCatalog: @escaping () async throws -> [Product] = { try await DemoProductCatalog.loadForApp() }) {
+    init(loadCatalog: @escaping () async throws -> [Product] = { try await DemoProductCatalog.load() }) {
         self.loadCatalog = loadCatalog
     }
     private func product(barcode: String) async throws -> Product? {

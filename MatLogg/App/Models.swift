@@ -430,12 +430,14 @@ nonisolated struct ProductMatchMapping: Codable, Sendable {
 nonisolated enum NutritionSource: String, Codable, Sendable {
     case matvaretabellen
     case openFoodFacts
+    case kassalapp
     case user
 
     var displayName: String {
         switch self {
         case .matvaretabellen: "Matvaretabellen"
         case .openFoodFacts: "Open Food Facts"
+        case .kassalapp: "Kassalapp"
         case .user: "Brukeroppgitt"
         }
     }

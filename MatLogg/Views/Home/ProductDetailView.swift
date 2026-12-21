@@ -354,7 +354,7 @@ private struct ProductDetailContent: View {
 
     @ViewBuilder
     private var sourceAndRefresh: some View {
-        let showsNutritionSource = preferencesViewModel.showNutritionSource || product.nutritionSource == .openFoodFacts
+        let showsNutritionSource = preferencesViewModel.showNutritionSource || (product.nutritionSource == .openFoodFacts || product.nutritionSource == .kassalapp)
         let showsImageSource = product.imageSource == .openFoodFacts && product.nutritionSource != .openFoodFacts
 
         if showsNutritionSource || showsImageSource || detailModel.canRefresh {
@@ -384,14 +384,11 @@ private struct ProductDetailContent: View {
     @ViewBuilder
     private var productSource: some View {
         if product.nutritionSource == .openFoodFacts {
-            VStack(alignment: .leading, spacing: 0) {
-                openFoodFactsLink(product.imageSource == .kassalapp ? "Næringskilde: Open Food Facts" : "Kilde: Open Food Facts")
-                if product.imageSource == .kassalapp {
-                    Text("Produktbilde lenket via Kassalapp")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.textSecondary)
-                }
-            }
+            openFoodFactsLink("Kilde: Open Food Facts")
+        } else if product.nutritionSource == .kassalapp {
+            Text("Næringsdata og bildelenke fra Kassalapp")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 if preferencesViewModel.showNutritionSource {

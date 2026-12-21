@@ -60,6 +60,7 @@ struct MealShareSnapshot {
         let sources = Set(meal.items.map { $0.nutritionSource.rawValue }).sorted().map {
             switch $0 { case "matvaretabellen": return "Matvaretabellen"
             case "openFoodFacts": return "Open Food Facts"
+            case "kassalapp": return "Kassalapp"
             default: return "Brukeroppgitt" }
         }
         sourceText = showSource ? "Kilder: " + sources.joined(separator: " · ") : nil

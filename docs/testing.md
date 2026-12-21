@@ -21,6 +21,17 @@ bundle-ID-er og isolert datacontainer/nøkkelring med syntetiske testdata.
 Rå logger, store snapshots, skjermbilder og xcresult-pakker holdes utenfor
 repoet. Behold regresjonstestene i kildekoden og før kandidatresultater internt.
 
+
+## Demokatalog
+
+Demomodus leser et avgrenset uttrekk fra Kassalapp API-et i
+`MatLogg/Resources/demo-kassalapp.json`. Produktlenken for hvert EAN viser
+beregningsgrunnlaget per 100 g. Produktbildene lastes fra de lenkene API-et
+oppgir. Ved nettfeil bruker appen vanlig plassholder, mens søk, strekkoder og
+matlogging fungerer fra den lokale katalogen. Bruk en dedikert simulator
+ved presentasjonsopptak. Opptaksflagget nullstiller bare demodatabasen.
+
+
 ## Måling av testdekning
 
 Kjør fra repo-roten med Deno 2.5.4 og en dedikert QA-simulator:

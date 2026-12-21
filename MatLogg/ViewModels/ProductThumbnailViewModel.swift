@@ -19,13 +19,8 @@ final class ProductThumbnailViewModel: ObservableObject {
             } else { return }
             guard requestID == id, !Task.isCancelled else { return }
             image = prepared
-            if localData != nil, let url, DemoProductCatalog.isKassalappPreviewURL(url), let repository {
-                let pixels = try await repository.pixels(for: url, maximumPixelSize: maximumPixelSize)
-                guard requestID == id, !Task.isCancelled else { return }
-                image = UIImage(cgImage: pixels)
-            }
         } catch {
-            // Keep the bundled preview or the placeholder when a fetch fails.
+            // Keep the fixed placeholder for missing, invalid or offline images.
         }
     }
 }

@@ -246,7 +246,6 @@ final class MatLoggUITests: XCTestCase {
         app.buttons["findManualBarcode"].tap()
         let logButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Legg til '")).firstMatch
         XCTAssertTrue(logButton.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.descendants(matching: .any)["product-hero-image"].firstMatch.waitForExistence(timeout: 8))
         let productScreenshot = XCTAttachment(screenshot: app.screenshot())
         productScreenshot.name = "Strekkodetreff før logging"
         productScreenshot.lifetime = .keepAlways
