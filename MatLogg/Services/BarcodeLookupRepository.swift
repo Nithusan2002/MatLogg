@@ -158,12 +158,12 @@ extension Product {
     }
 }
 
-/// Demo barcode cards use the bundled snapshot, including images, without remote refresh.
+/// Demo barcode cards use bundled product data without remote nutrition refresh.
 @MainActor
 final class DemoBarcodeLookupRepository: BarcodeLookupRepository {
     private let loadCatalog: () async throws -> [Product]
     private var catalog: [Product]?
-    init(loadCatalog: @escaping () async throws -> [Product] = { try await DemoProductCatalog.load() }) {
+    init(loadCatalog: @escaping () async throws -> [Product] = { try await DemoProductCatalog.loadForApp() }) {
         self.loadCatalog = loadCatalog
     }
     private func product(barcode: String) async throws -> Product? {

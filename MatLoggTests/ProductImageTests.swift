@@ -44,6 +44,29 @@ struct ProductImageTests {
         #expect(withoutImage.imageSource == .none)
     }
 
+    #if DEBUG
+    @MainActor @Test func demoImagePrefersKassalappAndKeepsBundledFallback() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        func imageData(width: CGFloat) throws -> Data {
+            let size = CGSize(width: width, height: 20)
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                UIColor.red.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+            }
+            return try #require(image.pngData())
+        }
+        let fallback = try imageData(width: 30)
+        let replacement = try imageData(width: 60)
+        let url = try #require(URL(string: "https://bilder.ngdata.no/7044416013141/kmh/large.jpg"))
+        let model = ProductThumbnailViewModel()
+        await model.load(url: url, localData: fallback, repository: DemoImageRepository(data: replacement))
+        #expect(model.image?.cgImage?.width == 60)
+        await model.load(url: url, localData: fallback, repository: DemoImageRepository(data: nil))
+        #expect(model.image?.cgImage?.width == 30)
+    }
+    #endif
+
     @Test func cachedImageIsAvailableWithoutNetwork() async throws {
         let cache = URLCache(memoryCapacity: 8 * 1024 * 1024, diskCapacity: 0, diskPath: UUID().uuidString)
         let url = try #require(URL(string: "https://images.example.invalid/product.png"))
@@ -159,4 +182,14 @@ private final class OpenFoodFactsImageStub: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() {}
+}
+
+
+private struct DemoImageRepository: ProductImageRepository {
+    let data: Data?
+
+    func data(for url: URL) async throws -> Data {
+        guard let data else { throw URLError(.notConnectedToInternet) }
+        return data
+    }
 }

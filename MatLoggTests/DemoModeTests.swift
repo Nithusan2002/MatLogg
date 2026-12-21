@@ -28,6 +28,25 @@ struct DemoModeTests {
         await #expect(throws: BarcodeLookupFailure.notFound) { _ = try await repo.fetch(barcode: "1000000000000") }
     }
 
+    @Test func kassalappPreviewOnlyChangesMatchedImageLinks() async throws {
+        let baseline = try await DemoProductCatalog.load()
+        let preview = try await DemoProductCatalog.load(previewKassalappImages: true)
+        #expect(preview.filter { $0.imageSource == .kassalapp }.count == 7)
+        for product in preview {
+            let original = try #require(baseline.first { $0.id == product.id })
+            #expect(product.localImageData == original.localImageData)
+            #expect(product.nutritionSource == original.nutritionSource)
+            #expect(product.caloriesPer100g == original.caloriesPer100g)
+            if product.imageSource == .kassalapp {
+                let barcode = try #require(product.barcodeEan)
+                let url = try #require(product.imageUrl.flatMap(URL.init(string:)))
+                #expect(url.host == "bilder.ngdata.no")
+                #expect(url.pathComponents.dropFirst().first == barcode)
+            }
+        }
+        #expect(preview.first { $0.barcodeEan == "7038010053368" }?.name == "Jarlsberg Original")
+    }
+
     @Test func missingBundledCatalogFailsWithoutPublishingProducts() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(UUID()).bundle")
@@ -111,9 +130,17 @@ struct DemoModeTests {
         for log in try demo.loadAllLogs(userId: demoOwner) {
             let product = try #require(catalog.first { $0.id == log.productId })
             #expect(abs(log.calories - product.caloriesPer100g * log.amountG / 100) < 0.001)
+            #expect(log.nutritionSource == product.nutritionSource)
+            let fiber = log.additionalNutrition?.fiber ?? 0
+            let expected = product.additionalNutrition(forAmount: log.amountG)?.fiber ?? 0
+            #expect(abs(fiber - expected) < 0.0001)
         }
         let oats = try #require(catalog.first { $0.externalID == "7044416013141" })
         #expect(!today.contains { $0.productId == oats.id })
+        let allLogs = try demo.loadAllLogs(userId: demoOwner)
+        #expect(allLogs.contains { ($0.additionalNutrition?.fiber ?? 0) > 0 })
+        #expect(allLogs.contains { ($0.additionalNutrition?.saturatedFat ?? 0) > 0 })
+        #expect(allLogs.contains { $0.additionalNutrition?.saturatedFat == nil })
         let yesterday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: Date()))
         #expect(try Set(demo.loadSummary(userId: demoOwner, date: yesterday).logs.map(\.mealType)) == Set(["frokost", "lunsj", "middag", "snacks"]))
         let pictured = meals.filter { $0.localImageData != nil }

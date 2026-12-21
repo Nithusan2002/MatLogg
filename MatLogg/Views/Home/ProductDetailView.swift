@@ -384,7 +384,14 @@ private struct ProductDetailContent: View {
     @ViewBuilder
     private var productSource: some View {
         if product.nutritionSource == .openFoodFacts {
-            openFoodFactsLink("Kilde: Open Food Facts")
+            VStack(alignment: .leading, spacing: 0) {
+                openFoodFactsLink(product.imageSource == .kassalapp ? "Næringskilde: Open Food Facts" : "Kilde: Open Food Facts")
+                if product.imageSource == .kassalapp {
+                    Text("Produktbilde lenket via Kassalapp")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+            }
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 if preferencesViewModel.showNutritionSource {

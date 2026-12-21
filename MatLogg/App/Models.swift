@@ -443,6 +443,7 @@ nonisolated enum NutritionSource: String, Codable, Sendable {
 
 nonisolated enum ImageSource: String, Codable, Sendable {
     case openFoodFacts
+    case kassalapp
     case user
     case none
 }

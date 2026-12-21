@@ -17,7 +17,7 @@ final class DemoMode: ObservableObject {
     private let loadCatalog: () async throws -> [Product]
     private let openDatabase: () async -> DatabaseService
 
-    init(selectionDefaults: UserDefaults = .standard, demoDefaults: UserDefaults?, directory: URL, loadCatalog: @escaping () async throws -> [Product] = { try await DemoProductCatalog.load() }, openDatabase: @escaping () async -> DatabaseService = { await DatabaseService.open() }) {
+    init(selectionDefaults: UserDefaults = .standard, demoDefaults: UserDefaults?, directory: URL, loadCatalog: @escaping () async throws -> [Product] = { try await DemoProductCatalog.loadForApp() }, openDatabase: @escaping () async -> DatabaseService = { await DatabaseService.open() }) {
         self.selectionDefaults = selectionDefaults
         self.demoDefaults = demoDefaults
         self.directory = directory
@@ -47,7 +47,7 @@ final class DemoMode: ObservableObject {
                 let products = try await loadCatalog()
                 try Task.checkCancellation()
                 let user = AuthService(defaults: demoDefaults).activateLocalProfile()
-                let url = directory.appendingPathComponent("demo-v4.sqlite")
+                let url = directory.appendingPathComponent("demo-v5.sqlite")
                 let store = try await DemoDataset.prepare(at: url, userId: user.id, products: products, reset: reset)
                 try Task.checkCancellation()
                 if reset {
@@ -89,7 +89,34 @@ nonisolated enum DemoProductCatalog {
         let sodium: Float?
     }
 
-    static func load(bundle: Bundle = .main) async throws -> [Product] {
+    // Direct links returned for these exact barcodes by Kassalapp. Keep the bundled OFF photos for offline use.
+    private static let kassalappImageURLs: [String: String] = [
+        "7044416013141": "https://bilder.ngdata.no/7044416013141/kmh/large.jpg",
+        "7300400129459": "https://bilder.ngdata.no/7300400129459/kmh/large.jpg",
+        "7038010053368": "https://bilder.ngdata.no/7038010053368/kmh/large.jpg",
+        "7039010016322": "https://bilder.ngdata.no/7039010016322/kmh/large.jpg",
+        "7036110008844": "https://bilder.ngdata.no/7036110008844/kmh/large.jpg",
+        "7038010054471": "https://bilder.ngdata.no/7038010054471/kmh/large.jpg",
+        "7622210816672": "https://bilder.ngdata.no/7622210816672/kiwi/large.jpg"
+    ]
+
+    static func loadForApp() async throws -> [Product] {
+        #if DEBUG
+        return try await load(previewKassalappImages: true)
+        #else
+        return try await load()
+        #endif
+    }
+
+    static func isKassalappPreviewURL(_ url: URL) -> Bool {
+        #if DEBUG
+        kassalappImageURLs.values.contains(url.absoluteString)
+        #else
+        false
+        #endif
+    }
+
+    static func load(bundle: Bundle = .main, previewKassalappImages: Bool = false) async throws -> [Product] {
         let staples = try await MatvaretabellenService(bundle: bundle).fetchCommonFoods()
         let selectedIDs: Set<String> = ["01.011", "06.525", "06.502", "05.342", "06.010", "06.069", "04.342", "06.262", "06.725", "03.481", "05.337", "06.622", "05.381", "03.139", "06.736", "06.524"]
         let selected = staples.filter { selectedIDs.contains($0.id) }
@@ -104,6 +131,7 @@ nonisolated enum DemoProductCatalog {
                 guard let image = bundle.url(forResource: "demo-off-\(entry.code)", withExtension: "jpg") else {
                     throw CocoaError(.fileReadNoSuchFile)
                 }
+                let kassalappURL = previewKassalappImages ? kassalappImageURLs[entry.code] : nil
                 return Product(
                     id: Product.catalogID(source: "openfoodfacts", externalID: entry.code),
                     name: entry.name, brand: entry.brand, barcodeEan: entry.code,
@@ -113,8 +141,8 @@ nonisolated enum DemoProductCatalog {
                     saturatedFatGPer100g: entry.saturatedFat, sugarGPer100g: entry.sugar,
                     fiberGPer100g: entry.fiber, saltGPer100g: entry.salt,
                     sodiumMgPer100g: entry.sodium.map { Int(($0 * 1000).rounded()) },
-                    localImageData: try Data(contentsOf: image), imageUrl: entry.imageURL,
-                    nutritionSource: .openFoodFacts, imageSource: .openFoodFacts,
+                    localImageData: try Data(contentsOf: image), imageUrl: kassalappURL ?? entry.imageURL,
+                    nutritionSource: .openFoodFacts, imageSource: kassalappURL == nil ? .openFoodFacts : .kassalapp,
                     externalID: entry.code, nutritionBasis: .per100g
                 )
             }
@@ -178,9 +206,10 @@ nonisolated struct DemoDataset {
                     // The recorded flow adds the oats once to complete this breakfast.
                     if offset == 0 && item.productId == oatsID { continue }
                     logs.append(FoodLog(userId: userId, productId: item.productId, mealType: meal.type,
-                        amountG: item.amountG * portionScale, loggedDate: day, loggedTime: time,
+                        amountG: item.amountG * portionScale, nutritionSource: item.nutritionSource, loggedDate: day, loggedTime: time,
                         calories: item.calories * portionScale, proteinG: item.proteinG * portionScale,
-                        carbsG: item.carbsG * portionScale, fatG: item.fatG * portionScale))
+                        carbsG: item.carbsG * portionScale, fatG: item.fatG * portionScale,
+                        additionalNutrition: item.additionalNutrition?.scaled(by: Double(portionScale))))
                 }
             }
             try store.saveLogs(logs)
@@ -231,6 +260,7 @@ nonisolated struct DemoDataset {
                 return SavedMealItem(productId: product.id, productName: product.name, amountG: amount,
                     calories: product.caloriesPer100g * scale, proteinG: product.proteinGPer100g * scale,
                     carbsG: product.carbsGPer100g * scale, fatG: product.fatGPer100g * scale,
+                    additionalNutrition: product.additionalNutrition(forAmount: amount),
                     nutritionSource: product.nutritionSource, sortIndex: index)
             }
             return Meal(name: name, type: type, items: items)
