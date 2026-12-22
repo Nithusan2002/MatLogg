@@ -536,6 +536,23 @@ struct FoodSearchTests {
         #expect(try store.pendingSyncCount() == count)
     }
 
+    @Test func demoSearchUsesOnlySeededKassalappCatalog() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try LocalStore(databaseURL: directory.appendingPathComponent("demo-search.sqlite"))
+        let database = DatabaseService(store: store)
+        let catalog = try await DemoProductCatalog.load()
+        for entry in catalog { try store.cacheCatalogProduct(entry) }
+        let repository = DefaultFoodSearchRepository(products: database, catalog: MatvaretabellenService(),
+                                                      remote: SearchNameServiceStub(), recentFoods: database,
+                                                      includesExternalCatalogs: false)
+        let library = try await repository.loadLibrary(owner: UUID())
+        #expect(Set(library.products.map(\.id)) == Set(catalog.map(\.id)))
+        #expect(library.suggestions.isEmpty)
+        #expect(try await repository.searchRemote(query: "havre", owner: nil, scope: .norway).isEmpty)
+    }
+
     @Test func repositoryCombinesBundledCatalogAndOwnerProductsAndPreparesWithoutSync() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

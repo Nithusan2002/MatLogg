@@ -552,7 +552,12 @@ struct ProductSearchTests {
                     "proteins_100g": 0,
                     "carbohydrates_100g": 0.9,
                     "fat_100g": 0,
-                    "sugars_100g": 0
+                    "sugars_100g": 0,
+                    "energy-kj_100g": 10,
+                    "monounsaturated-fat_100g": 0,
+                    "polyunsaturated-fat_100g": "0",
+                    "polyols_100g": 0,
+                    "starch_100g": 0
                   }
                 },
                 {
@@ -594,6 +599,13 @@ struct ProductSearchTests {
         #expect(products.first?.nutritionSource == .openFoodFacts)
         #expect(products.first?.nutritionBasis == .per100ml)
         #expect(products.first?.amountUnit == .milliliters)
+        let additional = products.first?.additionalNutrition(forAmount: 250)
+        #expect(additional?.energyKj == 25)
+        #expect(additional?.monounsaturatedFat == 0)
+        #expect(additional?.polyunsaturatedFat == 0)
+        #expect(additional?.polyols == 0)
+        #expect(additional?.starch == 0)
+        #expect(additional?.salt == nil)
         #expect(products.first?.servings?.first?.label == "500 ml")
         #expect(products.first?.servings?.first?.amountUnit == .milliliters)
         #expect(products.first?.servings?.last?.label == "100 ml")
@@ -607,7 +619,9 @@ struct ProductSearchTests {
              "product_quantity":62,"product_quantity_unit":"g","serving_size":"1 portion (362 g)",
              "nutrition_data_prepared_per":"100g","nutriments":{
              "energy-kcal_prepared_100g":76,"proteins_prepared_100g":1.9,
-             "carbohydrates_prepared_100g":10.6,"fat_prepared_100g":2.8}}}
+             "carbohydrates_prepared_100g":10.6,"fat_prepared_100g":2.8,
+             "energy-kj_prepared_100g":320,"monounsaturated-fat_prepared_100g":1.25,
+             "polyunsaturated-fat_100g":4,"starch_prepared_100g":7,"polyols_prepared_100g":0}}}
             """
             return (try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)), Data(body.utf8))
         }
@@ -620,6 +634,12 @@ struct ProductSearchTests {
         #expect(product.nutritionPreparation == .prepared)
         #expect(product.servings == nil)
         #expect(product.calculateNutrition(forAmount: 200).calories == 152)
+        let details = product.additionalNutrition(forAmount: 200)
+        #expect(details?.energyKj == 640)
+        #expect(details?.monounsaturatedFat == 2.5)
+        #expect(details?.polyunsaturatedFat == nil)
+        #expect(details?.starch == 14)
+        #expect(details?.polyols == 0)
     }
 
     @Test(arguments: ["100g", "100ml", "serving", "missing", "partial", "both", "missing-name"])

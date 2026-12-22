@@ -4,7 +4,6 @@ import Charts
 struct CompactNutritionCard: View {
     @ObservedObject var model: ProgressViewModel
     let onRetry: () -> Void
-    @State private var showsDailyTotals = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -48,8 +47,12 @@ struct CompactNutritionCard: View {
                         .frame(minHeight: 44)
                         .disabled(model.isLoading)
                 }
-                if model.period != .day && !model.overview.recordedDays.isEmpty {
-                    Button("Vis dagstall") { showsDailyTotals = true }
+                if !model.overview.recordedDays.isEmpty {
+                    NavigationLink {
+                        ProgressNutritionDetailView(source: model)
+                    } label: {
+                        Text("Se mat og næring")
+                    }
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("progress-hub-nutrition-daily-totals")
                 }
@@ -58,9 +61,6 @@ struct CompactNutritionCard: View {
         }
         .foregroundStyle(AppColors.deepInk)
         .tint(AppColors.actionText)
-        .sheet(isPresented: $showsDailyTotals) {
-            NutritionDayTotalsSheet(periodLabel: model.dateRange.label, days: model.overview.recordedDays)
-        }
     }
 
     private var monthChart: some View {
@@ -375,77 +375,6 @@ struct ProgressCardHeading: View {
         .font(compact ? AppTypography.secondaryEmphasis : AppTypography.sectionTitle)
         .accessibilityAddTraits(.isHeader)
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-struct NutritionDayTotalsSheet: View {
-    let periodLabel: String
-    let days: [DailySummary]
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(days, id: \.date) { day in
-                        dayRow(day)
-                            .listRowBackground(AppColors.surface)
-                    }
-                } header: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(periodLabel).font(AppTypography.sectionTitle).foregroundStyle(AppColors.deepInk)
-                        Text("Registrert i Spor Mat")
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textSecondary)
-                    }
-                    .textCase(nil)
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(AppColors.background)
-            .navigationTitle("Dagstall")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Ferdig") { dismiss() }
-                }
-            }
-        }
-    }
-
-    private func dayRow(_ day: DailySummary) -> some View {
-        let date = day.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "nb_NO")))
-        let calories = "\(NutritionDisplay.wholeCalories(day.totalCalories)) kcal"
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return VStack(alignment: .leading, spacing: 5) {
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Text(date).fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 8)
-                    Text(calories).fixedSize(horizontal: true, vertical: false)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(date)
-                    Text(calories)
-                }
-            }
-            .font(AppTypography.bodyEmphasis)
-            .foregroundStyle(AppColors.deepInk)
-
-            layout {
-                Text("Protein \(NutritionDisplay.wholeGrams(day.totalProtein)) g")
-                Text("Karbohydrater \(NutritionDisplay.wholeGrams(day.totalCarbs)) g")
-                Text("Fett \(NutritionDisplay.wholeGrams(day.totalFat)) g")
-            }
-            .font(AppTypography.caption)
-            .foregroundStyle(AppColors.textSecondary)
-        }
-        .padding(.vertical, 3)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("nutrition-day-total")
     }
 }
 

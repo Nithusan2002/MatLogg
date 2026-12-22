@@ -12,9 +12,16 @@ protocol FoodLogRepository {
     func loadSummaries(userId: UUID, dates: [Date]) async throws -> [DailySummary]
     func getProduct(_ id: UUID) async throws -> Product?
     func getProducts(_ ids: Set<UUID>) async throws -> [UUID: Product]
+    func getProducts(_ ids: Set<UUID>, visibleTo owner: UUID) async throws -> [UUID: Product]
 }
 
 extension FoodLogRepository {
+    func getProducts(_ ids: Set<UUID>, visibleTo owner: UUID) async throws -> [UUID: Product] {
+        // A repository without profile-scoped lookup cannot resolve private products.
+        guard ids.isEmpty else { throw DatabaseServiceError.unavailable }
+        return [:]
+    }
+
     func loadLogs(userId: UUID, from start: Date, before end: Date) async throws -> [FoodLog] {
         try await loadAllLogs(userId: userId).filter { $0.loggedDate >= start && $0.loggedDate < end }
     }

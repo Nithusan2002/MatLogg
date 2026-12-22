@@ -1734,8 +1734,9 @@ extension LocalStore {
         var candidates: [HistoryValue] = []
         for log in logs {
             guard log.userId == owner else { throw HealthIntegrationError.staleContext }
-            for (kind, value) in [(HealthDataKind.energy, log.calories), (.protein, log.proteinG), (.carbohydrates, log.carbsG), (.fat, log.fatG)] {
-                candidates.append(HistoryValue(entity: log.id, kind: kind, value: Double(value), date: log.healthExportTimestamp(),
+            for (kind, value) in healthNutritionValues(log) where settings.exports(kind) {
+                guard let value else { continue }
+                candidates.append(HistoryValue(entity: log.id, kind: kind, value: value, date: log.healthExportTimestamp(),
                     source: log.nutritionSource, amount: log.amountG, unit: log.resolvedAmountUnit.rawValue))
             }
         }
@@ -1907,15 +1908,19 @@ extension LocalStore {
         exportChangedInTransaction = true
     }
 
-    private nonisolated func enqueueHealthLogLocked(_ log: FoodLog) throws {
+    private nonisolated func healthNutritionValues(_ log: FoodLog) -> [(HealthDataKind, Double?)] {
         let extras = log.additionalNutrition
-        let values: [(HealthDataKind, Double?)] = [
+        return [
             (.energy, Double(log.calories)), (.protein, Double(log.proteinG)),
             (.carbohydrates, Double(log.carbsG)), (.fat, Double(log.fatG)),
             (.saturatedFat, extras?.saturatedFat), (.sugar, extras?.sugar),
-            (.fiber, extras?.fiber), (.sodium, extras?.sodium)
+            (.fiber, extras?.fiber), (.sodium, extras?.sodium),
+            (.monounsaturatedFat, extras?.monounsaturatedFat), (.polyunsaturatedFat, extras?.polyunsaturatedFat)
         ]
-        for (kind, amount) in values {
+    }
+
+    private nonisolated func enqueueHealthLogLocked(_ log: FoodLog) throws {
+        for (kind, amount) in healthNutritionValues(log) {
             guard let value = amount else { continue }
             try enqueueHealthValueLocked(owner: log.userId, entity: log.id, kind: kind, value: value, date: log.healthExportTimestamp(),
                                          source: log.nutritionSource, amount: log.amountG, unit: log.resolvedAmountUnit.rawValue)

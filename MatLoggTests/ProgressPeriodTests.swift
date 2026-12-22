@@ -49,6 +49,62 @@ struct ProgressPeriodTests {
         #expect(ProgressNutritionOverview(summaries: [missing], periodDays: 7).averageCalories == nil)
     }
 
+    @Test func nutritionDetailsDistinguishZeroFromMissingInAWeek() {
+        let owner = UUID()
+        let start = date(2026, 11, 2)
+        let week = ProgressDateRange(period: .week, anchor: start, calendar: calendar)
+        func entry(day: Int, meal: String, fiber: Double?) -> FoodLog {
+            FoodLog(userId: owner, productId: UUID(), mealType: meal, amountG: 100,
+                    loggedDate: week.dates[day], calories: 120, proteinG: 5, carbsG: 16, fatG: 4,
+                    additionalNutrition: fiber.map { AdditionalNutrition(saturatedFat: nil, sugar: nil, fiber: $0, sodium: nil) })
+        }
+        let logs = [
+            entry(day: 0, meal: "frokost", fiber: 0),
+            entry(day: 1, meal: "frokost", fiber: 6),
+            entry(day: 1, meal: "lunsj", fiber: 2),
+            entry(day: 1, meal: "lunsj", fiber: nil),
+            entry(day: 3, meal: "middag", fiber: nil),
+            entry(day: 4, meal: "middag", fiber: 4),
+            entry(day: 5, meal: "lunsj", fiber: 2)
+        ]
+        let summaries = DailySummary.summaries(userId: owner, dates: week.dates, logs: logs, calendar: calendar)
+        let overview = ProgressNutritionOverview(summaries: summaries, periodDays: week.dates.count)
+        let report = ProgressNutritionReport(summaries: summaries, metric: .fiber)
+        #expect(overview.coverage == "5 av 7 dager logget")
+        #expect(report.recordedDays == 5)
+        #expect(report.entriesWithValues == 5)
+        #expect(report.entryCount == 7)
+        #expect(report.daysWithValues == 4)
+        #expect(report.total == 14)
+        #expect(report.days[0].total == 0)
+        #expect(report.days[1].total == 8)
+        #expect(report.days[1].meals.map(\.total) == [6, 2])
+        #expect(report.days[2].total == nil)
+        #expect(report.days[3].total == nil)
+    }
+
+    @Test func nutritionProductLookupOnlyReturnsCatalogAndProfileProducts() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try LocalStore(databaseURL: directory.appendingPathComponent("nutrition.sqlite"))
+        let owner = UUID()
+        let other = UUID()
+        func product(_ name: String) -> Product {
+            Product(name: name, caloriesPer100g: 100, proteinGPer100g: 4, carbsGPer100g: 14, fatGPer100g: 3)
+        }
+        let own = product("Min vare")
+        let foreign = product("Annen profils vare")
+        let catalog = product("Katalogvare")
+        try store.saveProduct(own, ownerUserId: owner)
+        try store.saveProduct(foreign, ownerUserId: other)
+        try store.cacheCatalogProduct(catalog)
+        let pending = try store.pendingSyncCount()
+        let items = try store.getProducts([own.id, foreign.id, catalog.id, UUID()], visibleTo: owner)
+        #expect(Set(items.keys) == [own.id, catalog.id])
+        #expect(try store.pendingSyncCount() == pending)
+    }
+
     @Test func dayMacroDistributionUsesEnergyAndFallsBackWhenEnergyHasNoMacros() throws {
         let owner = UUID()
         let day = date(2026, 11, 2)

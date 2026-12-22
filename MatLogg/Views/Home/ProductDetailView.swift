@@ -154,7 +154,7 @@ private struct ProductDetailContent: View {
                                     VStack(spacing: 8) {
                                         NutritionRowView(
                                         label: "Energi",
-                                        value: "\(NutritionDisplay.wholeCalories(product.caloriesPer100g)) kcal"
+                                        value: per100Energy(product)
                                         )
                                         NutritionRowView(
                                         label: "Protein",
@@ -165,11 +165,15 @@ private struct ProductDetailContent: View {
                                         value: per100Grams(product.fatGPer100g)
                                         )
                                         optionalNutritionRow("Hvorav mettet fett", grams: product.saturatedFatGPer100g, indented: true)
+                                        optionalNutritionRow("Hvorav enumettet fett", grams: product.monounsaturatedFatGPer100g, indented: true)
+                                        optionalNutritionRow("Hvorav flerumettet fett", grams: product.polyunsaturatedFatGPer100g, indented: true)
                                         NutritionRowView(
                                         label: "Karbohydrat",
                                         value: per100Grams(product.carbsGPer100g)
                                         )
                                         optionalNutritionRow("Hvorav sukkerarter", grams: product.sugarGPer100g, indented: true)
+                                        optionalNutritionRow("Hvorav stivelse", grams: product.starchGPer100g, indented: true)
+                                        optionalNutritionRow("Hvorav sukkeralkoholer", grams: product.polyolsGPer100g, indented: true)
                                         optionalNutritionRow("Kostfiber", grams: product.fiberGPer100g)
                                         optionalNutritionRow("Salt", grams: product.saltGPer100g)
                                     }
@@ -350,7 +354,7 @@ private struct ProductDetailContent: View {
 
     @ViewBuilder
     private var sourceAndRefresh: some View {
-        let showsNutritionSource = preferencesViewModel.showNutritionSource || product.nutritionSource == .openFoodFacts
+        let showsNutritionSource = preferencesViewModel.showNutritionSource || (product.nutritionSource == .openFoodFacts || product.nutritionSource == .kassalapp)
         let showsImageSource = product.imageSource == .openFoodFacts && product.nutritionSource != .openFoodFacts
 
         if showsNutritionSource || showsImageSource || detailModel.canRefresh {
@@ -381,6 +385,10 @@ private struct ProductDetailContent: View {
     private var productSource: some View {
         if product.nutritionSource == .openFoodFacts {
             openFoodFactsLink("Kilde: Open Food Facts")
+        } else if product.nutritionSource == .kassalapp {
+            Text("Næringsdata og bildelenke fra Kassalapp")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 if preferencesViewModel.showNutritionSource {
@@ -640,6 +648,13 @@ private struct ProductLogButton: View {
 }
 
 
+private func per100Energy(_ product: Product) -> String {
+    let calories = "\(NutritionDisplay.wholeCalories(product.caloriesPer100g)) kcal"
+    guard let energyKj = product.energyKjPer100g, energyKj.isFinite, energyKj >= 0 else { return calories }
+    let kilojoules = energyKj.formatted(.number.precision(.fractionLength(0...3)).locale(Locale(identifier: "nb_NO")))
+    return "\(calories) / \(kilojoules) kJ"
+}
+
 private func per100Grams(_ grams: Float) -> String {
     let value = grams.formatted(.number.precision(.fractionLength(0...3)).locale(Locale(identifier: "nb_NO")))
     return "\(value) g"
@@ -667,6 +682,7 @@ struct NutritionRowView: View {
             Text(value)
                 .font(AppTypography.bodyEmphasis)
                 .foregroundColor(AppColors.ink)
+                .multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)

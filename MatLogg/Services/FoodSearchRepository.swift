@@ -90,6 +90,7 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
     private let catalog: any ProductCatalogService
     private let remote: any ProductNameSearchService
     private let recentFoods: any RecentFoodRepository
+    private let includesExternalCatalogs: Bool
     private let projection = FoodCatalogProjection()
     private struct SearchCacheEntry {
         let products: [Product]
@@ -108,13 +109,14 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
 
     init(products: any ProductRepository, catalog: any ProductCatalogService, remote: any ProductNameSearchService,
          recentFoods: any RecentFoodRepository, now: @escaping () -> Date = Date.init,
-         searchCacheLifetime: TimeInterval = 30 * 60) {
+         searchCacheLifetime: TimeInterval = 30 * 60, includesExternalCatalogs: Bool = true) {
         self.products = products
         self.catalog = catalog
         self.remote = remote
         self.recentFoods = recentFoods
         self.now = now
         self.searchCacheLifetime = searchCacheLifetime
+        self.includesExternalCatalogs = includesExternalCatalogs
     }
 
     func loadLocalLibrary(owner: UUID?) async throws -> FoodSearchLibrary {
@@ -141,6 +143,11 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
     func loadLibrary(owner: UUID?, onLocalLoaded: (FoodSearchLibrary) -> Void) async throws -> FoodSearchLibrary {
         let timing = PerformanceSignposts.begin("Search.Library")
         defer { PerformanceSignposts.end(timing) }
+        guard includesExternalCatalogs else {
+            let local = try await loadLocalLibrary(owner: owner)
+            onLocalLoaded(local)
+            return local
+        }
         async let catalogItems = catalog.fetchCommonFoods()
         let local = try await loadLocalLibrary(owner: owner)
         try Task.checkCancellation()
@@ -171,6 +178,7 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
     }
 
     func searchRemote(query: String, owner: UUID?, scope: FoodSearchScope) async throws -> [Product] {
+        guard includesExternalCatalogs else { return [] }
         let timing = PerformanceSignposts.begin("Search.Remote")
         defer { PerformanceSignposts.end(timing) }
         let result = try await { () async throws -> [Product] in

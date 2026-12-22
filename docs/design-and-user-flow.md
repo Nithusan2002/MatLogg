@@ -362,7 +362,7 @@ tilgjengelighetsstørrelser stables de.
 
 I Uke samles de synlige radene Mat og næring, Skritt og Treningsøkter i ett
 kort med sju delte dagkolonner i den rekkefølgen. Vekt står i eget kort
-under. Trykk på mat åpner dagstallarket. Skritt og
+under. Trykk på mat åpner detaljskjermen Mat og næring med samme uke valgt. Skritt og
 Treningsøkter åpner sine detaljvisninger. Hver rad viser egne tom-, laste-
 og feiltilstander. Mat viser ukesum, snitt og dekning. Skritt viser ukesum
 og snitt per dag med data. Treningsøkter viser antall i uken og markerer
@@ -377,6 +377,13 @@ alle perioder. «Lagre» bekrefter utkastet, og «Avbryt» forkaster det.
 Eksisterende valg om synlighet beholdes. Når alle områder er skjult, vises
 «Velg hva du vil se her» med inngang til tilpasning. Visningspreferansen er
 lokal per profil og separat fra SQLite-/synkskjemaet.
+
+Mat og næring åpnes fra ernæringskortet. Velg næringsstoff og trykk på en
+dag i grafen, eller bruk dagvelgeren, for å se måltider, varer og bidragene
+fra de lagrede porsjonene. Dagsvisningen grupperer grafen per måltid.
+Rapporten viser antall loggede dager og, for valgfri næring, antall
+registreringer med en oppgitt verdi. Snittet viser hvilke dager det bygger på.
+Oppgitte nullverdier inngår, mens manglende verdier utelates.
 
 Matperiodene er kalenderdag, mandag–søndag og kalendermåned. Pilene flytter én
 valgt periode og beholder ukedagen eller månedsdagen der kalenderen tillater
@@ -1174,8 +1181,8 @@ Se [lagrede måltider](saved-meals.md#del-måltidskort) for feiltilstander og in
 I Release fra versjon 2.0, og i Debug med `--enable-healthkit-export`, viser Apple Helse-innstillingene
 «Del til Apple Helse». Skjermen bruker eksisterende Form, semantiske tokens og
 bunnmenyklaring. Brukeren velger kalorier/makroer og manuelt registrert vekt.
-Når matdeling er valgt, kan brukeren også velge mettet fett, sukkerarter,
-kostfiber og natrium for nye og endrede matlogger. «Lagre valg» ber om
+Når matdeling er valgt, kan brukeren også velge detaljert næringsinnhold med tilgjengelig mettet, enumettet og
+flerumettet fett, sukkerarter, kostfiber og natrium. «Lagre valg» ber om
 skrivetilgang til de valgte datatypene. Dagens
 lesebrytere er uavhengige. Nye/endrede registreringer deles, uten automatisk
 historikkeksport. Status skiller ventende overføring fra sist fullførte overføring;
@@ -1194,8 +1201,8 @@ når profilen har aktiv deling. Egen skjerm velger siste 7 eller 30 kalenderdage
 kan ikke overføres. Bare aktivt delte datagrupper kan velges: matlogger med
 kalorier/makroer og manuelt registrert vekt, aldri Helse-leste målinger.
 «Vis oversikt» viser periode, antall mat-/vektregistreringer og antall
-Helse-verdier som allerede er delt eller kølagt uten endringer. Hver matlogg
-utgjør fire Helse-verdier. Tom periode har deaktivert delingsknapp.
+Helse-verdier som allerede er delt eller kølagt uten endringer. Matlogger
+bidrar med fire grunnverdier og eventuelle lagrede detaljer brukeren har valgt å dele. Tom periode har deaktivert delingsknapp.
 En separat bekreftelse kreves før «Del til Apple Helse». Historikken leses på
 nytt atomisk ved kølegging; endret/slettet grunnlag krever ny oversikt.
 Resultatet skiller overførte fra ventende verdier. Retry bruker eksisterende

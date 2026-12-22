@@ -4,11 +4,11 @@ import CryptoKit
 /// Local HealthKit routing. These types are deliberately absent from sync-contract v1.
 nonisolated enum HealthDataKind: String, Codable, CaseIterable, Sendable {
     case energy, protein, carbohydrates, fat, weight
-    case saturatedFat, sugar, fiber, sodium
+    case saturatedFat, sugar, fiber, sodium, monounsaturatedFat, polyunsaturatedFat
 
     var isAdditionalNutrition: Bool {
         switch self {
-        case .saturatedFat, .sugar, .fiber, .sodium: true
+        case .saturatedFat, .sugar, .fiber, .sodium, .monounsaturatedFat, .polyunsaturatedFat: true
         default: false
         }
     }
@@ -19,6 +19,7 @@ nonisolated enum HealthDataKind: String, Codable, CaseIterable, Sendable {
 nonisolated struct HealthIntegrationSettings: Codable, Equatable, Sendable {
     var shareNutrition = false
     var shareAdditionalNutrition: Bool?
+    var shareUnsaturatedFat: Bool?
     var shareWeight = false
     var connectionID: UUID?
     var exportNamespace = UUID()
@@ -26,7 +27,11 @@ nonisolated struct HealthIntegrationSettings: Codable, Equatable, Sendable {
     func exports(_ kind: HealthDataKind) -> Bool {
         guard isConnected else { return false }
         if kind == .weight { return shareWeight }
-        return shareNutrition && (!kind.isAdditionalNutrition || shareAdditionalNutrition == true)
+        guard shareNutrition else { return false }
+        if kind == .monounsaturatedFat || kind == .polyunsaturatedFat {
+            return shareAdditionalNutrition == true && shareUnsaturatedFat == true
+        }
+        return !kind.isAdditionalNutrition || shareAdditionalNutrition == true
     }
 }
 

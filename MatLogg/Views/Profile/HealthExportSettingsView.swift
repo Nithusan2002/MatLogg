@@ -10,7 +10,7 @@ struct HealthExportSettingsView: View {
                 Toggle("Kalorier og makroer", isOn: $model.choices.shareNutrition)
                     .accessibilityIdentifier("health-share-nutrition")
                 if model.choices.shareNutrition {
-                    Toggle("Mettet fett, sukkerarter, kostfiber og natrium", isOn: Binding(
+                    Toggle("Detaljert næringsinnhold", isOn: Binding(
                         get: { model.choices.shareAdditionalNutrition == true },
                         set: { model.choices.shareAdditionalNutrition = $0 }
                     ))
@@ -21,6 +21,12 @@ struct HealthExportSettingsView: View {
                     .disabled(!(model.choices.shareNutrition || model.choices.shareWeight))
                     .accessibilityIdentifier("health-connect")
             } footer: {
+                if model.choices.shareNutrition {
+                    Text("Detaljert næringsinnhold omfatter mettet, enumettet og flerumettet fett, sukkerarter, kostfiber og natrium når verdiene finnes.")
+                    if model.settings.shareAdditionalNutrition == true && model.settings.shareUnsaturatedFat != true {
+                        Text("Lagre valg på nytt for å be om tilgang til enumettet og flerumettet fett.")
+                    }
+                }
                 Text("Nye og endrede registreringer deles. Eldre historikk deles ikke automatisk. Du styrer tilgang i Helse, også for andre apper som kan lese dataene.")
             }
             .disabled(model.isBusy || !model.isAvailable)

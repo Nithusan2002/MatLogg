@@ -141,6 +141,11 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
     let carbsGPer100g: Float
     let fatGPer100g: Float
     let saturatedFatGPer100g: Float?
+    let monounsaturatedFatGPer100g: Float?
+    let polyunsaturatedFatGPer100g: Float?
+    let starchGPer100g: Float?
+    let polyolsGPer100g: Float?
+    let energyKjPer100g: Float?
     let sugarGPer100g: Float?
     let fiberGPer100g: Float?
     let saltGPer100g: Float?
@@ -188,6 +193,11 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
         carbsGPer100g: Float,
         fatGPer100g: Float,
         saturatedFatGPer100g: Float? = nil,
+        monounsaturatedFatGPer100g: Float? = nil,
+        polyunsaturatedFatGPer100g: Float? = nil,
+        starchGPer100g: Float? = nil,
+        polyolsGPer100g: Float? = nil,
+        energyKjPer100g: Float? = nil,
         sugarGPer100g: Float? = nil,
         fiberGPer100g: Float? = nil,
         saltGPer100g: Float? = nil,
@@ -229,6 +239,11 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
         self.carbsGPer100g = carbsGPer100g
         self.fatGPer100g = fatGPer100g
         self.saturatedFatGPer100g = saturatedFatGPer100g
+        self.monounsaturatedFatGPer100g = monounsaturatedFatGPer100g
+        self.polyunsaturatedFatGPer100g = polyunsaturatedFatGPer100g
+        self.starchGPer100g = starchGPer100g
+        self.polyolsGPer100g = polyolsGPer100g
+        self.energyKjPer100g = energyKjPer100g
         self.sugarGPer100g = sugarGPer100g
         self.fiberGPer100g = fiberGPer100g
         self.saltGPer100g = saltGPer100g
@@ -415,12 +430,14 @@ nonisolated struct ProductMatchMapping: Codable, Sendable {
 nonisolated enum NutritionSource: String, Codable, Sendable {
     case matvaretabellen
     case openFoodFacts
+    case kassalapp
     case user
 
     var displayName: String {
         switch self {
         case .matvaretabellen: "Matvaretabellen"
         case .openFoodFacts: "Open Food Facts"
+        case .kassalapp: "Kassalapp"
         case .user: "Brukeroppgitt"
         }
     }
@@ -428,6 +445,7 @@ nonisolated enum NutritionSource: String, Codable, Sendable {
 
 nonisolated enum ImageSource: String, Codable, Sendable {
     case openFoodFacts
+    case kassalapp
     case user
     case none
 }
@@ -527,12 +545,18 @@ nonisolated enum ActivityLevel: String, Codable, CaseIterable, Sendable {
 
 // MARK: - Logs
 
-/// Optional values for the logged amount, all in grams.
+/// Optional values for the logged amount, in grams except energyKj.
 nonisolated struct AdditionalNutrition: Codable, Equatable, Sendable {
     let saturatedFat: Double?
     let sugar: Double?
     let fiber: Double?
     let sodium: Double?
+    var monounsaturatedFat: Double? = nil
+    var polyunsaturatedFat: Double? = nil
+    var starch: Double? = nil
+    var polyols: Double? = nil
+    var energyKj: Double? = nil
+    var salt: Double? = nil
 
     func scaled(by factor: Double) -> Self? {
         guard factor.isFinite, factor > 0 else { return nil }
@@ -542,8 +566,16 @@ nonisolated struct AdditionalNutrition: Codable, Equatable, Sendable {
             return result.isFinite ? result : nil
         }
         let result = Self(saturatedFat: scale(saturatedFat), sugar: scale(sugar),
-                          fiber: scale(fiber), sodium: scale(sodium))
-        return [result.saturatedFat, result.sugar, result.fiber, result.sodium].contains { $0 != nil } ? result : nil
+                          fiber: scale(fiber), sodium: scale(sodium),
+                          monounsaturatedFat: scale(monounsaturatedFat),
+                          polyunsaturatedFat: scale(polyunsaturatedFat),
+                          starch: scale(starch),
+                          polyols: scale(polyols),
+                          energyKj: scale(energyKj),
+                          salt: scale(salt))
+        return [result.saturatedFat, result.sugar, result.fiber, result.sodium,
+                result.monounsaturatedFat, result.polyunsaturatedFat, result.starch,
+                result.polyols, result.energyKj, result.salt].contains { $0 != nil } ? result : nil
     }
 }
 
@@ -555,7 +587,13 @@ extension Product {
             saturatedFat: saturatedFatGPer100g.map(Double.init),
             sugar: sugarGPer100g.map(Double.init),
             fiber: fiberGPer100g.map(Double.init),
-            sodium: sodium
+            sodium: sodium,
+            monounsaturatedFat: monounsaturatedFatGPer100g.map(Double.init),
+            polyunsaturatedFat: polyunsaturatedFatGPer100g.map(Double.init),
+            starch: starchGPer100g.map(Double.init),
+            polyols: polyolsGPer100g.map(Double.init),
+            energyKj: energyKjPer100g.map(Double.init),
+            salt: saltGPer100g.map(Double.init)
         ).scaled(by: Double(amount) / 100)
     }
 }

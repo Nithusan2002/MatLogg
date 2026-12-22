@@ -19,21 +19,33 @@ final class ProgressViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     private let repository: any FoodLogRepository
     private var requestID = UUID()
-    private var owner: UUID?
+    private(set) var owner: UUID?
+    @Published private(set) var nutritionProductNames: [UUID: String] = [:]
+    @Published var nutritionMetric: ProgressNutritionMetric = .energy {
+        didSet { nutritionReport = ProgressNutritionReport(summaries: summaries, metric: nutritionMetric) }
+    }
+    @Published private(set) var nutritionReport = ProgressNutritionReport(summaries: [], metric: .energy)
     private let calendar: Calendar
     private let now: () -> Date
     private var anchorDate: Date
     private var preferredMonthDay: Int?
     private var weightEntries: [WeightEntry] = []
 
-    init(repository: any FoodLogRepository, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+    init(repository: any FoodLogRepository, calendar: Calendar = .current, now: @escaping () -> Date = Date.init,
+         initialPeriod: ProgressPeriod = .week, initialDate: Date? = nil) {
         self.repository = repository
         self.calendar = calendar
         self.now = now
-        anchorDate = calendar.startOfDay(for: now())
-        let range = ProgressDateRange(period: .week, anchor: anchorDate, calendar: calendar)
+        period = initialPeriod
+        anchorDate = calendar.startOfDay(for: initialDate ?? now())
+        let range = ProgressDateRange(period: initialPeriod, anchor: anchorDate, calendar: calendar)
         dateRange = range
         weightOverview = ProgressWeightOverview(entries: [], range: range.interval, owner: nil)
+    }
+
+    func makeNutritionDetailModel() -> ProgressViewModel {
+        ProgressViewModel(repository: repository, calendar: calendar, now: now,
+                          initialPeriod: period, initialDate: anchorDate)
     }
 
     var isCurrentPeriod: Bool {
@@ -72,7 +84,9 @@ final class ProgressViewModel: ObservableObject {
         requestID = UUID()
         anchorDate = anchor
         dateRange = ProgressDateRange(period: period, anchor: anchor, calendar: calendar)
+        nutritionProductNames = [:]
         summaries = []
+        nutritionReport = ProgressNutritionReport(summaries: [], metric: nutritionMetric)
         metrics = ProgressMetrics(summaries: [])
         overview = ProgressNutritionOverview(summaries: [], periodDays: dateRange.dates.count)
         weightOverview = ProgressWeightOverview(entries: weightEntries, range: dateRange.interval, owner: owner)
@@ -100,15 +114,19 @@ final class ProgressViewModel: ObservableObject {
         weightEntries = []
         weightOverview = ProgressWeightOverview(entries: [], range: dateRange.interval, owner: nil)
         overview = ProgressNutritionOverview(summaries: [], periodDays: dateRange.dates.count)
+        nutritionProductNames = [:]
         summaries = []
+        nutritionReport = ProgressNutritionReport(summaries: [], metric: nutritionMetric)
         metrics = ProgressMetrics(summaries: [])
         isLoading = true
         errorMessage = nil
     }
 
-    func load(userId: UUID?) async {
+    func load(userId: UUID?, includeProductNames: Bool = false) async {
         if owner != userId {
+            nutritionProductNames = [:]
             summaries = []
+            nutritionReport = ProgressNutritionReport(summaries: [], metric: nutritionMetric)
             metrics = ProgressMetrics(summaries: [])
             weightEntries = []
             weightOverview = ProgressWeightOverview(entries: [], range: dateRange.interval, owner: userId)
@@ -124,8 +142,20 @@ final class ProgressViewModel: ObservableObject {
         let dates = dateRange.dates
         do {
             let loaded = try await repository.loadSummaries(userId: userId, dates: dates)
+            let names: [UUID: String]
+            if includeProductNames {
+                let ids = Set(loaded.flatMap { $0.logs.map(\.productId) })
+                names = try await repository.getProducts(ids, visibleTo: userId).mapValues(\.name)
+            } else {
+                names = [:]
+            }
             guard requestID == request, !Task.isCancelled else { return }
+            nutritionProductNames = names
             summaries = loaded
+            if includeProductNames {
+                nutritionReport = ProgressNutritionReport(summaries: loaded, metric: nutritionMetric)
+                if !nutritionReport.availableMetrics.contains(nutritionMetric) { nutritionMetric = .energy }
+            }
             metrics = ProgressMetrics(summaries: loaded)
             overview = ProgressNutritionOverview(summaries: loaded, periodDays: dates.count)
         } catch {

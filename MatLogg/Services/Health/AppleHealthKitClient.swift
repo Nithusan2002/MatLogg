@@ -14,6 +14,8 @@ final class AppleHealthKitClient: HealthKitClient {
         case .carbohydrates: identifier = .dietaryCarbohydrates
         case .fat: identifier = .dietaryFatTotal
         case .saturatedFat: identifier = .dietaryFatSaturated
+        case .monounsaturatedFat: identifier = .dietaryFatMonounsaturated
+        case .polyunsaturatedFat: identifier = .dietaryFatPolyunsaturated
         case .sugar: identifier = .dietarySugar
         case .fiber: identifier = .dietaryFiber
         case .sodium: identifier = .dietarySodium
