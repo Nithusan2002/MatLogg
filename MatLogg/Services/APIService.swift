@@ -416,6 +416,10 @@ class APIService {
     }
     
     func searchProductByBarcodeOpenFoodFacts(_ ean: String) async throws -> Product {
+        try await searchProductByBarcodeOpenFoodFacts(ean, timeout: 10, retryLimit: catalogRetryLimit)
+    }
+
+    func searchProductByBarcodeOpenFoodFacts(_ ean: String, timeout: TimeInterval, retryLimit: Int) async throws -> Product {
         let fields = [
             "code", "product_name", "brands", "categories", "categories_tags", "image_front_url",
             "nutriscore_grade", "nutriscore_version", "nutriscore", "nova_group", "nova_groups_markers", "ingredients_text", "ingredients_text_nb", "ingredients_text_no",
@@ -432,29 +436,29 @@ class APIService {
         guard let url = components?.url else {
             throw APIError.invalidURL
         }
-        let data = try await openFoodFactsData(from: url)
+        let data = try await openFoodFactsData(from: url, timeout: timeout, retryLimit: retryLimit)
         return try await BackgroundWork.run { try OpenFoodFactsParser.barcode(data, ean: ean) }
     }
 
-    private func openFoodFactsData(from url: URL) async throws -> Data {
+    private func openFoodFactsData(from url: URL, timeout: TimeInterval, retryLimit: Int) async throws -> Data {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.httpMethod = "GET"
         request.setValue(openFoodFactsUserAgent, forHTTPHeaderField: "User-Agent")
 
-        for attempt in 0...catalogRetryLimit {
+        for attempt in 0...retryLimit {
             do {
-                let result = try await httpClient.send(request, timeout: 10)
+                let result = try await httpClient.send(request, timeout: timeout)
                 let statusCode = result.response.statusCode
                 if statusCode == 429 {
                     let retryAfter = result.response.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init)
-                    if attempt < catalogRetryLimit,
+                    if attempt < retryLimit,
                        RequestBackoff.shouldRetryRateLimit(retryAfterSeconds: retryAfter) {
                         try await sleep(RequestBackoff.delay(attempt: attempt, retryAfterSeconds: retryAfter))
                         continue
                     }
                     throw APIError.rateLimited(retryAfterSeconds: retryAfter)
                 }
-                if (500...599).contains(statusCode), attempt < catalogRetryLimit {
+                if (500...599).contains(statusCode), attempt < retryLimit {
                     try await sleep(RequestBackoff.delay(attempt: attempt))
                     continue
                 }
@@ -463,7 +467,7 @@ class APIService {
                 }
                 return result.data
             } catch let error as HTTPClientError {
-                guard attempt < catalogRetryLimit else { throw error }
+                guard attempt < retryLimit else { throw error }
                 try await sleep(RequestBackoff.delay(attempt: attempt))
             }
         }

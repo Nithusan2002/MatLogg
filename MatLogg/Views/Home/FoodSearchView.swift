@@ -223,7 +223,7 @@ private struct FoodSearchContent: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .disabled(viewModel.isLoading || viewModel.phase == .searching)
-                .accessibilityHint("Henter også produkter fra Open Food Facts")
+                .accessibilityHint("Søker også i eksterne produktkataloger")
                 .accessibilityIdentifier("food-search-submit")
             }
         }
@@ -332,7 +332,7 @@ private struct FoodSearchContent: View {
         }
         .disabled(!viewModel.hasQuery || viewModel.isLoading || viewModel.phase == .searching)
         .opacity(!viewModel.hasQuery || viewModel.isLoading ? 0.5 : 1)
-        .accessibilityHint("Henter også produkter fra Open Food Facts")
+        .accessibilityHint("Søker også i eksterne produktkataloger")
         .accessibilityIdentifier("food-search-submit")
     }
 

@@ -68,8 +68,24 @@ struct MatLoggContent: View {
         #else
         nameSearchAPI = APIService()
         #endif
+        let nameSearchProvider: any ProductNameSearchService = {
+            guard !isDemo,
+                  Bundle.main.object(forInfoDictionaryKey: "KASSALAPP_NAME_SEARCH") as? String == "YES",
+                  let configuration = try? SupabaseConfiguration.load() else { return nameSearchAPI }
+            var supportedURL = configuration.url.scheme == "https"
+            #if DEBUG
+            supportedURL = supportedURL || (configuration.url.scheme == "http" &&
+                configuration.url.host == "localhost")
+            #endif
+            guard supportedURL else { return nameSearchAPI }
+            return KassalappNameSearch(
+                openFoodFacts: nameSearchAPI,
+                endpoint: configuration.url.appending(path: "functions/v1/product-name-search"),
+                publishableKey: configuration.publishableKey
+            )
+        }()
         let searchRepository = DefaultFoodSearchRepository(
-            products: databaseService, catalog: MatvaretabellenService(), remote: nameSearchAPI, recentFoods: databaseService
+            products: databaseService, catalog: MatvaretabellenService(), remote: nameSearchProvider, recentFoods: databaseService
         )
         foodSearchRepository = searchRepository
         let quickChoicesRepository: any FoodSearchRepository

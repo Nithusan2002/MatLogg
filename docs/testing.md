@@ -260,3 +260,13 @@ python3 -m unittest discover -s scripts/tests -p test_ci_gate.py -v
 Oppgi testkommando, miljø, resultat og eventuelle kontroller som gjenstår.
 Bruk simulator, lokal database eller en isolert QA-app med testdata ved tester
 som skriver data. Kandidatresultater føres internt.
+
+### Supabase-navnesøk for TestFlight
+
+I et isolert Supabase-miljø, anvend navnesøksmigrasjonen og konfigurer
+`KASSALAPP_NAME_SEARCH_API_KEY` på serveren før `product-name-search`
+deployes. Bygg kandidaten med `KASSALAPP_NAME_SEARCH=YES` og bekreft at
+ferdig Info.plist har `KASSALAPP_PRODUCT_IMAGES=NO`. Test Grandiosa,
+fallback på tomt resultat og på 429/503. Avklar logglagring og publiser
+oppdatert personverninformasjon før ekstern beta. Bildeoppslag inngår
+ikke i denne utrullingen.

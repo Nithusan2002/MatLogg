@@ -849,3 +849,19 @@ utelates uten å forkaste matvaren. Teksten brukes ikke til å utlede
 porsjoner, `nutrition_data_per`, vekt, volum eller tilberedningsform.
 Eksisterende numerisk product_quantity med eksplisitt enhet behandles som før.
 Ingen serverfasade, auth- eller synkkontrakt endres.
+
+### Valgfritt Kassalapp-navnesøk for beta
+
+`POST /functions/v1/product-name-search` mottar `{"query":"grandiosa"}` og
+returnerer inntil fem unike strekkoder. Endepunktet tar innsendt søketekst
+og bruker `KASSALAPP_NAME_SEARCH_API_KEY` på serveren. Det returnerer
+ingen bildeadresser eller næringsdata. Serveren begrenser oppslag til
+25 per UTC-minutt og 4 500 per UTC-kalendermåned, på tvers av klienter.
+Funksjonen kan brukes i gjestemodus, og trafikkgrensen gjelder kall videre
+til Kassalapp.
+
+Med `KASSALAPP_NAME_SEARCH=YES` prøver iOS endepunktet først ved norske
+navnesøk og validerer kandidater med Open Food Facts per strekkode. Manglende
+loggbare kandidater, ugyldig svar og tjenestefeil bruker eksisterende
+Open Food Facts-navnesøk. Globalt navnesøk og selvstendig strekkodeskann
+bruker eksisterende oppslag. Release holder Kassalapp-bilder av.

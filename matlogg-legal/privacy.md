@@ -39,7 +39,7 @@ Valgfri visning av skritt, vekt og treningsøkter fra Apple Helse
 
 Produktdata
   - Nar du skanner eller aktivt slar opp et inntastet strekkodenummer som ikke finnes lokalt, sendes strekkoden til Open Food Facts for a hente produktinformasjon. For GS1 Data Matrix sendes bare produktnummeret (GTIN); dato, lotnummer og andre sporbarhetsfelt lagres eller sendes ikke.
-  - Ravaredelen fra Matvaretabellen folger med appen og sokes lokalt pa enheten. Nar du aktivt sender inn et navnesok etter merkevarer, sendes soketeksten til Open Food Facts. Sok sendes ikke for hvert tastetrykk.
+  - Ravaredelen fra Matvaretabellen folger med appen og sokes lokalt pa enheten. Nar du aktivt sender inn et navnesok etter merkevarer, kan søketeksten sendes til Open Food Facts eller via Supabase til Kassalapp, avhengig av betakonfigurasjonen. Søk sendes ikke for hvert tastetrykk.
   - Eldre, mellomlagrede strekkodetreff kan oppdateres fra Open Food Facts i bakgrunnen når de brukes. Du kan også be om oppdaterte produktdata selv. Oppdateringen sender produktnummer og teknisk tilkoblingsinformasjon.
   - Produktbilder fra eksterne kataloger kan hentes fra nettadressen i produktdataene når bildet vises og ikke finnes i lokal cache. Bildeserveren mottar IP-adressen og forespørselen om bildet. Spor Mat legger ikke kontoens innloggingstoken ved bildekallet.
   - Eksterne katalogtreff kan lagres lokalt pa enheten for raskere oppslag. Brukeropprettede produkter lagres lokalt og lastes ikke opp i denne versjonen.
@@ -76,6 +76,7 @@ Spor Mat er “offline-first”. Mat-, mål- og vektdata lagres lokalt på enhet
 Vi kan dele begrensede data med:
   - Supabase som databehandler for konto og autentisering. Database, Edge Functions, backup og opplastingssynk er del av serverplattformen, men opplastingssynk er deaktivert i dagens appversjon. Supabase brukes med en valgt EØS-region for konto og autentisering. Support og teknisk drift kan innebære behandling utenfor EØS. Supabase beskriver overføringsmekanismer og sikkerhetstiltak i sin [databehandleravtale](https://supabase.com/legal/customer-resources/data-processing-addendum) og [informasjon om dataresidens](https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq).
   - Open Food Facts for oppslag av produktdata nar du aktivt soker etter merkevarer, skanner eller slar opp et inntastet strekkodenummer, inkludert nar du ber om oppdaterte produktdata. Foresporselen inneholder soketekst eller strekkode og vanlig teknisk tilkoblingsinformasjon som IP-adresse og appens identifikasjon. Sok i den medfolgende Matvaretabellen-katalogen skjer lokalt og deles ikke med Matvaretabellen.
+  - I betabygg med Kassalapp-navnesøk aktivert sendes aktivt innsendt søketekst via Supabase til Kassalapp for å finne strekkoder. Kassalapp mottar søketeksten og teknisk tilkoblingsinformasjon fra Supabase. Appen sender ingen konto-ID, matlogg eller næringsverdier i oppslaget. Open Food Facts kan motta strekkoden for å hente næringsdata, eller søketeksten hvis det første oppslaget ikke gir brukbare treff.
   - Eventuelle leverandorer for drift (hosting/database) som behandler data pa vare vegne.
 
 Vi selger ikke persondata.

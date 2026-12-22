@@ -58,3 +58,6 @@ verify_jwt = true
 
 [functions.purge-accounts]
 verify_jwt = false
+
+[functions.product-name-search]
+verify_jwt = false
