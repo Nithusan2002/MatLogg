@@ -32,7 +32,10 @@ final class DemoMode: ObservableObject {
         guard !Task.isCancelled else { isLoading = false; return }
         isLoading = false
         #if DEBUG
-        if selectionDefaults.bool(forKey: "demoModeActive") { await selectDemo(true) }
+        if selectionDefaults.bool(forKey: "demoModeActive") {
+            let resetForCapture = ProcessInfo.processInfo.arguments.contains("--reset-demo-for-capture")
+            await selectDemo(true, reset: resetForCapture)
+        }
         #endif
         isReady = true
     }
@@ -47,7 +50,7 @@ final class DemoMode: ObservableObject {
                 let products = try await loadCatalog()
                 try Task.checkCancellation()
                 let user = AuthService(defaults: demoDefaults).activateLocalProfile()
-                let url = directory.appendingPathComponent("demo-v4.sqlite")
+                let url = directory.appendingPathComponent("demo-v6.sqlite")
                 let store = try await DemoDataset.prepare(at: url, userId: user.id, products: products, reset: reset)
                 try Task.checkCancellation()
                 if reset {
@@ -71,55 +74,67 @@ final class DemoMode: ObservableObject {
     }
 }
 
-/// A fixed OFF snapshot makes presentation data and images available offline.
+/// A small Kassalapp API snapshot keeps demo logging available offline.
 nonisolated enum DemoProductCatalog {
     private struct Entry: Decodable {
         let code: String
         let name: String
         let brand: String?
-        let imageURL: String
+        let imageURL: URL
+        let sourceURL: URL
+        let nutritionBasis: NutritionBasis
         let calories: Float
         let protein: Float
         let carbs: Float
         let fat: Float
+        let energyKj: Float?
         let saturatedFat: Float?
+        let monounsaturatedFat: Float?
+        let polyunsaturatedFat: Float?
+        let starch: Float?
+        let polyols: Float?
         let sugar: Float?
         let fiber: Float?
         let salt: Float?
-        let sodium: Float?
+
+        var matchesDeclaredProduct: Bool {
+            nutritionBasis == .per100g
+                && sourceURL.scheme == "https"
+                && sourceURL.host == "kassal.app"
+                && sourceURL.lastPathComponent.hasSuffix("-" + code)
+                && imageURL.scheme == "https"
+                && imageURL.host == "bilder.ngdata.no"
+                && imageURL.pathComponents.dropFirst().first == code
+        }
     }
 
     static func load(bundle: Bundle = .main) async throws -> [Product] {
-        let staples = try await MatvaretabellenService(bundle: bundle).fetchCommonFoods()
-        let selectedIDs: Set<String> = ["01.011", "06.525", "06.502", "05.342", "06.010", "06.069", "04.342", "06.262", "06.725", "03.481", "05.337", "06.622", "05.381", "03.139", "06.736", "06.524"]
-        let selected = staples.filter { selectedIDs.contains($0.id) }
-        guard selected.count == selectedIDs.count else { throw CocoaError(.fileReadCorruptFile) }
-        let packaged = try await BackgroundWork.run {
-            guard let url = bundle.url(forResource: "demo-openfoodfacts", withExtension: "json") else {
+        try await BackgroundWork.run {
+            guard let url = bundle.url(forResource: "demo-kassalapp", withExtension: "json") else {
                 throw CocoaError(.fileReadNoSuchFile)
             }
             let entries = try JSONDecoder().decode([Entry].self, from: Data(contentsOf: url))
-            guard !entries.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-            return try entries.map { entry in
-                guard let image = bundle.url(forResource: "demo-off-\(entry.code)", withExtension: "jpg") else {
-                    throw CocoaError(.fileReadNoSuchFile)
-                }
-                return Product(
-                    id: Product.catalogID(source: "openfoodfacts", externalID: entry.code),
+            guard !entries.isEmpty, Set(entries.map(\.code)).count == entries.count,
+                  entries.allSatisfy(\.matchesDeclaredProduct) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return entries.map { entry in
+                Product(
+                    id: Product.catalogID(source: "kassalapp", externalID: entry.code),
                     name: entry.name, brand: entry.brand, barcodeEan: entry.code,
-                    source: "openfoodfacts", caloriesPer100g: entry.calories,
+                    source: "kassalapp", caloriesPer100g: entry.calories,
                     proteinGPer100g: entry.protein, carbsGPer100g: entry.carbs,
-                    fatGPer100g: entry.fat,
-                    saturatedFatGPer100g: entry.saturatedFat, sugarGPer100g: entry.sugar,
+                    fatGPer100g: entry.fat, saturatedFatGPer100g: entry.saturatedFat,
+                    monounsaturatedFatGPer100g: entry.monounsaturatedFat,
+                    polyunsaturatedFatGPer100g: entry.polyunsaturatedFat,
+                    starchGPer100g: entry.starch, polyolsGPer100g: entry.polyols,
+                    energyKjPer100g: entry.energyKj, sugarGPer100g: entry.sugar,
                     fiberGPer100g: entry.fiber, saltGPer100g: entry.salt,
-                    sodiumMgPer100g: entry.sodium.map { Int(($0 * 1000).rounded()) },
-                    localImageData: try Data(contentsOf: image), imageUrl: entry.imageURL,
-                    nutritionSource: .openFoodFacts, imageSource: .openFoodFacts,
-                    externalID: entry.code, nutritionBasis: .per100g
+                    imageUrl: entry.imageURL.absoluteString, nutritionSource: .kassalapp, imageSource: .kassalapp,
+                    externalID: entry.code, nutritionBasis: entry.nutritionBasis
                 )
             }
         }
-        return packaged + selected.map { FoodSearchCatalog.product($0) }
     }
 }
 
@@ -178,9 +193,10 @@ nonisolated struct DemoDataset {
                     // The recorded flow adds the oats once to complete this breakfast.
                     if offset == 0 && item.productId == oatsID { continue }
                     logs.append(FoodLog(userId: userId, productId: item.productId, mealType: meal.type,
-                        amountG: item.amountG * portionScale, loggedDate: day, loggedTime: time,
+                        amountG: item.amountG * portionScale, nutritionSource: item.nutritionSource, loggedDate: day, loggedTime: time,
                         calories: item.calories * portionScale, proteinG: item.proteinG * portionScale,
-                        carbsG: item.carbsG * portionScale, fatG: item.fatG * portionScale))
+                        carbsG: item.carbsG * portionScale, fatG: item.fatG * portionScale,
+                        additionalNutrition: item.additionalNutrition?.scaled(by: Double(portionScale))))
                 }
             }
             try store.saveLogs(logs)
@@ -191,15 +207,14 @@ nonisolated struct DemoDataset {
                 try store.saveWeightEntry(WeightEntry(userId: userId, date: day, weightKg: 74 + Double(offset) * 0.008 + Double(offset % 5 - 2) * 0.08))
             }
         }
-        let favoriteCodes: Set<String> = ["7044416013141", "7038010053368", "7039010016322", "7038010054471", "06.525", "05.342", "04.342", "03.481"]
+        let favoriteCodes: Set<String> = ["7044416013141", "7038010053368", "7039010016322", "7038010054471", "7038010045073", "7041614007378", "7035620087509", "7039610012977"]
         for product in chosen where favoriteCodes.contains(product.externalID ?? "") {
             try store.toggleFavorite(userId: userId, productId: product.id)
         }
-        let photos = try mealPhotos()
         for (index, meal) in meals.prefix(8).enumerated() {
             let created = today.addingTimeInterval(-Double(index + 1) * 86400)
             try store.saveSavedMeal(SavedMeal(userId: userId, name: meal.name,
-                suggestedMealType: meal.type, items: meal.items, localImageData: photos[index],
+                suggestedMealType: meal.type, items: meal.items,
                 createdAt: created, updatedAt: created))
         }
     }
@@ -210,16 +225,7 @@ nonisolated struct DemoDataset {
         let items: [SavedMealItem]
     }
 
-    private static func mealPhotos() throws -> [Int: Data] {
-        try Dictionary(uniqueKeysWithValues: [(0, "demo-meal-yoghurt"), (4, "demo-meal-salmon")].map { index, name in
-            guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") else {
-                throw CocoaError(.fileReadNoSuchFile)
-            }
-            return (index, try Data(contentsOf: url))
-        })
-    }
-
-    /// Amounts refer to the exact catalog food, including cooked rice, meat and potatoes.
+    /// Use the declared amount for packaged ingredients, including the raw weight of meat or fish.
     private static func menu(products: [Product]) throws -> [Meal] {
         func meal(_ name: String, _ type: String, _ ingredients: [(String, Float)]) throws -> Meal {
             let items = try ingredients.enumerated().map { index, ingredient in
@@ -231,20 +237,40 @@ nonisolated struct DemoDataset {
                 return SavedMealItem(productId: product.id, productName: product.name, amountG: amount,
                     calories: product.caloriesPer100g * scale, proteinG: product.proteinGPer100g * scale,
                     carbsG: product.carbsGPer100g * scale, fatG: product.fatGPer100g * scale,
+                    additionalNutrition: product.additionalNutrition(forAmount: amount),
                     nutritionSource: product.nutritionSource, sortIndex: index)
             }
             return Meal(name: name, type: type, items: items)
         }
         return try [
-            meal("Yoghurt med havre og bær", "frokost", [("01.011", 200), ("7044416013141", 60), ("06.502", 75), ("06.525", 100)]),
-            meal("Grovbrød med ost", "frokost", [("05.342", 120), ("7038010053368", 40), ("06.010", 50)]),
-            meal("Matpakke med makrell", "lunsj", [("05.342", 120), ("7039010016322", 80), ("06.010", 50), ("06.622", 150)]),
-            meal("Knekkebrød med ost", "lunsj", [("7300400129459", 48), ("7038010053368", 40), ("06.069", 100), ("06.525", 120)]),
-            meal("Laks med poteter", "middag", [("04.342", 180), ("06.262", 300), ("06.725", 150)]),
-            meal("Kylling med ris", "middag", [("03.481", 180), ("05.337", 250), ("06.725", 150), ("06.524", 70)]),
-            meal("Fredagstaco", "middag", [("05.381", 100), ("03.139", 120), ("7038010053368", 25), ("06.069", 80), ("06.736", 50), ("06.524", 60)]),
-            meal("Cottage cheese med bær", "snacks", [("7038010054471", 150), ("06.502", 75), ("7036110008844", 20)]),
-            meal("Turpause med Kvikk Lunsj", "snacks", [("7622210816672", 47), ("06.622", 150)])
+            meal("Yoghurt med havre og granateple", "frokost", [
+                ("7038010045073", 200), ("7044416013141", 60), ("7392104019938", 100), ("7036110008844", 20)
+            ]),
+            meal("Fullkornsbrød med ost", "frokost", [
+                ("7041614007378", 110), ("7038010053368", 35), ("7038010045073", 100)
+            ]),
+            meal("Matpakke med makrell", "lunsj", [
+                ("7041614007378", 120), ("7039010016322", 80), ("7392104019938", 150)
+            ]),
+            meal("Knekkebrød med ost", "lunsj", [
+                ("7300400129459", 55), ("7038010053368", 40), ("7038010054471", 120)
+            ]),
+            meal("Laks med fullkornsbrød", "middag", [
+                ("7035620087509", 200), ("7041614007378", 150), ("7038010045073", 80), ("7392104019938", 100)
+            ]),
+            meal("Kylling i pitabrød", "middag", [
+                ("7039610012977", 220), ("5701014063658", 160), ("7038010045073", 80), ("7392104019938", 100)
+            ]),
+            meal("Fylt pita med kylling og ost", "middag", [
+                ("7039610012977", 180), ("5701014063658", 130), ("7038010053368", 45),
+                ("7038010045073", 60), ("7392104019938", 80), ("7036110008844", 20)
+            ]),
+            meal("Cottage cheese med granateple", "snacks", [
+                ("7038010054471", 150), ("7392104019938", 75), ("7036110008844", 20)
+            ]),
+            meal("Turpause med Kvikk Lunsj", "snacks", [
+                ("7622210816672", 47), ("7038010045073", 150), ("7392104019938", 80)
+            ])
         ]
     }
 }

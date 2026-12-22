@@ -14,11 +14,7 @@ nonisolated struct FoodSearchRowPresentation {
         let kind: String
         if product.source == "user" { kind = "Egen matvare" }
         else { kind = product.kind == .genericFood ? "Generell matvare" : "Pakkevare" }
-        let source = switch product.nutritionSource {
-        case .matvaretabellen: "Matvaretabellen"
-        case .openFoodFacts: "Open Food Facts"
-        case .user: "Brukeroppgitt"
-        }
+        let source = product.nutritionSource.displayName
         kindTitle = kind
         sourceTitle = source
         provenance = "\(kind) · \(source)"

@@ -69,7 +69,8 @@ struct MatLoggContent: View {
         nameSearchAPI = APIService()
         #endif
         let searchRepository = DefaultFoodSearchRepository(
-            products: databaseService, catalog: MatvaretabellenService(), remote: nameSearchAPI, recentFoods: databaseService
+            products: databaseService, catalog: MatvaretabellenService(), remote: nameSearchAPI, recentFoods: databaseService,
+            includesExternalCatalogs: !isDemo
         )
         foodSearchRepository = searchRepository
         let quickChoicesRepository: any FoodSearchRepository

@@ -106,7 +106,7 @@ final class ProgressHubUITests: XCTestCase {
         let originalWeek = range.label
         app.buttons["progress-period-day"].tap()
         XCTAssertNotEqual(range.label, originalWeek)
-        XCTAssertFalse(nutrition.exists)
+        XCTAssertTrue(nutrition.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["progress-week-title"].exists)
         let distribution = app.staticTexts["progress-day-macro-distribution"]
         XCTAssertTrue(distribution.waitForExistence(timeout: 5))
@@ -137,16 +137,17 @@ final class ProgressHubUITests: XCTestCase {
             XCTAssertTrue(nutrition.waitForExistence(timeout: 5))
             if !nutrition.isHittable { app.swipeUp() }
             nutrition.tap()
-            XCTAssertTrue(app.navigationBars["Dagstall"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Mat og næring"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.staticTexts[periodLabel].exists)
-            XCTAssertTrue(app.staticTexts["Registrert i Spor Mat"].exists)
-            let loggedDays = app.descendants(matching: .any).matching(identifier: "nutrition-day-total")
-            XCTAssertTrue(loggedDays.firstMatch.exists)
-            XCTAssertTrue(loggedDays.firstMatch.label.contains("kcal"))
-            XCTAssertTrue(loggedDays.firstMatch.label.contains("Karbohydrater"))
-            capture("Mat og næring – dagstall for " + period, app)
-            XCTAssertFalse(app.staticTexts["Ingen registreringer"].exists)
-            app.buttons["Ferdig"].tap()
+            let metric = app.buttons["progress-nutrition-metric"]
+            XCTAssertTrue(metric.waitForExistence(timeout: 5))
+            metric.tap()
+            app.buttons["Protein"].tap()
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "g registrert")).firstMatch.exists)
+            let day = app.buttons["progress-nutrition-day"]
+            XCTAssertTrue(day.exists)
+            capture("Mat og næring – " + period, app)
+            app.navigationBars["Mat og næring"].buttons.firstMatch.tap()
             XCTAssertEqual(range.label, periodLabel)
         }
         app.swipeDown()
@@ -308,10 +309,10 @@ final class ProgressHubUITests: XCTestCase {
         }
         XCTAssertTrue(dailyTotals.isHittable && tapPoint.screenPoint.y < visibleBottom)
         tapPoint.tap()
-        XCTAssertTrue(app.navigationBars["Dagstall"].waitForExistence(timeout: 5))
-        let row = app.descendants(matching: .any).matching(identifier: "nutrition-day-total").firstMatch
-        XCTAssertTrue(row.isHittable)
-        XCTAssertTrue(app.buttons["Ferdig"].isHittable)
+        XCTAssertTrue(app.navigationBars["Mat og næring"].waitForExistence(timeout: 5))
+        let metric = app.buttons["progress-nutrition-metric"]
+        for _ in 0..<5 where !metric.isHittable { app.swipeUp() }
+        XCTAssertTrue(metric.isHittable)
         capture("Mat og næring – dagstall med stor tekst", app)
     }
 

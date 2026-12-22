@@ -621,6 +621,11 @@ nonisolated private enum OpenFoodFactsParser {
             carbsGPer100g: Float(completeNutrition.carbohydrates),
             fatGPer100g: Float(completeNutrition.fat),
             saturatedFatGPer100g: nutritionGrams(nutriments?.saturatedFat100g),
+            monounsaturatedFatGPer100g: nutritionGrams(nutriments?.monounsaturatedFat100g),
+            polyunsaturatedFatGPer100g: nutritionGrams(nutriments?.polyunsaturatedFat100g),
+            starchGPer100g: nutritionGrams(nutriments?.starch100g),
+            polyolsGPer100g: nutritionGrams(nutriments?.polyols100g),
+            energyKjPer100g: (nutriments?.energyKj100g?.value).flatMap { (0...50_000).contains($0) ? Float($0) : nil },
             sugarGPer100g: nutritionGrams(nutriments?.sugars100g),
             fiberGPer100g: nutritionGrams(nutriments?.fiber100g),
             saltGPer100g: nutritionGrams(nutriments?.salt100g),
@@ -960,6 +965,11 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
     let carbs100g: Double?
     let fat100g: Double?
     let saturatedFat100g: FlexibleDouble?
+    var monounsaturatedFat100g: FlexibleDouble? = nil
+    var polyunsaturatedFat100g: FlexibleDouble? = nil
+    var starch100g: FlexibleDouble? = nil
+    var polyols100g: FlexibleDouble? = nil
+    var energyKj100g: FlexibleDouble? = nil
     let sugars100g: FlexibleDouble?
     let fiber100g: FlexibleDouble?
     let salt100g: FlexibleDouble?
@@ -970,6 +980,11 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
     var carbsPrepared100g: Double? = nil
     var fatPrepared100g: Double? = nil
     var saturatedFatPrepared100g: FlexibleDouble? = nil
+    var monounsaturatedFatPrepared100g: FlexibleDouble? = nil
+    var polyunsaturatedFatPrepared100g: FlexibleDouble? = nil
+    var starchPrepared100g: FlexibleDouble? = nil
+    var polyolsPrepared100g: FlexibleDouble? = nil
+    var energyKjPrepared100g: FlexibleDouble? = nil
     var sugarsPrepared100g: FlexibleDouble? = nil
     var fiberPrepared100g: FlexibleDouble? = nil
     var saltPrepared100g: FlexibleDouble? = nil
@@ -982,6 +997,11 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
             carbs100g: carbsPrepared100g,
             fat100g: fatPrepared100g,
             saturatedFat100g: saturatedFatPrepared100g,
+            monounsaturatedFat100g: monounsaturatedFatPrepared100g,
+            polyunsaturatedFat100g: polyunsaturatedFatPrepared100g,
+            starch100g: starchPrepared100g,
+            polyols100g: polyolsPrepared100g,
+            energyKj100g: energyKjPrepared100g,
             sugars100g: sugarsPrepared100g,
             fiber100g: fiberPrepared100g,
             salt100g: saltPrepared100g,
@@ -995,6 +1015,11 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
         case carbs100g = "carbohydrates_100g"
         case fat100g = "fat_100g"
         case saturatedFat100g = "saturated-fat_100g"
+        case monounsaturatedFat100g = "monounsaturated-fat_100g"
+        case polyunsaturatedFat100g = "polyunsaturated-fat_100g"
+        case starch100g = "starch_100g"
+        case polyols100g = "polyols_100g"
+        case energyKj100g = "energy-kj_100g"
         case salt100g = "salt_100g"
         case sugars100g = "sugars_100g"
         case fiber100g = "fiber_100g"
@@ -1004,6 +1029,11 @@ nonisolated private struct OpenFoodFactsNutriments: Codable {
         case carbsPrepared100g = "carbohydrates_prepared_100g"
         case fatPrepared100g = "fat_prepared_100g"
         case saturatedFatPrepared100g = "saturated-fat_prepared_100g"
+        case monounsaturatedFatPrepared100g = "monounsaturated-fat_prepared_100g"
+        case polyunsaturatedFatPrepared100g = "polyunsaturated-fat_prepared_100g"
+        case starchPrepared100g = "starch_prepared_100g"
+        case polyolsPrepared100g = "polyols_prepared_100g"
+        case energyKjPrepared100g = "energy-kj_prepared_100g"
         case saltPrepared100g = "salt_prepared_100g"
         case sugarsPrepared100g = "sugars_prepared_100g"
         case fiberPrepared100g = "fiber_prepared_100g"

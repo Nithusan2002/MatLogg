@@ -10,13 +10,16 @@ extension LocalStore {
         try readRows(sql: "SELECT json FROM products WHERE id = ? LIMIT 1;", values: [.text(id.uuidString)]) { try $0.decode(Product.self) }.first
     }
 
-    func getProducts(_ ids: Set<UUID>) throws -> [UUID: Product] {
+    func getProducts(_ ids: Set<UUID>, visibleTo owner: UUID? = nil) throws -> [UUID: Product] {
         guard !ids.isEmpty else { return [:] }
         let ordered = ids.sorted { $0.uuidString < $1.uuidString }
         let queries = stride(from: 0, to: ordered.count, by: 400).map { start in
             let batch = Array(ordered[start..<min(start + 400, ordered.count)])
             let placeholders = Array(repeating: "?", count: batch.count).joined(separator: ",")
-            return SQLiteReadQuery(sql: "SELECT id, json FROM products WHERE id IN (\(placeholders));", values: batch.map { .text($0.uuidString) })
+            let scope = owner == nil ? "" : " AND (storageKind = 'catalog' OR ownerUserId = ?)"
+            let values: [SQLiteReadValue] = batch.map { .text($0.uuidString) }
+            return SQLiteReadQuery(sql: "SELECT id, json FROM products WHERE id IN (\(placeholders))\(scope);",
+                                   values: values + (owner.map { [.text($0.uuidString)] } ?? []))
         }
         let rows = try readRows(queries: queries) { row in
             (try row.uuid(0), try row.decode(Product.self, column: 1))

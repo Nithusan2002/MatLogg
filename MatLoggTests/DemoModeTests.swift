@@ -1,30 +1,26 @@
 import Foundation
-import ImageIO
 import Testing
 @testable import MatLogg
 
 struct DemoModeTests {
-    @MainActor @Test func demoBarcodeRefreshKeepsBundledImageAndNeverNeedsRemoteData() async throws {
+    @MainActor @Test func demoBarcodeUsesLocalKassalappDataAndExactImageLink() async throws {
         let catalog = try await DemoProductCatalog.load()
-        let expected = try #require(catalog.first { $0.barcodeEan == "7044416013141" })
         var loads = 0
         let repo = DemoBarcodeLookupRepository(loadCatalog: { loads += 1; return catalog })
-        let cached = try #require(await repo.cached(barcode: "7044416013141", owner: UUID()))
-        let refreshed = try #require(try await repo.refresh(cached, manually: false))
-        let manual = try #require(try await repo.refresh(cached, manually: true))
-        #expect(cached.localImageData == expected.localImageData && cached.localImageData != nil)
-        #expect(refreshed.localImageData == expected.localImageData && manual.localImageData == expected.localImageData)
-        #expect(refreshed.name == expected.name && refreshed.caloriesPer100g == expected.caloriesPer100g)
+        let oats = try await repo.fetch(barcode: "7044416013141")
+        #expect(oats.nutritionSource == .kassalapp)
+        #expect(oats.caloriesPer100g == 370)
+        #expect(oats.energyKjPer100g == 1550)
+        #expect(oats.monounsaturatedFatGPer100g == 2.6)
+        #expect(oats.polyunsaturatedFatGPer100g == 2.4)
+        #expect(oats.saltGPer100g == 0)
+        #expect(oats.imageUrl == "https://bilder.ngdata.no/7044416013141/kmh/large.jpg")
+        #expect(try await repo.refresh(oats, manually: false) == nil)
         let peanutButter = try #require(try await repo.cached(barcode: "7036110008844", owner: nil))
-        let updatedPeanutButter = try #require(try await repo.refresh(peanutButter, manually: true))
-        for product in [peanutButter, updatedPeanutButter] {
-            #expect(product.saturatedFatGPer100g == 8)
-            #expect(product.sugarGPer100g == 9)
-            #expect(product.fiberGPer100g == 8)
-            #expect(product.saltGPer100g == 0.59)
-        }
+        #expect(peanutButter.saturatedFatGPer100g == 8)
+        #expect(peanutButter.fiberGPer100g == 8)
+        #expect(peanutButter.saltGPer100g == 0.6)
         #expect(loads == 1)
-        #expect(try await repo.cached(barcode: "1000000000000", owner: nil) == nil)
         await #expect(throws: BarcodeLookupFailure.notFound) { _ = try await repo.fetch(barcode: "1000000000000") }
     }
 
@@ -44,34 +40,23 @@ struct DemoModeTests {
         }
     }
 
-    @Test func bundledCatalogHasStableIdentityNutritionAndDecodableProductImages() async throws {
+    @Test func bundledCatalogOnlyContainsKassalappProducts() async throws {
         let products = try await DemoProductCatalog.load()
         let reloaded = try await DemoProductCatalog.load()
-        #expect(products.count == 23)
-        #expect(products.filter { $0.source == "matvaretabellen" }.count == 16)
-        #expect(!products.contains { $0.externalID == "7038010045073" })
-        let yoghurt = try #require(products.first { $0.externalID == "01.011" })
-        #expect(yoghurt.nutritionSource == .matvaretabellen)
-        #expect(yoghurt.fatGPer100g == 3.4)
+        #expect(products.count == 13)
         #expect(Set(products.map(\.id)).count == products.count)
         #expect(products.map(\.id) == reloaded.map(\.id))
         for product in products {
             #expect(product.nutritionBasis == .per100g)
-            if product.source == "matvaretabellen" {
-                #expect(product.nutritionSource == .matvaretabellen)
-                #expect(product.isVerified)
-                continue
-            }
-            #expect(product.source == "openfoodfacts")
-            #expect(product.nutritionSource == .openFoodFacts)
-            #expect(product.imageSource == .openFoodFacts)
-            #expect(product.nutritionBasis == .per100g)
-            #expect(!product.isVerified)
+            #expect(product.source == "kassalapp")
+            #expect(product.nutritionSource == .kassalapp)
+            #expect(product.imageSource == .kassalapp)
             #expect(product.externalID == product.barcodeEan)
             #expect(product.caloriesPer100g > 0)
-            let data = try #require(product.localImageData)
-            let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
-            #expect(CGImageSourceCreateImageAtIndex(source, 0, nil) != nil)
+            #expect(product.localImageData == nil)
+            let url = try #require(product.imageUrl.flatMap(URL.init(string:)))
+            #expect(url.host == "bilder.ngdata.no")
+            #expect(url.pathComponents.dropFirst().first == product.barcodeEan)
         }
     }
 
@@ -86,14 +71,14 @@ struct DemoModeTests {
         let demoOwner = UUID()
         let demo = try await DemoDataset.prepare(at: url, userId: demoOwner, products: try await DemoProductCatalog.load())
         let initialCount = try demo.loadAllLogs(userId: demoOwner).count
-        #expect(initialCount > 400)
+        #expect(initialCount > 350)
         #expect(try demo.loadAllLogs(userId: owner).isEmpty)
         #expect(try !demo.loadSummary(userId: demoOwner, date: Date()).logs.isEmpty)
         #expect(try demo.loadSavedMeals(userId: demoOwner).count == 8)
         #expect(try demo.getWaterGlasses(userId: demoOwner).count > 200)
         let meals = try demo.loadSavedMeals(userId: demoOwner)
         #expect(meals.allSatisfy { $0.items.count >= 3 })
-        #expect(meals.contains { $0.name == "Fredagstaco" && $0.items.count == 6 })
+        #expect(meals.contains { $0.name == "Fylt pita med kylling og ost" && $0.items.count == 6 })
         let catalog = try await DemoProductCatalog.load()
         for meal in meals {
             for item in meal.items {
@@ -111,18 +96,20 @@ struct DemoModeTests {
         for log in try demo.loadAllLogs(userId: demoOwner) {
             let product = try #require(catalog.first { $0.id == log.productId })
             #expect(abs(log.calories - product.caloriesPer100g * log.amountG / 100) < 0.001)
+            #expect(log.nutritionSource == product.nutritionSource)
+            let fiber = log.additionalNutrition?.fiber ?? 0
+            let expected = product.additionalNutrition(forAmount: log.amountG)?.fiber ?? 0
+            #expect(abs(fiber - expected) < 0.0001)
         }
         let oats = try #require(catalog.first { $0.externalID == "7044416013141" })
         #expect(!today.contains { $0.productId == oats.id })
+        let allLogs = try demo.loadAllLogs(userId: demoOwner)
+        #expect(allLogs.contains { ($0.additionalNutrition?.fiber ?? 0) > 0 })
+        #expect(allLogs.contains { ($0.additionalNutrition?.saturatedFat ?? 0) > 0 })
+        #expect(allLogs.contains { $0.additionalNutrition?.fiber == nil })
         let yesterday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: Date()))
         #expect(try Set(demo.loadSummary(userId: demoOwner, date: yesterday).logs.map(\.mealType)) == Set(["frokost", "lunsj", "middag", "snacks"]))
-        let pictured = meals.filter { $0.localImageData != nil }
-        #expect(Set(pictured.map(\.name)) == Set(["Yoghurt med havre og bær", "Laks med poteter"]))
-        for meal in pictured {
-            let data = try #require(meal.localImageData)
-            let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
-            #expect(CGImageSourceCreateImageAtIndex(source, 0, nil) != nil)
-        }
+        #expect(meals.allSatisfy { $0.localImageData == nil })
         let weight = WeightEntry(userId: demoOwner, date: Date(), weightKg: 99)
         let previousWeight = try demo.getWeightEntries(userId: demoOwner).first { Calendar.current.isDate($0.date, inSameDayAs: weight.date) }
         try demo.saveWeightEntry(weight)
@@ -136,7 +123,7 @@ struct DemoModeTests {
         #expect(try reopened.getWeightEntries(userId: demoOwner).contains { $0.id == savedWeightID && $0.weightKg == 99 })
         await #expect(throws: (any Error).self) {
             _ = try await DemoDataset.prepare(at: url, userId: demoOwner,
-                products: catalog.filter { $0.externalID != "04.342" }, reset: true)
+                products: catalog.filter { $0.externalID != "7035620087509" }, reset: true)
         }
         #expect(try reopened.getWeightEntries(userId: demoOwner).contains { $0.id == savedWeightID && $0.weightKg == 99 })
         let reset = try await DemoDataset.prepare(at: url, userId: demoOwner, products: try await DemoProductCatalog.load(), reset: true)

@@ -9,7 +9,6 @@ struct ProgressWeekCard: View {
     let onOpenHealthSettings: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var showsDayTotals = false
     private let norwegian = Locale(identifier: "nb_NO")
     private let summaryWidth: CGFloat = 120
     private let columnSpacing: CGFloat = 4
@@ -37,9 +36,6 @@ struct ProgressWeekCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(AppColors.deepInk)
-        .sheet(isPresented: $showsDayTotals) {
-            NutritionDayTotalsSheet(periodLabel: progress.dateRange.label, days: progress.overview.recordedDays)
-        }
     }
 
     private func content(_ overview: ProgressWeekOverview, stacked: Bool) -> some View {
@@ -88,8 +84,8 @@ struct ProgressWeekCard: View {
 
     @ViewBuilder private func nutritionRow(_ overview: ProgressWeekOverview, stacked: Bool) -> some View {
         if let total = overview.totalCalories, let average = overview.averageCalories {
-            Button {
-                showsDayTotals = true
+            NavigationLink {
+                ProgressNutritionDetailView(source: progress)
             } label: {
                 row(stacked: stacked) {
                     summary(.nutrition, value: "\(format(total)) kcal",
@@ -102,7 +98,7 @@ struct ProgressWeekCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("progress-hub-nutrition-daily-totals")
-            .accessibilityHint("Vis dagstall")
+            .accessibilityHint("Se mat og næring")
         } else {
             row(stacked: stacked) {
                 summary(.nutrition, caption: progress.isLoading ? "Henter mat …" :

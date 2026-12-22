@@ -215,6 +215,10 @@ class DatabaseService: FoodLoggingDraftRepository, WaterRepository, ProfileDataE
         try await perform { try $0.getProducts(ids) }
     }
     
+    func getProducts(_ ids: Set<UUID>, visibleTo owner: UUID) async throws -> [UUID: Product] {
+        try await perform { try $0.getProducts(ids, visibleTo: owner) }
+    }
+
     func getProductByBarcode(_ barcode: String, ownerUserId: UUID?) async throws -> Product? {
         try await perform { try $0.getProductByBarcode(barcode, ownerUserId: ownerUserId) }
     }

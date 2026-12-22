@@ -8,14 +8,10 @@ final class LandingCaptureUITests: XCTestCase {
                           "Presentation capture must be explicitly enabled on a dedicated simulator.")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-demoModeActive", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryM"]
+        app.launchArguments = ["-demoModeActive", "YES", "--reset-demo-for-capture",
+                               "-appAppearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryM"]
         app.launch()
         XCTAssertTrue(app.buttons["Hjem"].firstMatch.waitForExistence(timeout: 30))
-        app.buttons["Profil"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Tilbakestill demodata"].waitForExistence(timeout: 10))
-        app.buttons["Tilbakestill demodata"].tap()
-        app.buttons["Tilbakestill"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Hjem"].firstMatch.waitForExistence(timeout: 20))
         app.buttons["Hjem"].firstMatch.tap()
         capture("home", app)
 
@@ -23,7 +19,7 @@ final class LandingCaptureUITests: XCTestCase {
         XCTAssertTrue(app.buttons["food-search-saved-meals"].waitForExistence(timeout: 10))
         capture("search", app)
         app.buttons["food-search-saved-meals"].tap()
-        XCTAssertTrue(app.staticTexts["Yoghurt med havre og bær"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Yoghurt med havre og granateple"].firstMatch.waitForExistence(timeout: 10))
         capture("meals", app)
         app.buttons["Lukk"].firstMatch.tap()
         app.buttons["Hjem"].firstMatch.tap()
@@ -59,7 +55,7 @@ final class LandingCaptureUITests: XCTestCase {
         search.tap()
         search.typeText("lettkokte havregryn")
         if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
-        let oats = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'havregryn' AND label CONTAINS 'Open Food Facts'")).firstMatch
+        let oats = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'havregryn' AND label CONTAINS 'Kassalapp'")).firstMatch
         XCTAssertTrue(oats.waitForExistence(timeout: 10))
         let searchResults = app.collectionViews.firstMatch
         searchResults.swipeUp()
