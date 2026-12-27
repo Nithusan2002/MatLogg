@@ -308,3 +308,19 @@ oppdatering via intern TestFlight.
 
 Ekstern TestFlight med butikkbildene krever avklart bruksrett og
 oppdatert informasjon om bildeoppslag til testerne.
+
+### Kandidat 2.0 (11) for ekstern TestFlight
+
+**Bruksrett til butikkbildene er uavklart.** Kandidaten er klargjort
+lokalt med bilder, og oppsett og informasjon til testerne om de
+automatiske bildeoppslagene må gjennomgås før ekstern distribusjon.
+
+Arkivet ble bygget fra appkoden i `0311798` med `MatLogg` og `Release`,
+Supabase Staging, buildnummer `11` og begge Kassalapp-flaggene satt til
+`YES`. Signatur og arkivets innstillinger ble verifisert. Staging ga
+riktig bildelenke for seks av seks kontrollerte strekkoder. Den manuelle
+iPhone-verifiseringen ovenfor gjelder build 10.
+
+Ved godkjent ekstern test brukes vanlig App Store Connect-distribusjon
+fra Xcode og en ekstern TestFlight-gruppe. Standard App Store-bygg har
+`KASSALAPP_PRODUCT_IMAGES=NO`.
