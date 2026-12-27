@@ -32,6 +32,34 @@ matlogging fungerer fra den lokale katalogen. Bruk en dedikert simulator
 ved presentasjonsopptak. Opptaksflagget nullstiller bare demodatabasen.
 
 
+## Produktkatalog og eksterne API-er
+
+Velg testene for den berørte kallstien. Bruk syntetiske responser ved
+HTTP-grensen og repository-stubber for brukerflyt og lokal fallback.
+
+| Område | Eksisterende tester på `main` |
+| --- | --- |
+| Responsmapping, manglende og valgfrie næringsverdier, tilberedning og kilde | [APIServiceTests](../MatLoggTests/APIServiceTests.swift) og [ProductSearchTests](../MatLoggTests/ProductSearchTests.swift) |
+| Timeout, 429, `Retry-After`, tjenestefeil og kansellering | [ProductNameSearchRetryTests](../MatLoggTests/ProductNameSearchRetryTests.swift) |
+| Lokal prioritet, cachealder, revalidering, fallback og deduplisering | [ProductSearchTests](../MatLoggTests/ProductSearchTests.swift) og [FoodSearchLoadingTests](../MatLoggTests/FoodSearchLoadingTests.swift) |
+| Strekkodeformat og kontrollsiffer | [ProductBarcodeParserTests](../MatLoggTests/ProductBarcodeParserTests.swift) |
+| SQLite-eierskap, næringshistorikk og fravær av synkhendelser ved katalogoppdatering | [BarcodeCatalogStorageTests](../MatLoggTests/BarcodeCatalogStorageTests.swift) |
+
+Ved kontraktsendring, bruk representative fixtures mot leverandørens
+dokumenterte format. Velg tilfellene som berøres, for eksempel tomt treff,
+feil produktidentitet, manglende felt, faktisk null, ukjent enhet eller
+ugyldig JSON. Ved endret fallback, retry eller caching, sjekk resultat
+og antall kall, også der flere oppslag deler en forespørsel.
+
+TestFlight-grenen `codex/kassalapp-testflight-search` har i tillegg
+`KassalappNameSearchTests` og Deno-testen
+`supabase/functions/tests/product-name-search.test.ts` for betaens
+navnesøk. Bruk dem fra den aktuelle beta-kandidaten. Ved endret
+gatewaykontrakt eller kvote, velg relevante lokale Supabase-kontroller
+nedenfor. En eventuell kontroll mot en faktisk leverandør kjøres separat
+i et dedikert testmiljø med syntetiske data. Registrer hvilket miljø og
+hvilken kontrakt testen bekrefter.
+
 ## Måling av testdekning
 
 Kjør fra repo-roten med Deno 2.5.4 og en dedikert QA-simulator:

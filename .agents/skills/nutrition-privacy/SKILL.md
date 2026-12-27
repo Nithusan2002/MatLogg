@@ -15,6 +15,13 @@ Kalori- og makromål er veiledende produktberegninger, ikke diagnose eller behan
 
 Minimer innsamling og logging av person-, helse- og vektdata. Sjekk formål, samtykke, lokal/ekstern lagring, sletting, eksport og tredjepartsdeling. Endringer i faktisk databruk må gjenspeiles i brukergrensesnitt og juridisk tekst før release.
 
+## Produktidentitet, næringsgrunnlag og kildebruk
+
+- Valider identifikatoren ved oppslagsgrensen etter forventet format, inkludert GTIN-kontrollsiffer der det gjelder. Kontroller at returnert identitet, variant og pakning matcher varen før kilder kombineres. Navnelikhet alene er utilstrekkelig for næringsmatching.
+- Dokumenter enhet, grunnlag og eventuell konvertering fra kilden. Hold kcal og kJ, per 100 g og per 100 ml, samt vare som solgt og ferdig tilberedt fra hverandre. Skill porsjon fra pakningsmengde. Konverter mellom masse og volum bare ved dokumentert grunnlag for varen.
+- Skill faktiske nullverdier fra manglende, ugyldige og usikre verdier. Ved kildekonflikt, undersøk identitet, enhet og grunnlag mot dokumenterte kilder eller emballasje før et valg gjøres. Bevar kilde og eventuelle revisjonsopplysninger for feltene som brukes. Se `offline-sync` for lagret historikk.
+- Kontroller vilkår for data og bilder hver for seg, inkludert kreditering, opplysning om bearbeiding og eventuell viderebruk ved kildesammenslåing. Bruk leverandørlenkene i `docs/specs/06-api-endpoints.md`. Avklar vilkår som påvirker foreslått bruk før implementering.
+
 ## Apple Helse
 
 Skill mellom lesing fra Helse og eksport av egne registreringer:
