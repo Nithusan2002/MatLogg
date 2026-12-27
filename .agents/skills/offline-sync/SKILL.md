@@ -1,6 +1,6 @@
 ---
 name: offline-sync
-description: Utform og endre lokal lagring, synkkø, event-format, retry, idempotens og konfliktregler mellom iOS og backend.
+description: Utform og endre lokal lagring, katalogcache, synkkø, event-format, retry, idempotens og konfliktregler mellom iOS og backend.
 ---
 
 # Offline-first og synk
@@ -29,3 +29,9 @@ bevare feilkontrakten. Cachefallback krever dokumentert, testet alternativ kilde
 Ved oppdeling beholder LocalStore eierskap til tilkobling/kø/transaksjoner;
 bevar atomisk domene-, synk- og eventuell Helse-outbox-skriving. Verifiser berørte
 feilbaner, opprydding og rollback uten å endre skjema eller eventformat implisitt.
+
+## Lokal produktkatalog og cache
+
+- Les oppslagsflyten i produktdelen av `docs/specs/06-api-endpoints.md` og berørte repositories og LocalStore-metoder. Bevar lokal prioritet og eierskap. Ved endring av cachepolicy, dokumenter nøkkel og omfang, ferskhet, revalidering, invalidasjon og hva brukeren får ved nett- eller cachefeil.
+- Hold gjenoppbyggbare katalogdata adskilt fra egendefinerte produkter og historiske næringssnapshots. En katalogoppdatering skal bevare private overstyringer, historiske loggverdier og skillet mellom katalogskriving og domenesynk. Velg målrettede lagrings- og feiltester fra `sources_of_truth.testing_and_release`.
+- Ved en eventuell delt katalogcache, avklar datagrunnlag med `nutrition-privacy` og tilgang, kvoter og serverkontrakt med `backend-api`. Avgrens hvilke katalogdata som kan deles, hvordan de foreldes, og hvordan lokale oppslag fungerer når serveren er utilgjengelig.
