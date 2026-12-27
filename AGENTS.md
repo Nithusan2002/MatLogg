@@ -52,8 +52,8 @@ Velg skills etter lagene og risikoene som faktisk berøres. Les hver skill og ue
 | Ny funksjon, endret scope eller større brukerflyt | `product-review` før implementering |
 | Visuell retning, brukerflyt, UX-tekst, skjermkritikk eller designsystem | `product-design` før implementering |
 | SwiftUI, navigasjon, state, tilgjengelighet eller iOS-tester | `ios-swiftui` |
-| Lokal lagring, event queue, konfliktregler eller synkformat | `offline-sync` |
-| Supabase, Edge Functions, RLS, legacy NestJS/Prisma, auth, API-kontrakter eller databaseendringer | `backend-api` |
+| Lokal lagring, lokal katalogcache, event queue, konfliktregler eller synkformat | `offline-sync` |
+| Eksterne API-integrasjoner, Supabase, Edge Functions, RLS, legacy NestJS/Prisma, auth, API-kontrakter eller databaseendringer | `backend-api` |
 | Ernæringsdata, måleenheter, målberegning, personvern eller helserelatert språk | `nutrition-privacy` |
 | Nye funksjoner, sikkerhetskritiske endringer, pilot eller release | `qa-release` etter relevante fag-skills |
 | Risikokritiske kodeendringer eller eksplisitt ønske om uavhengig verifisering | `proof-agent` etter implementering, egengjennomgang og målrettede tester |

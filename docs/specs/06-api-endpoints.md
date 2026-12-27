@@ -187,6 +187,41 @@ informasjon om aktive sesjoner.
 
 ## 6.3 Product Endpoints
 
+### Gjeldende katalogflyt på `main`
+
+- Strekkodeoppslag bruker SQLite først. Ved behov slår iOS opp direkte i Open
+  Food Facts via `GET /api/v3/product/{ean}`. Gyldige treff kan lagres lokalt,
+  og eldre katalogtreff kan revalideres. Se `BarcodeLookupRepository.swift`
+  under iOS-tjenestene i prosjektmanifestet for policy og feilutfall.
+- Navnesøk kombinerer lokal produktdatabase og medfølgende Matvaretabellen.
+  Ved aktiv innsending kan klienten søke etter merkevarer direkte i Open
+  Food Facts via `GET /cgi/search.pl`. Se `FoodSearchRepository.swift` for
+  søkecache og samlet oppslag av lokale strekkodetreff.
+- Katalogcache på `main` er enhetslokal. Produktdata som hentes for katalogen
+  lagres uten å opprette `product.upsert`-hendelser.
+
+### Kassalapp i demo og beta
+
+På `main` brukes et medfølgende Kassalapp-uttrekk i demomodus. Når
+navnesøksflagget er aktivert i TestFlight-grenen
+`codex/kassalapp-testflight-search`, starter norsk navnesøk i Open Food Facts
+med inntil ett omforsøk. Ved vedvarende feil eller manglende loggbare treff
+henter Supabase-funksjonen `product-name-search` strekkodekandidater fra
+Kassalapp. Klienten henter næringsdata for kandidatene fra Open Food Facts.
+
+Det separate bildeflagget styrer Kassalapp-oppslag for produktkortet,
+Nylig logget og dagboken, med Open Food Facts som bildereserve.
+Betaflyten har et felles kallbudsjett for navne- og bildeoppslag.
+Bilderettighetene for ekstern testing er uavklart. Se
+[betakontrakten](#valgfritt-kassalapp-navnesøk-for-beta) og
+[testveiledningen](../testing.md#kandidat-20-11-for-ekstern-testflight).
+
+Bruk leverandørenes referanser for aktive endepunkter, kvoter og vilkår.
+
+- [Open Food Facts API](https://openfoodfacts.github.io/openfoodfacts-server/api/) og [vilkår for API og data](https://support.openfoodfacts.org/help/en-gb/12-api-data-reuse/94-are-there-conditions-to-use-the-api).
+- [Matvaretabellens API, lisens og kildehenvisning](https://www.matvaretabellen.no/api/).
+- [Kassalapps OpenAPI](https://kassal.app/docs/api.json) og [FAQ om kvoter, mellomlagring og bilder](https://kassal.app/api/faq).
+
 ### **GET /products/barcode/{ean}**
 
 > Planlagt backend-endepunkt. Dagens iOS-klient gjør strekkodeoppslag direkte
@@ -243,6 +278,8 @@ GET /products/barcode/5900423000890
 ---
 
 ### **GET /products/search**
+
+> Planlagt backend-endepunkt. Se gjeldende katalogflyt ovenfor for navnesøk på `main`.
 
 Søk etter produkt (navn-basert)
 
@@ -801,6 +838,11 @@ Responskoden beholdes for kompatibilitet med eksisterende klienter. Egne produkt
 ---
 
 ## 6.11 Rate Limiting
+
+Tallene under beskriver den planlagte backend-kontrakten. For katalogkall
+brukes gjeldende kvoter fra leverandøren. For aktive Supabase-endepunkter
+må håndheving kontrolleres i funksjon og migrasjoner i den aktuelle
+kandidaten, inkludert eventuelle egne budsjetter for en beta.
 
 ```
 Per bruker per time:

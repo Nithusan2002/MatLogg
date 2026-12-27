@@ -1,120 +1,201 @@
 # Spor Mat
 
-Spor Mat er en norsk iOS-app for matlogging, ernæringsoversikt og måloppfølging. Prosjektet het tidligere MatLogg og bruker fortsatt `MatLogg` som repo- og Xcode-prosjektnavn.
+[![Supabase og iOS CI](https://github.com/Nithusan2002/MatLogg/actions/workflows/supabase-ci.yml/badge.svg?branch=main)](https://github.com/Nithusan2002/MatLogg/actions/workflows/supabase-ci.yml?query=branch%3Amain)
+[![Testdekning – CI-rapporter](https://img.shields.io/badge/testdekning-CI--rapporter-blue)](https://github.com/Nithusan2002/MatLogg/actions/workflows/supabase-ci.yml?query=branch%3Amain)
+[![Lisens – All rights reserved](https://img.shields.io/badge/lisens-all%20rights%20reserved-lightgrey)](LICENSE)
+
+Spor Mat er en norsk iPhone-app for matlogging, ernæringsoversikt og
+oppfølging av egne mål. Matlogger, mål og profildata lagres på enheten i SQLite.
+Du kan bruke appen uten konto og loggføre med lokale varer uten nett.
+Skybackup og synk mellom enheter er foreløpig utilgjengelig.
+
+`MatLogg` er fortsatt navnet på GitHub-repoet, Xcode-prosjektet og appens scheme.
+Denne README-en beskriver `main`.
 
 [Nettside og bildedemo](https://spormat.no/) · [TestFlight-beta](https://testflight.apple.com/join/zyjV4nHm) · [Personvern](https://spormat.no/personvern.html)
 
-Matlogger, mål og annen profildata lagres i lokal SQLite. Appen kan brukes
-uten konto og har foreløpig ingen skybackup eller synk mellom enheter.
+## Innhold
 
-## Status
+- [Funksjoner](#funksjoner)
+- [Installasjon](#installasjon)
+- [Brukseksempler](#brukseksempler)
+- [API](#api)
+- [Testing og dekning](#testing-og-dekning)
+- [Prosjektstruktur](#prosjektstruktur)
+- [Bidra](#bidra)
+- [Lisens](#lisens)
 
-Appen er under utvikling og kan prøves via TestFlight. Se
-[gjeldende prosjektstatus](docs/current-state.md) for en oversikt over funksjonene.
+## Funksjoner
 
-- Matlogging, dagsoversikt, favoritter, historikk, vekt og ernæringsmål lagres
-  lokalt.
-- Mat kan logges med strekkodeskanning, søk eller manuell registrering.
-  Søket prioriterer tidligere loggede varer og kan hente produkter fra
-  Open Food Facts og råvarer fra Matvaretabellen.
-- En versjonert synkkø, retry/backoff og backend-mottak finnes, men
-  `DomainUploadPolicy.localOnly` sperrer opplasting og retry-timere uavhengig
-  av backendflagget. `FeatureFlags.backendSyncEnabled` er også avslått.
-- Supabase-konto er tilgjengelig når appkonfigurasjon finnes; uten den
-  fungerer lokal profil fortsatt, mens kontokall er utilgjengelige.
-  Kontokobling åpner ikke opplasting.
-- Vannlogging, lagrede måltider, lokale produktbilder og DEBUG-demomodus finnes.
-- Utvikling viser mat og næring, skritt, vekt og treningsøkter for dag, uke
-  og måned, med lokale valg for synlige kort. Valgfri tilkobling til Apple
-  Helse for skritt, vekt og treningsøkter styres under Profil → Innstillinger.
-  Kalorier, makroer og manuelt registrert vekt kan også deles med Apple Helse
-  etter eget valg.
-- Førstegangsbruk oppretter lokal profil automatisk og åpner første logging
-  direkte. Innlogging er valgfri. `--skip-auth` aktiverer en lokal
-  utviklingssesjon bare i DEBUG.
+- Loggfør mat og vann, rediger dagboken, og gjenbruk favoritter eller lagrede måltider.
+- Finn mat med strekkode, navnesøk eller manuell registrering. Navnesøk bruker blant annet den medfølgende Matvaretabellen, mens oppslag i Open Food Facts krever nett.
+- Følg mat, ernæring, vekt, skritt og treningsøkter i **Utvikling**. Apple Helse er valgfritt, med egne valg for å hente og dele data.
+- Eksporter en lokal JSON-kopi av profildataene dine.
 
-## Arkitektur
+Se [gjeldende prosjektstatus](docs/current-state.md) for funksjoner og begrensninger.
 
-iOS-klienten følger pragmatisk MVVM:
+## Installasjon
 
-```text
-View → ViewModel → Repository → Service / LocalStore / API
+For å prøve appen på en iPhone med iOS 17 eller nyere, åpne
+[TestFlight-invitasjonen](https://testflight.apple.com/join/zyjV4nHm) på telefonen.
+
+### iOS-utvikling
+
+Med tillatelse til å arbeide med kildekoden trenger du en Mac med Xcode og
+en installert iOS-simulator. CI bruker Xcode 26.2. Appens minste
+støttede iOS-versjon er 17.0.
+
+```bash
+git clone --branch main https://github.com/Nithusan2002/MatLogg.git
+cd MatLogg
+open MatLogg.xcodeproj
 ```
 
-Viktige prinsipper:
+Velg scheme **MatLogg** og en iPhone-simulator i Xcode, og trykk **⌘R**.
+For å kjøre på en fysisk iPhone må du konfigurere kodesignering i Xcode.
+Lokal matlogging fungerer uten konto, API-nøkkel eller Supabase.
 
-- logging skal fungere uten nett
-- domenedata og synkhendelse skrives atomisk lokalt
-- synkhendelser har stabil event-ID, canonical type og schema-versjon
-- identitet og eierskap valideres på backend
-- ernæringskilde og måleenhet skal bevares
+### Lokal Supabase
 
-Les [arkitekturprinsippene](docs/architecture-principles.md) og
-[synkkontrakt v1](docs/sync-contract-v1.md) før relevante endringer.
-
-## Prosjektstruktur
-
-```text
-MatLogg/                 SwiftUI-app
-  App/                   Modeller, appkoordinering og feature flags
-  DesignSystem/          Semantiske tokens og delte komponenter
-  Services/              Lokal lagring, repositories, API, auth og synk
-  ViewModels/            Feature-state og brukerhandlinger
-  Views/                 Feature-sorterte skjermer
-MatLoggTests/            iOS-enhets- og integrasjonstester
-MatLoggUITests/          iOS UI-tester
-supabase/                Aktiv serverplattform: migrasjoner, RLS og Edge Functions
-backend/                 Legacy NestJS/Prisma under cutover
-docs/                    Produkt- og teknisk dokumentasjon
-matlogg-web/             Nettside og bildedemo
-matlogg-legal/           Juridiske tekster
-.agents/skills/          Prosjektspesifikke agentarbeidsflyter
-```
-
-## Lokal oppstart
-
-### iOS
-
-Krav: Xcode med støtte for valgt kjøreenhet. Appen krever iOS 17 eller nyere
-og kan kjøres på fysisk iPhone eller en installert iOS-simulator.
-
-1. Åpne `MatLogg.xcodeproj`.
-2. Velg `MatLogg`-scheme og en iPhone eller simulator. Fysisk iPhone krever
-   konfigurert kodesignering i Xcode.
-3. Bygg og kjør appen.
-
-Lokal matlogging krever verken konto eller et kjørende Supabase-miljø.
-
-### Supabase
-
-Valgfritt for arbeid med kontotjenester og backend. Krav: Docker og Node.js.
-Fra repo-roten:
+For arbeid med serverfunksjoner og kontointegrasjon trenger du Docker og
+Node.js med npm. Kjør fra repo-roten med Docker i gang.
 
 ```bash
 npm ci
 npm run supabase:start
-npm run supabase:reset
 ```
 
-Se [Supabase-oppsettet](supabase/README.md) for lokal appkonfigurasjon,
-verifisering, staging og kill switch. Synk er avslått som standard.
+For å koble et Debug-bygg i simulatoren til den lokale instansen, opprett
+den Git-ignorerte filen `Config/Supabase-Debug.xcconfig.local`. Bruk URL-en
+og den offentlige klientnøkkelen som Supabase CLI viser ved oppstart.
+`$()` lar Xcode lese URL-en uten å tolke skråstrekene som en kommentar.
 
-### Legacy-backend
+```xcconfig
+SUPABASE_URL = http:/$()/127.0.0.1:55321
+SUPABASE_PUBLISHABLE_KEY = <lokal offentlig klientnøkkel>
+```
 
-NestJS er bevart for historikk og kompatibilitetskontroll, og er ikke appens
-aktive konto-/synkplattform. Se [legacy-backendens README](backend/README.md)
-ved arbeid i `backend/`.
+Se [Supabase-oppsettet](supabase/README.md) for Auth, disponibel testdatabase
+og miljøkonfigurasjon.
 
-## Testing
+## Brukseksempler
 
-Se [testveiledningen](docs/testing.md) for kommandoer, testnivåer og krav før
-synk eller release.
+### Loggfør og eksporter
 
-## Dokumentasjon
+1. Åpne **Loggfør**, velg et måltid og søk etter for eksempel `havregryn`.
+2. Velg varen, angi mengden og lagre. Måltidet vises under **Hjem**.
+3. Gå til **Profil → Innstillinger → Data og lagring → Eksporter data**
+   for å lagre eller dele en kopi som JSON.
 
-[Dokumentasjonsindeksen](docs/README.md) peker til MVP-scope, brukerflyter,
-datamodell, API-målbilde, roadmap, risikoer og tekniske sannhetskilder.
+I et Debug-bygg kan du slå på **Demomodus** under **Profil** for å prøve
+logging med en egen demoprofil og et medfølgende produktutvalg.
 
-Repoet er offentlig tilgjengelig med en proprietær
-[«All rights reserved»-lisens](LICENSE). Offentlig visning gir ikke tillatelse
-til gjenbruk; se lisensvilkårene.
+### Bygg fra terminalen
+
+```bash
+xcodebuild build \
+  -project MatLogg.xcodeproj \
+  -scheme MatLogg \
+  -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+### Forhåndsvis landingssiden
+
+Fra repo-roten, med Node.js 22.12 eller nyere. Åpne den lokale adressen Vite
+skriver ut.
+
+```bash
+cd matlogg-web
+npm ci
+npm run dev
+```
+
+## API
+
+Supabase er serverplattformen for valgfri konto og de implementerte
+synkfunksjonene. På `main` håndhever klienten `DomainUploadPolicy.localOnly`
+og har backend-synk deaktivert. Innlogging endrer ikke opplastingspolicyen.
+
+| Metode og sti | Tilgang | Formål |
+| --- | --- | --- |
+| `POST /functions/v1/sync-events` | Supabase access token | Tar imot inntil 50 hendelser per batch og returnerer aksepterte ID-er og eventuelle avvisninger. |
+| `DELETE` eller `POST /functions/v1/delete-account` | Supabase access token | Ber om sletting av den innloggede kontoen. |
+| `POST /functions/v1/purge-accounts` | Intern cron-hemmelighet | Prøver utestående kontoslettinger på nytt. |
+
+Sjekk den lokale synkbryteren med en tom batch. Sett
+`LOCAL_SUPABASE_KEY` til den offentlige klientnøkkelen og
+`LOCAL_ACCESS_TOKEN` til et gyldig access token for en lokal testbruker.
+Med standard lokal konfigurasjon svarer funksjonen `503 SYNC_DISABLED`.
+
+```bash
+curl -i http://127.0.0.1:55321/functions/v1/sync-events \
+  -H "apikey: ${LOCAL_SUPABASE_KEY:?Sett lokal klientnøkkel}" \
+  -H "Authorization: Bearer ${LOCAL_ACCESS_TOKEN:?Sett token for lokal testbruker}" \
+  -H 'Content-Type: application/json' \
+  --data '{"deviceId":"10000000-0000-4000-8000-000000000001","clientTime":"2026-01-01T12:00:00Z","events":[]}'
+```
+
+Se [synkkontrakt v1](docs/sync-contract-v1.md) for payload, idempotens og
+retry. Se [katalogflyten på `main`](docs/specs/06-api-endpoints.md#gjeldende-katalogflyt-på-main)
+for klientens oppslag i Open Food Facts og Matvaretabellen.
+[NestJS og Prisma](backend/README.md) ligger i `backend/` for
+kompatibilitetskontroll under overgangen til Supabase.
+
+## Testing og dekning
+
+Kjør en målrettet iOS-test fra repo-roten. Finn en installert simulator
+med første kommando og erstatt `<simulatornavn>` i den neste.
+
+```bash
+xcrun simctl list devices available
+
+xcodebuild test -project MatLogg.xcodeproj -scheme MatLogg \
+  -destination 'platform=iOS Simulator,name=<simulatornavn>' \
+  -only-testing:MatLoggTests/ProductBarcodeParserTests \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+CI legger ved dekningsrapportene `ios-unit-test-coverage` og
+`edge-function-coverage` under **Artifacts** i Supabase CI-kjøringene.
+For lokale målinger, databasetester og valg av testnivå, se
+[testveiledningen](docs/testing.md).
+
+## Prosjektstruktur
+
+| Sti | Innhold |
+| --- | --- |
+| [`MatLogg/`](MatLogg/) | SwiftUI, ViewModels, repositories, SQLite og integrasjoner |
+| [`MatLoggTests/`](MatLoggTests/) og [`MatLoggUITests/`](MatLoggUITests/) | Enhets-, integrasjons- og UI-tester |
+| [`supabase/`](supabase/) | Edge Functions, SQL-migrasjoner og tilgangsregler |
+| [`backend/`](backend/) | Legacy-backend med NestJS og Prisma |
+| [`matlogg-web/`](matlogg-web/) | Landingsside og bildedemo |
+| [`matlogg-legal/`](matlogg-legal/) | Personvern og juridiske tekster |
+| [`docs/`](docs/README.md) | Produktspesifikasjoner og teknisk dokumentasjon |
+
+Appen følger MVVM med lokal lagring bak repositories. Se
+[arkitekturprinsippene](docs/architecture-principles.md) for ansvar mellom
+lagene og [prosjektmanifestet](project-manifest.yaml) for sentrale
+inngangspunkter.
+
+## Bidra
+
+Rapporter feil med steg for å gjenskape dem, forventet og faktisk resultat,
+appversjon og iOS-versjon. Bruk syntetiske eksempler. [GitHub Issues](https://github.com/Nithusan2002/MatLogg/issues)
+
+Avklar kodebidrag med prosjekteieren i tråd med [lisensen](LICENSE).
+Etter avklaring:
+
+1. Opprett en arbeidsgren fra `main`. Les [prosjektreglene](AGENTS.md) og
+   [arkitekturprinsippene](docs/architecture-principles.md) før du endrer kode.
+2. Hold endringen avgrenset. Oppdater berørt dokumentasjon ved endringer
+   i kontrakter eller funksjonsscope.
+3. Kjør relevante kontroller fra [testveiledningen](docs/testing.md).
+4. Åpne en pull request mot `main` med en kort beskrivelse av endringen
+   og hva du har verifisert.
+
+## Lisens
+
+© 2026 Nithusan. Alle rettigheter forbeholdt. Repoet er offentlig synlig for
+portefølje og evaluering. Bruk, kopiering, endring og viderepublisering krever
+skriftlig forhåndstillatelse fra rettighetshaveren. Se [LICENSE](LICENSE).

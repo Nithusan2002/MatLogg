@@ -1,6 +1,6 @@
 ---
 name: backend-api
-description: Implementer og vurder Supabase-plattform, Edge Functions, RLS og legacy NestJS/Prisma, autentisering, validering og backend-kontrakter.
+description: Implementer og vurder eksterne API-integrasjoner, Supabase, Edge Functions, RLS, legacy NestJS/Prisma, autentisering og API-kontrakter.
 ---
 
 # Backend og API
@@ -31,6 +31,14 @@ deno test --allow-env 'supabase/functions/tests/<testfil>.ts'
 ```
 
 Velg eksisterende funksjon/testfil for berørt adferd. Ved database-/RLS-endring: `npm run supabase:lint` og `npm run supabase:test` mot lokal Supabase. Reset er ikke en standardkontroll; bruk bare en bekreftet disponibel lokal database. Legacy-kommandoer fra `backend/`: `npm test`, eventuelt `npm run build`; integrasjonstester krever bekreftet testdatabase, se samme testveiledning.
+
+## Eksterne produkt-API-er
+
+- Start med aktuell klientkallsti og produktdelen av `docs/specs/06-api-endpoints.md`. Verifiser endepunkt, responsfelter, autentisering, kvoter og bruksvilkår i leverandørens offisielle dokumentasjon. Dokumenter hvilken kandidat og hvilket API endringen gjelder. Bruk `nutrition-privacy` for vilkår knyttet til katalogdata, bilder og næringsgrunnlag.
+- Beskriv kildeprioritet per oppslag og hva som utløser fallback. Skill gyldig treff, tomt treff, ufullstendig eller ugyldig svar, timeout, 429 og tjenestefeil. Avgrens tidsbudsjett og retry, og respekter leverandørens `Retry-After`.
+- Tell leverandørkall for hele brukerhandlingen, inkludert oppslag per treff, fallback og retry. Se etter N+1. Gjenbruk lokale treff, samle like samtidige forespørsler og bruk batchoppslag der kontrakten støtter dem. Se `offline-sync` ved endring av lokal cachepolicy.
+- Ved en gateway skal leverandørnøkkel og privilegerte Supabase-nøkler ligge i serverens hemmelighetslager. Avklar hvem som kan kalle endepunktet, valider og begrens input, vurder misbruk og kvote per relevant omfang, og kontroller grants og RLS der data eksponeres. Avklar hvilke opplysninger som kan sendes og logges med `nutrition-privacy`.
+- Velg kontroller for berørt kallsti fra `sources_of_truth.testing_and_release`.
 
 ## Legacy og kontraktsvedlikehold
 
