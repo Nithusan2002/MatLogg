@@ -35,6 +35,49 @@ struct FoodSearchLoadingTests {
         #expect(products.barcodeOwners == [owner])
     }
 
+    @Test func searchUsesFreshKassalappImageForStoredBarcodeWithoutUpdatingStorage() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try LocalStore(databaseURL: directory.appendingPathComponent("test.sqlite"))
+        let products = DatabaseService(store: store)
+        let owner = UUID()
+        let barcode = "7039010019828"
+        let oldImage = "https://images.openfoodfacts.org/example.jpg"
+        let kassalappImage = "https://bilder.ngdata.no/7039010019828/kmh/large.jpg"
+        let stored = Product(name: "Lagret Grandiosa", barcodeEan: barcode, source: "openfoodfacts",
+            caloriesPer100g: 234, proteinGPer100g: 11, carbsGPer100g: 27, fatGPer100g: 9,
+            imageUrl: oldImage, nutritionSource: .openFoodFacts, imageSource: .openFoodFacts)
+        try await products.cacheCatalogProduct(stored)
+
+        let remote = CountingNameSearch()
+        remote.result = [Product(name: "Grandiosa Pepperoni", barcodeEan: barcode, source: "openfoodfacts",
+            caloriesPer100g: 220, proteinGPer100g: 10, carbsGPer100g: 25, fatGPer100g: 8,
+            imageUrl: kassalappImage, nutritionSource: .openFoodFacts, imageSource: .kassalapp)]
+        let repository = DefaultFoodSearchRepository(products: products, catalog: LoadingCatalog(),
+            remote: remote, recentFoods: products)
+        let result = try #require(try await repository.searchRemote(query: "Grandiosa", owner: owner).first)
+        #expect(result.id == stored.id)
+        #expect(result.imageUrl == kassalappImage)
+        #expect(result.imageSource == .kassalapp)
+
+        let index = FoodSearchIndex()
+        let rows = try await index.results(library: [stored], remote: [result], query: "Grandiosa")
+        let row = try #require(rows.first)
+        #expect(rows.count == 1)
+        #expect(row.id == stored.id)
+        #expect(row.name == stored.name)
+        #expect(row.caloriesPer100g == stored.caloriesPer100g)
+        #expect(row.nutritionSource == stored.nutritionSource)
+        #expect(row.imageUrl == kassalappImage)
+        #expect(row.imageSource == .kassalapp)
+        #expect(row.displayImageURL == nil)
+        try await repository.prepare(row, owner: owner)
+        let persisted = try await products.getProduct(stored.id)
+        #expect(persisted?.imageUrl == oldImage)
+        #expect(persisted?.imageSource == .openFoodFacts)
+    }
+
     @Test func countryAndGlobalSearchHaveSeparateCaches() async throws {
         let products = LoadingSearchProducts()
         let remote = CountingNameSearch()

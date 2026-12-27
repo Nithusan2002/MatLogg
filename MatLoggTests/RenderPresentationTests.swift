@@ -87,6 +87,29 @@ struct RenderPresentationTests {
         #expect(screen.presentation.totals.calories == 0)
     }
 
+    @Test func oldDiaryRowsExposeCatalogImagesOnlyForEligibleProducts() async throws {
+        let repository = RenderLogRepository()
+        let owner = UUID()
+        let date = try #require(Calendar.current.date(byAdding: .day, value: -45, to: Date()))
+        let catalog = Product(name: "Katalogvare", barcodeEan: "12345670", source: "openfoodfacts",
+                              caloriesPer100g: 200, proteinGPer100g: 10, carbsGPer100g: 20, fatGPer100g: 5)
+        let custom = Product(name: "Min matvare", barcodeEan: "12345670", source: "user",
+                             caloriesPer100g: 100, proteinGPer100g: 10, carbsGPer100g: 20, fatGPer100g: 5)
+        let archived = log(owner: owner, product: catalog, date: date, time: 20, calories: 175)
+        repository.logs = [archived, log(owner: owner, product: custom, date: date, time: 30, calories: 100)]
+        repository.products = [catalog.id: catalog, custom.id: custom]
+        let logs = LogViewModel(repository: repository)
+        let screen = LogScreenViewModel(logs: logs)
+
+        await logs.loadSelectedSummary(userId: owner, date: date)
+        #expect(screen.catalogImages[catalog.id]?.barcode == "12345670")
+        #expect(screen.catalogImages[custom.id] == nil)
+        #expect(screen.presentation.mealLogs.first?.calories == 175)
+
+        await logs.loadSelectedSummary(userId: nil, date: date)
+        #expect(screen.catalogImages.isEmpty)
+    }
+
     @Test func dailyLogIncludesEmptyMealsAndSearchKeepsDayTotals() async {
         let repository = RenderLogRepository()
         let owner = UUID(), date = Date()

@@ -205,6 +205,7 @@ private struct LoggContent: View {
             brand: screen.brands[log.productId],
             imageURL: screen.imageURLs[log.productId],
             imageData: screen.imageData[log.productId],
+            catalogImage: screen.catalogImages[log.productId],
             foodGroup: screen.foodGroups[log.productId] ?? .other,
             favorites: screen.names[log.productId] == nil ? nil : productViewModel.favoriteRepository,
             onSave: { request in
@@ -371,6 +372,7 @@ private struct LoggContent: View {
                                     mealRoom: true,
                                     imageURL: screen.imageURLs[log.productId],
                                     imageData: screen.imageData[log.productId],
+                                    catalogImage: screen.catalogImages[log.productId],
                                     foodGroup: screen.foodGroups[log.productId] ?? .other,
                                     isSelected: screen.selectedLogIDs.contains(log.id),
                                     onSelect: screen.isSelecting ? { screen.toggleSelection(log.id) } : nil,
@@ -517,19 +519,22 @@ struct EditLogView: View {
     let brand: String?
     let imageURL: URL?
     let imageData: Data?
+    let catalogImage: CatalogProductImageRequest?
     let foodGroup: FoodGroup
     let onSave: LogEditOperation
     private let showsFavorite: Bool
     
     @StateObject private var model: EditLogViewModel
 
-    init(log: FoodLog, productName: String, brand: String? = nil, imageURL: URL? = nil, imageData: Data? = nil, foodGroup: FoodGroup = .other,
+    init(log: FoodLog, productName: String, brand: String? = nil, imageURL: URL? = nil, imageData: Data? = nil,
+         catalogImage: CatalogProductImageRequest? = nil, foodGroup: FoodGroup = .other,
          favorites: (any ProductFavoriteRepository)?, onSave: @escaping LogEditOperation) {
         self.log = log
         self.productName = productName
         self.brand = brand
         self.imageURL = imageURL
         self.imageData = imageData
+        self.catalogImage = catalogImage
         self.foodGroup = foodGroup
         self.onSave = onSave
         showsFavorite = favorites != nil
@@ -562,7 +567,8 @@ struct EditLogView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         HStack(alignment: .top, spacing: 12) {
-                            ProductThumbnailView(url: imageURL, localData: imageData, foodGroup: foodGroup, imagePadding: 2)
+                            ProductThumbnailView(url: imageURL, localData: imageData, foodGroup: foodGroup,
+                                                 imagePadding: 2, catalogRequest: catalogImage)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(productName)
                                     .font(AppTypography.bodyEmphasis)

@@ -128,6 +128,7 @@ final class LogViewModel: ObservableObject {
     func resetSelectedSummary() {
         dismissCopyReceipt()
         activeSummaryRequestID = UUID()
+        imageProductsRequestID = UUID()
         summaryUserID = nil
         summaryDate = nil
         selectedDay = .empty
@@ -138,6 +139,7 @@ final class LogViewModel: ObservableObject {
         mealProductImageURLs = [:]
         mealProductImageData = [:]
         mealProductFoodGroups = [:]
+        mealProductCatalogImages = [:]
         isSummaryLoading = true
         summaryErrorMessage = nil
     }
@@ -177,6 +179,7 @@ final class LogViewModel: ObservableObject {
     @Published private(set) var mealProductImageURLs: [UUID: URL] = [:]
     @Published private(set) var mealProductImageData: [UUID: Data] = [:]
     @Published private(set) var mealProductFoodGroups: [UUID: FoodGroup] = [:]
+    @Published private(set) var mealProductCatalogImages: [UUID: CatalogProductImageRequest] = [:]
     private var imageProductsRequestID = UUID()
 
     func loadMealProductImages(for logs: [FoodLog]) async {
@@ -189,13 +192,16 @@ final class LogViewModel: ObservableObject {
             errorMessage = "Kunne ikke hente matvarene. Prøv igjen."
             return
         }
-        guard imageProductsRequestID == requestID else { return }
+        guard imageProductsRequestID == requestID, !Task.isCancelled else { return }
+        applyMealProductMetadata(products)
+    }
+
+    private func applyMealProductMetadata(_ products: [UUID: Product]) {
         mealProductBrands = products.compactMapValues(\.brand)
         mealProductImageData = products.compactMapValues(\.localImageData)
         mealProductFoodGroups = products.mapValues(\.foodGroup)
-        mealProductImageURLs = products.compactMapValues { product in
-            product.imageUrl.flatMap(URL.init(string:))
-        }
+        mealProductImageURLs = products.compactMapValues { $0.displayImageURL.flatMap(URL.init(string:)) }
+        mealProductCatalogImages = products.compactMapValues(CatalogProductImageRequest.init(product:))
     }
 
     func productNames(for logs: [FoodLog]) async throws -> [UUID: String] {
@@ -225,6 +231,7 @@ final class LogViewModel: ObservableObject {
             mealProductImageURLs = [:]
             mealProductImageData = [:]
             mealProductFoodGroups = [:]
+            mealProductCatalogImages = [:]
             return
         }
 
@@ -256,10 +263,8 @@ final class LogViewModel: ObservableObject {
         selectedSummary = selected
         yesterdaySummary = yesterday
         selectedProductNames = products.mapValues(\.name)
-        mealProductBrands = products.compactMapValues(\.brand)
-        mealProductImageData = products.compactMapValues(\.localImageData)
-        mealProductFoodGroups = products.mapValues(\.foodGroup)
-        mealProductImageURLs = products.compactMapValues { $0.imageUrl.flatMap(URL.init(string:)) }
+        imageProductsRequestID = UUID()
+        applyMealProductMetadata(products)
         selectedDay = SelectedDayPresentation(summary: selected, productNames: selectedProductNames)
     }
 

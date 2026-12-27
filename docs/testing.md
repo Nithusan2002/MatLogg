@@ -277,7 +277,34 @@ som skriver data. Kandidatresultater føres internt.
 I et isolert Supabase-miljø, anvend navnesøksmigrasjonen og konfigurer
 `KASSALAPP_NAME_SEARCH_API_KEY` på serveren før `product-name-search`
 deployes. Bygg kandidaten med `KASSALAPP_NAME_SEARCH=YES` og bekreft at
-ferdig Info.plist har `KASSALAPP_PRODUCT_IMAGES=NO`. Test Grandiosa,
-fallback på tomt resultat og på 429/503. Avklar logglagring og publiser
-oppdatert personverninformasjon før ekstern beta. Bildeoppslag inngår
-ikke i denne utrullingen.
+ferdig Info.plist har `KASSALAPP_PRODUCT_IMAGES=YES` når kandidaten
+bygges med dette flagget for TestFlight. Test at gyldige OFF-treff hopper over Kassalapp,
+at en midlertidig OFF-feil gir høyst ett nytt forsøk, og at tomt eller
+vedvarende feilet OFF-søk utløser Kassalapp. Test produktkortet med godkjent Kassalapp-bilde,
+manglende og ubrukelig bilde, samsvarende strekkode, lokal bildeprioritet
+og riktig kilde i bildevisning. Bruk `KASSALAPP_PRODUCT_IMAGES=NO` for App
+Store-bygg inntil bruksrett er avklart. Avklar logglagring og publiser
+oppdatert personverninformasjon før ekstern beta.
+
+### Manuell iPhone-test av intern build 2.0 (10)
+
+Arkivert 27. desember 2026 med scheme `MatLogg`, konfigurasjon `Release`,
+Supabase Staging og både `KASSALAPP_NAME_SEARCH=YES` og
+`KASSALAPP_PRODUCT_IMAGES=YES`. Standard Release-verdi for bildeflagget
+er `NO`. Arkivet ble bygget fra den lokale bildekandidaten i
+`Downloads/SporMat-Codex/testflight-kassalapp-images`. Appkilder, ressurser
+og Release-prosjektinnstillinger ble sammenlignet med betabranchen.
+SHA-256 for appens binærfil i det lokale arkivet
+`f0511b8d13316457f54db24c6d403d3bb315178dd3c7be8c6a9d21563aabb39f`.
+
+Brukeren bekreftet at alle tre kontroller besto på egen iPhone etter
+oppdatering via intern TestFlight.
+
+| Visning | Manuell iPhone-test |
+| --- | --- |
+| Produktkort | Kassalapp-bildet vises |
+| Nylig logget | Kassalapp-bildet vises for en tidligere logget vare |
+| Dagbok | Kassalapp-bildet vises på en dato fra før oppdateringen |
+
+Ekstern TestFlight med butikkbildene krever avklart bruksrett og
+oppdatert informasjon om bildeoppslag til testerne.

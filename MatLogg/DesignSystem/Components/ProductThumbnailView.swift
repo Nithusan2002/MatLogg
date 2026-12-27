@@ -2,12 +2,14 @@ import SwiftUI
 
 struct ProductThumbnailView: View {
     @Environment(\.productImageRepository) private var repository
+    @Environment(\.productDetailImageLookup) private var catalogLookup
     @StateObject private var viewModel = ProductThumbnailViewModel()
     let url: URL?
     var localData: Data? = nil
     var foodGroup: FoodGroup = .other
     var size: CGFloat = 52
     var imagePadding: CGFloat = 4
+    var catalogRequest: CatalogProductImageRequest? = nil
 
     var body: some View {
         Group {
@@ -28,10 +30,17 @@ struct ProductThumbnailView: View {
                 .stroke(AppColors.separator.opacity(0.8), lineWidth: 1)
         }
         .accessibilityHidden(true)
-        .task(id: ImageIdentity(url: url, data: localData)) { await viewModel.load(url: url, localData: localData, repository: repository) }
+        .task(id: ImageIdentity(url: url, data: localData, catalogRequest: catalogRequest)) {
+            await viewModel.load(url: url, localData: localData, repository: repository,
+                                 catalogRequest: catalogRequest, catalogLookup: catalogLookup)
+        }
     }
 
-    private struct ImageIdentity: Equatable { let url: URL?; let data: Data? }
+    private struct ImageIdentity: Equatable {
+        let url: URL?
+        let data: Data?
+        let catalogRequest: CatalogProductImageRequest?
+    }
 
     private var placeholder: some View {
         Image(foodGroup.assetName)

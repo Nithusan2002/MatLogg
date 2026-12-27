@@ -19,6 +19,7 @@ final class LogScreenViewModel: ObservableObject {
     @Published private(set) var brands: [UUID: String] = [:]
     @Published private(set) var imageURLs: [UUID: URL] = [:]
     @Published private(set) var imageData: [UUID: Data] = [:]
+    @Published private(set) var catalogImages: [UUID: CatalogProductImageRequest] = [:]
     @Published private(set) var foodGroups: [UUID: FoodGroup] = [:]
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
@@ -83,6 +84,7 @@ final class LogScreenViewModel: ObservableObject {
         logs.$mealProductBrands.removeDuplicates().assign(to: &$brands)
         logs.$mealProductImageURLs.removeDuplicates().assign(to: &$imageURLs)
         logs.$mealProductImageData.removeDuplicates().assign(to: &$imageData)
+        logs.$mealProductCatalogImages.removeDuplicates().assign(to: &$catalogImages)
         logs.$mealProductFoodGroups.removeDuplicates().assign(to: &$foodGroups)
         logs.$summaryErrorMessage.removeDuplicates().assign(to: &$errorMessage)
         logs.$isSummaryLoading.removeDuplicates().assign(to: &$isLoading)

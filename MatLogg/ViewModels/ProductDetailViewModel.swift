@@ -4,6 +4,22 @@ import Combine
 @MainActor
 final class ProductDetailViewModel: ObservableObject {
     @Published private(set) var product: Product
+    @Published private(set) var catalogImage: CatalogProductImage?
+    private var imageRequest = UUID()
+
+    var catalogImageRequest: CatalogProductImageRequest? { CatalogProductImageRequest(product: product) }
+
+    func loadCatalogImage(using lookup: (any ProductDetailImageLookup)?, images: (any ProductImageRepository)?) async {
+        let request = UUID()
+        imageRequest = request
+        catalogImage = nil
+        guard let lookup, let images, let catalogImageRequest else { return }
+        let result = await CatalogProductImageResolver.load(catalogImageRequest, using: lookup,
+                                                           images: images, maximumPixelSize: 1200)
+        guard imageRequest == request, !Task.isCancelled else { return }
+        catalogImage = result
+    }
+
     @Published private(set) var isRefreshing = false
     @Published private(set) var refreshMessage: String?
     @Published private(set) var isLogging = false

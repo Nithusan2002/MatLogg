@@ -49,6 +49,7 @@ private struct FoodSearchContent: View {
     @State private var showsLoggingCalendar = false
     @FocusState private var searchFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.productDetailImageLookup) private var catalogImageLookup
     private let productSelectionContent: ((Product) -> AnyView)?
     private let refreshRevision: Int
     @EnvironmentObject private var savedMeals: SavedMealsViewModel
@@ -629,9 +630,17 @@ private struct FoodSearchContent: View {
                 searchFocused = false
                 Task { await viewModel.open(food.product) }
             } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(food.product.name).font(AppTypography.bodyEmphasis)
-                    Text("Sist logget: \(food.amountLabel)").font(AppTypography.caption)
+                HStack(spacing: 8) {
+                    if catalogImageLookup != nil {
+                        ProductThumbnailView(url: food.product.displayImageURL.flatMap(URL.init(string:)),
+                                             localData: food.product.localImageData, foodGroup: food.product.foodGroup,
+                                             size: 44, imagePadding: 2,
+                                             catalogRequest: CatalogProductImageRequest(product: food.product))
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(food.product.name).font(AppTypography.bodyEmphasis)
+                        Text("Sist logget: \(food.amountLabel)").font(AppTypography.caption)
+                    }
                 }
                 .foregroundStyle(AppColors.deepInk)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -760,7 +769,8 @@ private struct FoodSearchContent: View {
                 searchFocused = false
                 Task { await viewModel.open(product) }
             } label: {
-                FoodSearchProductRow(product: product, isPreparing: viewModel.preparingProductID == product.id)
+                FoodSearchProductRow(product: product, isPreparing: viewModel.preparingProductID == product.id,
+                                     prefersCatalogImage: isUnifiedLogging && context == "recent")
             }
             .buttonStyle(.plain)
             .accessibilityValue(viewModel.preparingProductID == product.id ? "Åpner matvare" : "")
@@ -781,13 +791,15 @@ private struct FoodSearchContent: View {
 private struct FoodSearchProductRow: View {
     let product: Product
     let isPreparing: Bool
+    let prefersCatalogImage: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let presentation: FoodSearchRowPresentation
 
-    init(product: Product, isPreparing: Bool) {
+    init(product: Product, isPreparing: Bool, prefersCatalogImage: Bool = false) {
         self.product = product
         self.isPreparing = isPreparing
+        self.prefersCatalogImage = prefersCatalogImage
         presentation = FoodSearchRowPresentation(product: product)
     }
 
@@ -813,8 +825,9 @@ private struct FoodSearchProductRow: View {
     }
 
     private var thumbnail: some View {
-        ProductThumbnailView(url: product.imageUrl.flatMap(URL.init(string:)), localData: product.localImageData,
-                             foodGroup: product.foodGroup)
+        ProductThumbnailView(url: product.displayImageURL.flatMap(URL.init(string:)), localData: product.localImageData,
+                             foodGroup: product.foodGroup,
+                             catalogRequest: prefersCatalogImage ? CatalogProductImageRequest(product: product) : nil)
     }
 
     private var labels: some View {

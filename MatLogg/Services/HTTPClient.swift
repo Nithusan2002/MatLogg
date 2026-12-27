@@ -1,6 +1,6 @@
 import Foundation
 
-struct HTTPClientResponse {
+struct HTTPClientResponse: Sendable {
     let data: Data
     let response: HTTPURLResponse
 }
@@ -90,13 +90,26 @@ enum ProductNameSearchRequest {
         _ request: URLRequest,
         client: any HTTPClientProtocol,
         budget: Duration = .seconds(15),
+        retryLimit: Int = 2,
         sleep: @escaping (TimeInterval) async throws -> Void
     ) async throws -> HTTPClientResponse {
+        try await send(request, client: client, budget: budget, retryLimit: retryLimit, sleep: sleep, parse: { $0 })
+    }
+
+    static func send<Response: Sendable>(
+        _ request: URLRequest,
+        client: any HTTPClientProtocol,
+        budget: Duration = .seconds(15),
+        retryLimit: Int = 2,
+        retryInvalidResponse: Bool = false,
+        sleep: @escaping (TimeInterval) async throws -> Void,
+        parse: @escaping @Sendable (HTTPClientResponse) async throws -> Response
+    ) async throws -> Response {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: budget)
-        return try await withThrowingTaskGroup(of: HTTPClientResponse.self) { group in
+        return try await withThrowingTaskGroup(of: Response.self) { group in
             group.addTask {
-                for attempt in 0..<3 {
+                for attempt in 0...retryLimit {
                     try Task.checkCancellation()
                     let remaining = clock.now.duration(to: deadline)
                     guard remaining > .zero else { throw HTTPClientError.timedOut }
@@ -108,17 +121,20 @@ enum ProductNameSearchRequest {
                         try Task.checkCancellation()
                         guard clock.now < deadline else { throw HTTPClientError.timedOut }
                         let status = result.response.statusCode
-                        guard attempt < 2, [429, 500, 502, 503, 504].contains(status) else { return result }
+                        guard attempt < retryLimit, [429, 500, 502, 503, 504].contains(status) else { return try await parse(result) }
                         // Respect both delta-seconds and HTTP-date Retry-After headers.
                         let header = result.response.value(forHTTPHeaderField: "Retry-After")
                         let requestedDelay = retryDelay(header, now: Date())
-                        if header != nil && requestedDelay == nil { return result }
+                        if header != nil && requestedDelay == nil { return try await parse(result) }
                         let wait = max(delay, requestedDelay ?? 0)
-                        guard wait < 15, clock.now.advanced(by: .seconds(wait)) < deadline else { return result }
+                        guard wait < 15, clock.now.advanced(by: .seconds(wait)) < deadline else { return try await parse(result) }
                         try await sleep(wait)
-                    } catch let error as HTTPClientError {
+                    } catch {
                         try Task.checkCancellation()
-                        guard attempt < 2, error == .timedOut || error == .connectionLost else { throw error }
+                        let transportError = error as? HTTPClientError
+                        let shouldRetry = transportError == .timedOut || transportError == .connectionLost
+                            || (retryInvalidResponse && (transportError == .invalidResponse || error is DecodingError))
+                        guard attempt < retryLimit, shouldRetry else { throw error }
                         guard clock.now.advanced(by: .seconds(delay)) < deadline else { throw error }
                         try await sleep(delay)
                     }

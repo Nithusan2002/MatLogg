@@ -197,7 +197,8 @@ final class DefaultFoodSearchRepository: FoodSearchRepository {
         PerformanceSignposts.end(cacheTiming)
         return filtered.map { product in
             guard let stored = product.barcodeEan.flatMap({ cached[$0] }) else { return product }
-            return ProductPackageLabel.fillingMissingValue(in: stored, from: product)
+            let result = ProductPackageLabel.fillingMissingValue(in: stored, from: product)
+            return result.withKassalappSearchImage(from: product)
         }
     }
 
@@ -426,6 +427,17 @@ nonisolated enum FoodSearchCatalog {
 
 }
 
+private extension Product {
+    nonisolated func withKassalappSearchImage(from incoming: Product) -> Product {
+        guard let barcode = barcodeEan, !barcode.isEmpty, barcode == incoming.barcodeEan,
+              incoming.imageSource == .kassalapp,
+              let url = incoming.imageUrl.flatMap(URL.init(string:)) else { return self }
+        var result = self
+        result.applyKassalappImage(url)
+        return result
+    }
+}
+
 extension FoodSearchMatcher {
     nonisolated static func unique(_ products: [Product]) -> [Product] {
         var ids = Set<UUID>()
@@ -527,11 +539,16 @@ actor FoodSearchIndex {
                 matching.append(product)
             }
         }
-        // Local rows still own identity and nutrition after deduplication. A fresh
-        // matching public source may contribute only a missing package label.
+        // Keep local identity and nutrition while carrying fresh search metadata.
         var packageSourcesByID: [UUID: Product] = [:]
         var packageSourcesByBarcode: [String: Product] = [:]
-        for product in remote where product.packageQuantityLabel != nil {
+        var imageSourcesByBarcode: [String: Product] = [:]
+        for product in remote {
+            if product.imageSource == .kassalapp, product.imageUrl != nil,
+               let barcode = product.barcodeEan, !barcode.isEmpty, imageSourcesByBarcode[barcode] == nil {
+                imageSourcesByBarcode[barcode] = product
+            }
+            guard product.packageQuantityLabel != nil else { continue }
             if packageSourcesByID[product.id] == nil { packageSourcesByID[product.id] = product }
             if let barcode = product.barcodeEan, !barcode.isEmpty, packageSourcesByBarcode[barcode] == nil {
                 packageSourcesByBarcode[barcode] = product
@@ -540,7 +557,9 @@ actor FoodSearchIndex {
         let ranked = FoodSearchMatcher.unique(matching).map { original in
             let incoming = packageSourcesByID[original.id]
                 ?? original.barcodeEan.flatMap { packageSourcesByBarcode[$0] }
-            let product = incoming.map { ProductPackageLabel.fillingMissingValue(in: original, from: $0) } ?? original
+            let withPackage = incoming.map { ProductPackageLabel.fillingMissingValue(in: original, from: $0) } ?? original
+            let image = original.barcodeEan.flatMap { imageSourcesByBarcode[$0] }
+            let product = image.map { withPackage.withKassalappSearchImage(from: $0) } ?? withPackage
             let field = indexed(product)
             return (product, FoodSearchMatcher.relevance(name: field.name, brand: field.brand,
                                                         normalizedQuery: normalizedQuery))

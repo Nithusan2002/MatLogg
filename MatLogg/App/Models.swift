@@ -152,11 +152,11 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
     let sodiumMgPer100g: Int?
     
     let localImageData: Data?
-    let imageUrl: String?
+    private(set) var imageUrl: String?
     let standardPortions: [StandardPortion]?
     let servings: [ServingOption]?
     let nutritionSource: NutritionSource
-    let imageSource: ImageSource
+    private(set) var imageSource: ImageSource
     let verificationStatus: VerificationStatus
     let confidenceScore: Double?
     let isVerified: Bool
@@ -175,6 +175,20 @@ nonisolated struct Product: Codable, Identifiable, Sendable {
     /// Source-supplied package text for display only; never a serving or nutrition basis.
     var packageQuantityLabel: String?
     
+    var displayImageURL: String? {
+        if imageSource == .kassalapp, nutritionSource != .kassalapp,
+           Bundle.main.object(forInfoDictionaryKey: "KASSALAPP_PRODUCT_IMAGES") as? String != "YES" {
+            return nil
+        }
+        return imageUrl
+    }
+
+    mutating func applyKassalappImage(_ url: URL) {
+        guard localImageData == nil else { return }
+        imageUrl = url.absoluteString
+        imageSource = .kassalapp
+    }
+
     // Local flags
     var isSynced: Bool = true
     

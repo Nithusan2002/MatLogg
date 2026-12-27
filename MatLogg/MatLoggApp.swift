@@ -35,6 +35,7 @@ struct MatLoggContent: View {
     @Environment(\.scenePhase) private var scenePhase
     private let foodLogRepository: any FoodLogRepository
     private let foodSearchRepository: any FoodSearchRepository
+    private let productDetailImageLookup: (any ProductDetailImageLookup)?
     private let databaseStartupFailed: Bool
     private let databaseStartupDetail: String?
 
@@ -68,6 +69,16 @@ struct MatLoggContent: View {
         #else
         nameSearchAPI = APIService()
         #endif
+        productDetailImageLookup = {
+            guard !isDemo,
+                  Bundle.main.object(forInfoDictionaryKey: "KASSALAPP_PRODUCT_IMAGES") as? String == "YES",
+                  let configuration = try? SupabaseConfiguration.load(),
+                  configuration.url.scheme == "https" else { return nil }
+            return KassalappProductImageLookup(
+                endpoint: configuration.url.appending(path: "functions/v1/product-name-search"),
+                publishableKey: configuration.publishableKey
+            )
+        }()
         let nameSearchProvider: any ProductNameSearchService = {
             guard !isDemo,
                   Bundle.main.object(forInfoDictionaryKey: "KASSALAPP_NAME_SEARCH") as? String == "YES",
@@ -412,6 +423,7 @@ struct MatLoggContent: View {
         .environmentObject(quickLogViewModel)
         .environmentObject(loggingDraftViewModel)
         .environment(\.productImageRepository, productImageRepository)
+        .environment(\.productDetailImageLookup, productDetailImageLookup)
         .environment(\.foodSearchRepository, foodSearchRepository)
         .environment(\.foodLogRepository, foodLogRepository)
         .environmentObject(healthProfileViewModel)

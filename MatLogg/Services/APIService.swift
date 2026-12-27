@@ -382,6 +382,12 @@ class APIService {
     // MARK: - Open Food Facts Lookup
 
     func searchProductsByNameOpenFoodFacts(_ query: String, scope: FoodSearchScope = .norway) async throws -> [Product] {
+        try await searchProductsByNameOpenFoodFacts(query, scope: scope, retryLimit: 2)
+    }
+
+    func searchProductsByNameOpenFoodFacts(
+        _ query: String, scope: FoodSearchScope, retryLimit: Int, retryInvalidResponse: Bool = false
+    ) async throws -> [Product] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
 
@@ -403,16 +409,27 @@ class APIService {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.httpMethod = "GET"
         request.setValue(openFoodFactsUserAgent, forHTTPHeaderField: "User-Agent")
-        let result = try await ProductNameSearchRequest.send(request, client: httpClient, sleep: sleep)
-        let status = result.response.statusCode
-        if status == 429 {
-            let delay = ProductNameSearchRequest.retryDelay(
-                result.response.value(forHTTPHeaderField: "Retry-After"), now: Date())
-            throw APIError.rateLimited(retryAfterSeconds: delay.map { Int(min($0.rounded(.up), Double(Int.max / 2))) })
+        let parse: @Sendable (HTTPClientResponse) async throws -> [Product] = { result in
+            let status = result.response.statusCode
+            if status == 429 {
+                let delay = ProductNameSearchRequest.retryDelay(
+                    result.response.value(forHTTPHeaderField: "Retry-After"), now: Date())
+                throw APIError.rateLimited(retryAfterSeconds: delay.map { Int(min($0.rounded(.up), Double(Int.max / 2))) })
+            }
+            guard (200...299).contains(status) else { throw APIError.serverError(status) }
+            let data = result.data
+            return try await BackgroundWork.run { try OpenFoodFactsParser.search(data) }
         }
-        guard (200...299).contains(status) else { throw APIError.serverError(status) }
-        let data = result.data
-        return try await BackgroundWork.run { try OpenFoodFactsParser.search(data) }
+        if retryInvalidResponse {
+            return try await ProductNameSearchRequest.send(
+                request, client: httpClient, retryLimit: retryLimit,
+                retryInvalidResponse: true, sleep: sleep, parse: parse
+            )
+        }
+        let result = try await ProductNameSearchRequest.send(
+            request, client: httpClient, retryLimit: retryLimit, sleep: sleep
+        )
+        return try await parse(result)
     }
     
     func searchProductByBarcodeOpenFoodFacts(_ ean: String) async throws -> Product {
@@ -477,6 +494,25 @@ class APIService {
     private var openFoodFactsUserAgent: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
         return "MatLogg/\(version) (mailto:nithusank.2002@gmail.com)"
+    }
+
+    func searchImageByBarcodeOpenFoodFacts(_ barcode: String) async throws -> URL? {
+        guard [8, 12, 13, 14].contains(barcode.utf8.count),
+              barcode.utf8.allSatisfy({ (48...57).contains($0) }) else { throw APIError.invalidURL }
+        var components = URLComponents(string: "https://world.openfoodfacts.org/api/v3/product/\(barcode)")
+        components?.queryItems = [
+            URLQueryItem(name: "cc", value: "no"),
+            URLQueryItem(name: "lc", value: "nb"),
+            URLQueryItem(name: "fields", value: "code,image_front_url")
+        ]
+        guard let url = components?.url else { throw APIError.invalidURL }
+        let data: Data
+        do {
+            data = try await openFoodFactsData(from: url, timeout: 3, retryLimit: 0)
+        } catch APIError.serverError(404) {
+            return nil
+        }
+        return try await BackgroundWork.run { try OpenFoodFactsImageParser.parse(data, barcode: barcode) }
     }
 
     private func requireBackendSuccess(data: Data, response: URLResponse) throws {
@@ -836,6 +872,31 @@ private struct BackendErrorResponse: Decodable {
         } else {
             message = nil
         }
+    }
+}
+
+nonisolated private enum OpenFoodFactsImageParser {
+    private struct Reply: Decodable {
+        struct Photo: Decodable {
+            let code: String?
+            let imageURL: URL?
+
+            enum CodingKeys: String, CodingKey {
+                case code
+                case imageURL = "image_front_url"
+            }
+        }
+
+        let product: Photo?
+    }
+
+    static func parse(_ data: Data, barcode: String) throws -> URL? {
+        let reply = try JSONDecoder().decode(Reply.self, from: data)
+        guard let product = reply.product else { return nil }
+        guard product.code == barcode else { throw HTTPClientError.invalidResponse }
+        guard let url = product.imageURL, url.scheme == "https",
+              url.host != nil, url.user == nil, url.password == nil else { return nil }
+        return url
     }
 }
 

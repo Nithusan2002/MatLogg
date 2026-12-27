@@ -4,45 +4,157 @@ import Testing
 
 @MainActor
 struct KassalappNameSearchTests {
-    @Test(arguments: [200, 429, 503])
-    func invalidOrUnavailableHostedSearchFallsBack(status: Int) async throws {
-        let endpoint = try #require(URL(string: "https://search.example.invalid/functions/v1/product-name-search"))
-        let client = SearchHTTPStub(hostedStatus: status)
-        let provider = KassalappNameSearch(
-            openFoodFacts: APIService(httpClient: client),
-            endpoint: endpoint,
+    @Test(arguments: [false, true])
+    func loggableOpenFoodFactsMatchSkipsKassalapp(afterRetry: Bool) async throws {
+        let replies: [SearchHTTPStub.Reply] = afterRetry
+            ? [.init(503), .init(200, Self.loggableSearch)]
+            : [.init(200, Self.loggableSearch)]
+        let client = SearchHTTPStub(replies)
+        let result = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+        #expect(result.map(\.barcodeEan) == ["12345670"])
+        #expect(client.hosts == Array(repeating: "no.openfoodfacts.org", count: replies.count))
+    }
+
+    @Test(arguments: [
+        #"{"products":[]}"#,
+        #"{"products":[{"product_name":"Grandiosa","nutriments":{"energy-kcal_100g":220}}]}"#,
+        #"{"products":[{"product_name":"Different pizza","nutriments":{"energy-kcal_100g":220,"proteins_100g":11,"carbohydrates_100g":26,"fat_100g":8}}]}"#
+    ])
+    func noLoggableMatchingOpenFoodFactsResultsUsesKassalapp(body: String) async throws {
+        let client = SearchHTTPStub([.init(200, body), .init(200, #"["12345670"]"#), .init(200, Self.loggableBarcode)])
+        let result = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+        #expect(result.map(\.barcodeEan) == ["12345670"])
+        #expect(client.hosts == ["no.openfoodfacts.org", "search.example.invalid", "world.openfoodfacts.org"])
+        let gateway = try #require(client.requests.dropFirst().first)
+        #expect(gateway.httpMethod == "POST")
+        #expect(gateway.url?.query == nil)
+        #expect(gateway.value(forHTTPHeaderField: "apikey") == "synthetic")
+        let body = try #require(gateway.httpBody)
+        let payload = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(payload["query"] as? String == "grandiosa")
+    }
+
+    @Test
+    func fallsBackAfterExactlyOneOpenFoodFactsRetry() async throws {
+        let client = SearchHTTPStub([.init(503), .init(502), .init(200, #"["12345670"]"#), .init(200, Self.loggableBarcode)])
+        let result = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+        #expect(result.map(\.barcodeEan) == ["12345670"])
+        #expect(client.hosts == ["no.openfoodfacts.org", "no.openfoodfacts.org",
+                                 "search.example.invalid", "world.openfoodfacts.org"])
+    }
+
+    @Test
+    func fallbackCanUseImageForMatchingBarcode() async throws {
+        let candidates = """
+            [{"barcode":"12345670","imageURL":"https://bilder.ngdata.no/12345670/kmh/large.jpg"}]
+            """
+        let client = SearchHTTPStub([.init(200, #"{"products":[]}"#), .init(200, candidates),
+                                     .init(200, Self.loggableBarcode)])
+        var search = try provider(client)
+        search.includesProductImages = true
+        let result = try await search.searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+        let product = try #require(result.first)
+        #expect(product.barcodeEan == "12345670")
+        #expect(product.imageSource == .kassalapp)
+        #expect(product.nutritionSource == .openFoodFacts)
+    }
+
+    @Test
+    func invalidOpenFoodFactsResponseUsesTheRetryBeforeFallback() async throws {
+        let client = SearchHTTPStub([.init(200, "{"), .init(200, "{"),
+                                     .init(200, #"["12345670"]"#), .init(200, Self.loggableBarcode)])
+        let result = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+        #expect(result.map(\.barcodeEan) == ["12345670"])
+        #expect(client.hosts == ["no.openfoodfacts.org", "no.openfoodfacts.org",
+                                 "search.example.invalid", "world.openfoodfacts.org"])
+    }
+
+    @Test
+    func emptyFallbackPreservesPrimaryFailure() async throws {
+        let client = SearchHTTPStub([.init(503), .init(502), .init(200, "[]")])
+        do {
+            _ = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+            Issue.record("Expected OFF failure")
+        } catch APIService.APIError.serverError(let status) {
+            #expect(status == 502)
+        }
+        #expect(client.hosts == ["no.openfoodfacts.org", "no.openfoodfacts.org", "search.example.invalid"])
+    }
+
+    @Test
+    func gatewayFailureAfterEmptyPrimaryIsNotAnEmptyResult() async throws {
+        let client = SearchHTTPStub([.init(200, #"{"products":[]}"#), .init(503)])
+        do {
+            _ = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+            Issue.record("Expected gateway failure")
+        } catch APIService.APIError.serverError(let status) {
+            #expect(status == 503)
+        }
+        #expect(client.hosts == ["no.openfoodfacts.org", "search.example.invalid"])
+    }
+
+    @Test
+    func cancellationDoesNotStartFallback() async throws {
+        let client = SearchHTTPStub([.init(-1)])
+        await #expect(throws: CancellationError.self) {
+            _ = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
+        }
+        #expect(client.hosts == ["no.openfoodfacts.org"])
+    }
+
+    @Test
+    func globalOpenFoodFactsKeepsExistingRetryPolicy() async throws {
+        let client = SearchHTTPStub([.init(503), .init(502), .init(200, Self.loggableSearch)])
+        let result = try await provider(client).searchProductsByNameOpenFoodFacts("grandiosa", scope: .global)
+        #expect(result.map(\.barcodeEan) == ["12345670"])
+        #expect(client.hosts == Array(repeating: "world.openfoodfacts.org", count: 3))
+    }
+
+    private func provider(_ client: SearchHTTPStub) throws -> KassalappNameSearch {
+        KassalappNameSearch(
+            openFoodFacts: APIService(httpClient: client, sleep: { _ in }),
+            endpoint: try #require(URL(string: "https://search.example.invalid/functions/v1/product-name-search")),
             publishableKey: "synthetic",
             httpClient: client
         )
-        let result = try await provider.searchProductsByNameOpenFoodFacts("grandiosa", scope: .norway)
-        #expect(result.isEmpty)
-        #expect(client.requests.map { $0.url?.host } == ["search.example.invalid", "no.openfoodfacts.org"])
-        let first = try #require(client.requests.first)
-        #expect(first.httpMethod == "POST")
-        #expect(first.url?.query == nil)
-        #expect(first.value(forHTTPHeaderField: "apikey") == "synthetic")
-        let body = try #require(first.httpBody)
-        let payload = try JSONDecoder().decode([String: String].self, from: body)
-        #expect(payload == ["query": "grandiosa"])
     }
+
+    private static let loggableProduct = """
+        {"code":"12345670","product_name":"Grandiosa","nutriments":{
+        "energy-kcal_100g":220,"proteins_100g":11,"carbohydrates_100g":26,"fat_100g":8}}
+        """
+    private static let loggableSearch = "{\"products\":[\(loggableProduct)]}"
+    private static let loggableBarcode = "{\"status\":\"success\",\"product\":\(loggableProduct)}"
 }
 
 private final class SearchHTTPStub: HTTPClientProtocol {
-    let hostedStatus: Int
-    private(set) var requests: [URLRequest] = []
+    struct Reply {
+        let status: Int
+        let body: String
 
-    init(hostedStatus: Int) {
-        self.hostedStatus = hostedStatus
+        init(_ status: Int, _ body: String = "{}") {
+            self.status = status
+            self.body = body
+        }
+    }
+
+    private var replies: [Reply]
+    private(set) var requests: [URLRequest] = []
+    var hosts: [String] { requests.compactMap { $0.url?.host } }
+
+    init(_ replies: [Reply]) {
+        self.replies = replies
     }
 
     func send(_ request: URLRequest, timeout: TimeInterval) async throws -> HTTPClientResponse {
         requests.append(request)
+        let reply = try #require(replies.first)
+        replies.removeFirst()
+        if reply.status == -1 { throw CancellationError() }
         let url = try #require(request.url)
-        let hosted = url.host == "search.example.invalid"
         let response = try #require(HTTPURLResponse(
-            url: url, statusCode: hosted ? hostedStatus : 200, httpVersion: nil, headerFields: nil
+            url: url, statusCode: reply.status, httpVersion: nil, headerFields: nil
         ))
-        let body = hosted ? "invalid" : #"{"products":[]}"#
-        return HTTPClientResponse(data: Data(body.utf8), response: response)
+        return HTTPClientResponse(data: Data(reply.body.utf8), response: response)
     }
 }

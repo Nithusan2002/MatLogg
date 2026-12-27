@@ -431,7 +431,7 @@ private struct SavedMealLogContent: View {
                                         HStack(alignment: .top, spacing: 12) {
                                             let product = itemsModel.imageProducts[item.productId]
                                             ProductThumbnailView(
-                                                url: product?.imageUrl.flatMap(URL.init(string:)),
+                                                url: product?.displayImageURL.flatMap(URL.init(string:)),
                                                 localData: product?.localImageData,
                                                 foodGroup: product?.foodGroup ?? .other,
                                                 imagePadding: 2

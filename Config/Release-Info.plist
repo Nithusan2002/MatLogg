@@ -5,7 +5,7 @@
 	<key>KASSALAPP_NAME_SEARCH</key>
 	<string>$(KASSALAPP_NAME_SEARCH)</string>
 	<key>KASSALAPP_PRODUCT_IMAGES</key>
-	<string>NO</string>
+	<string>$(KASSALAPP_PRODUCT_IMAGES)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSPhotoLibraryAddUsageDescription</key>

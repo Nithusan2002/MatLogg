@@ -18,6 +18,8 @@ struct ProductDetailView: View {
 
 private struct ProductDetailContent: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.productImageRepository) private var imageRepository
+    @Environment(\.productDetailImageLookup) private var imageLookup
     @State private var showNutriScoreInfo = false
     @State private var showProcessingInfo = false
     @StateObject private var detailModel: ProductDetailViewModel
@@ -93,7 +95,7 @@ private struct ProductDetailContent: View {
                         // Product Hero
                         heroView
                             .onTapGesture {
-                                if product.imageUrl != nil || product.localImageData != nil {
+                                if imageUrl != nil || product.localImageData != nil {
                                     showImagePreview = true
                                 }
                             }
@@ -301,6 +303,9 @@ private struct ProductDetailContent: View {
             }
         }
         .task { await detailModel.refresh(manually: false) }
+        .task(id: detailModel.catalogImageRequest) {
+            await detailModel.loadCatalogImage(using: imageLookup, images: imageRepository)
+        }
         .onChange(of: detailModel.product.selectedFoodGroup) { _, _ in
             productViewModel.metadataDidChange()
         }
@@ -336,7 +341,7 @@ private struct ProductDetailContent: View {
             }
         }
         .sheet(isPresented: $showImagePreview) {
-            ImagePreviewView(imageUrl: product.imageUrl, localData: product.localImageData)
+            ImagePreviewView(imageUrl: imageUrl?.absoluteString, localData: product.localImageData)
         }
         .sheet(isPresented: $showNutriScoreInfo) {
             ProductNutriScoreSheet(productName: product.name, info: detailModel.nutriScoreInfo,
@@ -355,7 +360,7 @@ private struct ProductDetailContent: View {
     @ViewBuilder
     private var sourceAndRefresh: some View {
         let showsNutritionSource = preferencesViewModel.showNutritionSource || (product.nutritionSource == .openFoodFacts || product.nutritionSource == .kassalapp)
-        let showsImageSource = product.imageSource == .openFoodFacts && product.nutritionSource != .openFoodFacts
+        let showsImageSource = displayedImageSource == .openFoodFacts && product.nutritionSource != .openFoodFacts
 
         if showsNutritionSource || showsImageSource || detailModel.canRefresh {
             Divider()
@@ -384,7 +389,14 @@ private struct ProductDetailContent: View {
     @ViewBuilder
     private var productSource: some View {
         if product.nutritionSource == .openFoodFacts {
-            openFoodFactsLink("Kilde: Open Food Facts")
+            VStack(alignment: .leading, spacing: 0) {
+                openFoodFactsLink("Kilde: Open Food Facts")
+                if displayedImageSource == .kassalapp, imageUrl != nil {
+                    Text("Bildelenke fra Kassalapp")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+            }
         } else if product.nutritionSource == .kassalapp {
             Text("Næringsdata og bildelenke fra Kassalapp")
                 .font(AppTypography.caption)
@@ -396,7 +408,7 @@ private struct ProductDetailContent: View {
                         .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textSecondary)
                 }
-                if product.imageSource == .openFoodFacts {
+                if displayedImageSource == .openFoodFacts {
                     openFoodFactsLink("Bildekilde: Open Food Facts")
                 }
             }
@@ -480,12 +492,25 @@ private struct ProductDetailContent: View {
     }
 
     @ViewBuilder private var heroView: some View {
-        ProductHeroImageView(localData: product.localImageData, url: imageUrl, height: 160, cornerRadius: 18, hidesPlaceholder: true)
+        if let pixels = detailModel.catalogImage?.pixels {
+            ProductHeroImageView(image: UIImage(cgImage: pixels), height: 160, cornerRadius: 18)
+        } else {
+            ProductHeroImageView(localData: product.localImageData, url: imageUrl, height: 160, cornerRadius: 18, hidesPlaceholder: true)
+        }
+    }
+
+    private var usesCatalogImageLookup: Bool {
+        imageLookup != nil && imageRepository != nil && detailModel.catalogImageRequest != nil
     }
 
     private var imageUrl: URL? {
-        guard let urlString = product.imageUrl else { return nil }
-        return URL(string: urlString)
+        if usesCatalogImageLookup { return detailModel.catalogImage?.url }
+        return product.displayImageURL.flatMap(URL.init(string:))
+    }
+
+    private var displayedImageSource: ImageSource {
+        if usesCatalogImageLookup { return detailModel.catalogImage?.source ?? .none }
+        return product.imageSource
     }
 
 

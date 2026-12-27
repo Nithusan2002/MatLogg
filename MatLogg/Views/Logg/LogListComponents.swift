@@ -9,6 +9,7 @@ struct LogRowView: View {
     var showsMealNutrition = true
     var imageURL: URL? = nil
     var imageData: Data? = nil
+    var catalogImage: CatalogProductImageRequest? = nil
     var foodGroup: FoodGroup = .other
     var isSelected: Bool = false
     var onSelect: (() -> Void)? = nil
@@ -75,7 +76,8 @@ struct LogRowView: View {
                         .accessibilityHidden(true)
                         .transition(.opacity.combined(with: .scale(scale: 0.85)))
                 }
-                ProductThumbnailView(url: imageURL, localData: imageData, foodGroup: foodGroup, size: 52, imagePadding: 2)
+                ProductThumbnailView(url: imageURL, localData: imageData, foodGroup: foodGroup, size: 52,
+                                     imagePadding: 2, catalogRequest: catalogImage)
                 VStack(alignment: .leading, spacing: 4) {
                     productDescription
                     if showsMealNutrition {

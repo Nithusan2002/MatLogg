@@ -574,8 +574,9 @@ private struct HomeTabContent: View {
             log: log,
             productName: productNames[log.productId] ?? "Ukjent matvare",
             brand: overviewModel.products[log.productId]?.brand,
-            imageURL: overviewModel.products[log.productId]?.imageUrl.flatMap(URL.init(string:)),
+            imageURL: overviewModel.products[log.productId]?.displayImageURL.flatMap(URL.init(string:)),
             imageData: overviewModel.products[log.productId]?.localImageData,
+            catalogImage: overviewModel.products[log.productId].flatMap(CatalogProductImageRequest.init(product:)),
             foodGroup: overviewModel.products[log.productId]?.foodGroup ?? .other,
             favorites: overviewModel.products[log.productId] == nil ? nil : productViewModel.favoriteRepository,
             onSave: { request in
@@ -742,8 +743,9 @@ private struct HomeTabContent: View {
                     logs: logsByMeal[meal.key] ?? [],
                     totals: overviewModel.overview.mealTotals[meal.key] ?? NutritionCalculator.totals(for: []),
                     productName: { productNames[$0] ?? "Ukjent produkt" },
-                    productImageURL: { overviewModel.products[$0]?.imageUrl.flatMap(URL.init(string:)) },
+                    productImageURL: { overviewModel.products[$0]?.displayImageURL.flatMap(URL.init(string:)) },
                     productImageData: { overviewModel.products[$0]?.localImageData },
+                    productCatalogImage: { overviewModel.products[$0].flatMap(CatalogProductImageRequest.init(product:)) },
                     productFoodGroup: { overviewModel.products[$0]?.foodGroup ?? .other },
                     isExpanded: !collapsedMeals.contains(meal.key) || selection.isSelecting,
                     isSelecting: selection.isSelecting,
@@ -1068,6 +1070,7 @@ private struct MealOverviewCard: View {
     let productName: (UUID) -> String
     var productImageURL: (UUID) -> URL? = { _ in nil }
     var productImageData: (UUID) -> Data? = { _ in nil }
+    var productCatalogImage: (UUID) -> CatalogProductImageRequest? = { _ in nil }
     var productFoodGroup: (UUID) -> FoodGroup = { _ in .other }
     var isExpanded = true
     var isSelecting = false
@@ -1114,6 +1117,7 @@ private struct MealOverviewCard: View {
                         showsMealNutrition: false,
                         imageURL: productImageURL(log.productId),
                         imageData: productImageData(log.productId),
+                        catalogImage: productCatalogImage(log.productId),
                         foodGroup: productFoodGroup(log.productId),
                         isSelected: selectedIDs.contains(log.id),
                         onSelect: isSelecting ? { onSelect(log) } : nil,

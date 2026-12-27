@@ -855,13 +855,37 @@ Ingen serverfasade, auth- eller synkkontrakt endres.
 `POST /functions/v1/product-name-search` mottar `{"query":"grandiosa"}` og
 returnerer inntil fem unike strekkoder. Endepunktet tar innsendt søketekst
 og bruker `KASSALAPP_NAME_SEARCH_API_KEY` på serveren. Det returnerer
-ingen bildeadresser eller næringsdata. Serveren begrenser oppslag til
+ingen næringsdata. Standardresponsen er en liste med strekkoder. Med
+`"includeImages":true` returneres objekter med `barcode` og `imageURL`,
+der bildeadressen er en godkjent HTTPS-lenke for samme strekkode eller
+`null`. Serveren begrenser oppslag til
 25 per UTC-minutt og 4 500 per UTC-kalendermåned, på tvers av klienter.
 Funksjonen kan brukes i gjestemodus, og trafikkgrensen gjelder kall videre
 til Kassalapp.
 
-Med `KASSALAPP_NAME_SEARCH=YES` prøver iOS endepunktet først ved norske
-navnesøk og validerer kandidater med Open Food Facts per strekkode. Manglende
-loggbare kandidater, ugyldig svar og tjenestefeil bruker eksisterende
-Open Food Facts-navnesøk. Globalt navnesøk og selvstendig strekkodeskann
-bruker eksisterende oppslag. Release holder Kassalapp-bilder av.
+Med `KASSALAPP_NAME_SEARCH=YES` starter norske navnesøk i Open Food Facts.
+Ved en midlertidig feil eller et ugyldig svar forsøker klienten én gang til
+innenfor det eksisterende tidsbudsjettet og respekterer `Retry-After`. Ved vedvarende
+feil eller ingen søkerelevante treff med gyldige næringsdata brukes
+Kassalapp-endepunktet. Kandidatene valideres med Open Food Facts per
+strekkode. Et vellykket tomt alternativt søk skjuler ikke en tidligere
+feil i primærsøket. Globalt navnesøk og selvstendig strekkodeskann
+bruker eksisterende oppslag.
+
+Den interne bildekandidaten med `KASSALAPP_PRODUCT_IMAGES=YES` kan sende
+`{"barcode":"7039010019828"}` til samme funksjon når et produktkort åpnes eller en produktminiatyr vises i
+«Nylig logget» eller i dagboken, også for tidligere dager.
+Funksjonen validerer GTIN, bruker eksisterende fellesbudsjett og returnerer
+`barcode` og enten en godkjent HTTPS-bildelenke for eksakt GTIN eller
+`imageURL: null` ved bekreftet fravær. Nett- og leverandørfeil får egen
+feilstatus. iOS viser Kassalapp-bildet hvis det kan lastes og dekodes.
+Ved manglende eller ubrukelig bilde prøver kortet det lagrede OFF-bildet.
+Hvis også det mangler eller feiler, henter kortet bilde-URL for samme GTIN
+fra OFF uten å hente næringsverdier.
+Egne bilder følger eksisterende lokal visning.
+
+Bildelenker caches per strekkode i appøkten i seks timer, og bekreftet
+fravær i ti minutter. Samtidige oppslag for samme strekkode samles.
+Dette er presentasjonsdata for kortet og synlige historikkrader. Vareposten og matloggen skrives
+ikke av bildeoppslaget. Eldre klienters `query`- og `includeImages`-format
+støttes videre. App Store-bygg bruker standardverdien `NO`.
