@@ -11,6 +11,59 @@ støttede detaljer, inkludert enumettet og flerumettet fett, ved valgt
 detaljdeling og gitt skrivetilgang. Historikk deles bare etter periodevalg
 og bekreftelse, med verdier som allerede finnes i matloggen.
 
+## 2026-12-19 – Kombinasjon av varekilder (under undersøkelse)
+
+I utvalget på 100 MENY-varer fant Open Food Facts 91 og Kassalapp 99
+strekkoder. Kassalapp ga åtte ekstra treff ved manglende treff og kunne
+fylle 14 entydige pakningsmengder med enhet som passet næringsgrunnlaget
+i Open Food Facts. Elleve varer hadde flere ulike pakningsmengder hos
+Kassalapp etter normalisering.
+
+I Matinfo-utvalget fant Open Food Facts 8 av 10 Coop-varer og 10 av 10
+REMA-varer. Kassalapp fant henholdsvis 7 og 10. Kombinert ga kildene 19 av
+20 treff, hvorav Coop bringebærsyltetøy bare kom fra Kassalapp. MENY kan
+favorisere Kassalapp, Coop-utvalget kom fra Røra, og REMA-utvalget var
+hovedsakelig tørrvarer, hermetikk og juice.
+
+Etikettfotoene viser at både tall og beregningsgrunnlag må kontrolleres.
+Coop ananasjuice oppgir 51 kcal per 100 ml på etiketten, mot 15,15 fra
+Open Food Facts. For Prima eplejuice samsvarer Open Food Facts med
+etikettens 42 kcal per 100 ml. REMA tunfisk deklarerer næring per 100 g
+drenert vare. Kassalapps pakningsvekt på 185 g gir alene ikke grunnlag for
+å beregne næring for hele boksen.
+
+**Neste steg.** Prøv et avgrenset strekkodeoppslag i et lokalt QA-oppsett.
+Vis brukbart Open Food Facts-treff straks, og prøv Kassalapp ved manglende
+treff eller pakningsmengde. Bruk eksakt GTIN og bare entydig pakningsmengde.
+Oppbevar Hobby-nøkkelen på serversiden. Sammenlign mot dagens flyt på begge
+vareutvalgene. Mål nye treff med dokumentert næringsgrunnlag, nye brukbare
+pakningsvalg, respons og oppførsel ved feil. Avklar kildebruk og lisens før
+produksjon. Visning av tredjepartsbilder vurderes separat.
+
+## 2026-12-19 – Produktbilder til varekatalogen (under undersøkelse)
+
+Bildeundersøkelsen brukte strekkodene fra sammenligningen av næringsgrunnlag
+og pakningsmengde 18. desember 2026. Utvalget besto av 14 varer fra første
+testrunde og seks norske drikkevarer som ble lagt til i andre runde.
+Open Food Facts lastet 20 frontbilder og Kassalapp 17. Alle de 17
+Kassalapp-treffene hadde et fungerende bilde fra
+`bilder.ngdata.no`. De tre Coca-Cola-varene manglet i Kassalapp.
+Kassalapp-bildene var mer ensartede. Litago 500 ml hadde et rent pakningsfoto,
+og Kvikk Lunsj viste tydelig sekspakningen. Open Food Facts-bildet for samme
+Kvikk Lunsj-strekkode så ut som en enkeltpakning. Utvalget sier lite om
+dekningen i hele katalogen.
+
+**Retning til videre undersøkelse.** Velg frontbilde for eksakt GTIN og riktig
+pakning uavhengig av næringskilde. Vurder Open Food Facts som reserve der
+bildet passer varen og lisensvilkårene er oppfylt.
+
+**Åpent.** Avklar hvem som kan gi Spor Mat bruksrett til bildene fra
+`bilder.ngdata.no`, og undersøk tilgang, pris og tillatt visning og
+mellomlagring i Tradesolution MediaStore. Kassalapps API-tilgang gir ingen
+bruksrett til tredjepartsbildene. Ingen bildekilde er besluttet.
+[Kassalapps FAQ](https://kassal.app/api/faq#kan-jeg-bruke-produktbildene-fra-api-et)
+og [Tradesolution MediaStore](https://tradesolution.no/artikler/mybrand-mediastore/).
+
 ## 2026-11-25 – Viderefør praksis for lesefeil og teknisk gjeld
 
 **Beslutning:** Feilformidlende domene-lesing, eksplisitt cachefallback,
