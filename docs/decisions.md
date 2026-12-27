@@ -32,13 +32,39 @@ etikettens 42 kcal per 100 ml. REMA tunfisk deklarerer næring per 100 g
 drenert vare. Kassalapps pakningsvekt på 185 g gir alene ikke grunnlag for
 å beregne næring for hele boksen.
 
-**Neste steg.** Prøv et avgrenset strekkodeoppslag i et lokalt QA-oppsett.
-Vis brukbart Open Food Facts-treff straks, og prøv Kassalapp ved manglende
-treff eller pakningsmengde. Bruk eksakt GTIN og bare entydig pakningsmengde.
-Oppbevar Hobby-nøkkelen på serversiden. Sammenlign mot dagens flyt på begge
-vareutvalgene. Mål nye treff med dokumentert næringsgrunnlag, nye brukbare
-pakningsvalg, respons og oppførsel ved feil. Avklar kildebruk og lisens før
-produksjon. Visning av tredjepartsbilder vurderes separat.
+**Verifisert i lokal QA.** Python-prototypen ble kjørt med lagrede API-svar
+for begge utvalgene, til sammen 120 varer. Den viste 104 brukbare Open Food
+Facts-treff og gjorde 35 Kassalapp-oppslag. Oppslagene ga 15 pakningsmengder
+med samme enhet som næringsgrunnlaget og 13 forhåndsutfylte manuelle kladder,
+hvorav 10 med pakningsmengde. Det kom ingen nye loggbare treff med dokumentert
+næringsgrunnlag eller valg for hel pakke. Medianen for de 27 ekstra kallene
+med registrert tid var 166 ms i de lagrede målingene. Responstiden i appen
+gjenstår å måle. Prototypen er bevart i commit `a68e04a` på
+`codex/kassalapp-barcode-qa`. Alle sju enhetstestene bestod ved ny kjøring.
+
+I den separate iOS-prototypen ble et brukbart Open Food Facts-treff vist
+før Kassalapp-oppslaget. Den lokale proxyen holdt Hobby-nøkkelen på
+serversiden og returnerte navn og entydig pakningsmengde for eksakt GTIN.
+Simulatoren viste pakningsinfo på 100 g for knekkebrød (`7311143551100`)
+og 185 g for tunfisk (`7032069727508`). Tunfiskkladden hadde tomme
+næringsfelt og ingen porsjon for hel boks. Navneforslaget for bringebærsyltetøy
+(`7025110095374`) bestod med testdata i første runde. Den senere
+regresjonskjøringen og den isolerte omkjøringen stoppet ved «Skriv inn
+strekkode». Den korrigerte QA-appen ble bygget og signert. Fysisk
+kameratest gjenstår. På `main` går vanlige strekkodeoppslag fra SQLite til
+Open Food Facts.
+
+**Neste steg.**
+
+1. Finn igjen eller gjenopprett iOS-prototypen og sammenlign med dagens
+   appflyt på begge utvalgene. Mål tid til første treff, antall tilleggskall,
+   nye loggbare treff, brukbare pakningsvalg og oppførsel ved timeout,
+   HTTP 429 og ugyldige svar.
+2. Avklar hvorfor syltetøytesten stoppet, og verifiser de tre strekkodene
+   med kamera på fysisk iPhone i den isolerte QA-appen.
+3. Avklar vilkårene for bruk av Kassalapp-data før produksjon, inkludert
+   eventuell bruk av næringsverdier. Visning av tredjepartsbilder vurderes
+   separat.
 
 ## 2026-12-19 – Produktbilder til varekatalogen (under undersøkelse)
 
