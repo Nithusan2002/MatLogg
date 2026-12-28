@@ -156,8 +156,11 @@ xcodebuild test -project MatLogg.xcodeproj -scheme MatLogg \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-CI legger ved dekningsrapportene `ios-unit-test-coverage` og
-`edge-function-coverage` under **Artifacts** i Supabase CI-kjøringene.
+Dekningsrapportene fra Supabase CI #233 ligger under **Artifacts** i hvert sitt forsøk.
+
+- [iOS-dekning (`ios-unit-test-coverage`), forsøk 3](https://github.com/Nithusan2002/MatLogg/actions/runs/51002907020/attempts/3#artifacts)
+- [Edge Functions-dekning (`edge-function-coverage`), forsøk 1](https://github.com/Nithusan2002/MatLogg/actions/runs/51002907020/attempts/1#artifacts)
+
 For lokale målinger, databasetester og valg av testnivå, se
 [testveiledningen](docs/testing.md).
 
