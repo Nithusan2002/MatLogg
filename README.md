@@ -1,7 +1,7 @@
 # Spor Mat
 
 [![Supabase og iOS CI](https://github.com/Nithusan2002/MatLogg/actions/workflows/supabase-ci.yml/badge.svg?branch=main)](https://github.com/Nithusan2002/MatLogg/actions/workflows/supabase-ci.yml?query=branch%3Amain)
-[![Testdekning – CI-rapporter](https://img.shields.io/badge/testdekning-CI--rapporter-blue)](https://github.com/Nithusan2002/MatLogg/actions/workflows/supabase-ci.yml?query=branch%3Amain)
+[![Testdekning – CI-rapporter](https://img.shields.io/badge/testdekning-CI--rapporter-blue)](https://github.com/Nithusan2002/MatLogg/actions/runs/51002907020#artifacts)
 [![Lisens – All rights reserved](https://img.shields.io/badge/lisens-all%20rights%20reserved-lightgrey)](LICENSE)
 
 Spor Mat er en norsk iPhone-app for matlogging, ernæringsoversikt og
