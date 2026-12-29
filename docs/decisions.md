@@ -1331,3 +1331,11 @@ feilet klassifisering og manglende påkrevde testresultater skal ikke
 gi en grønn port. Se `docs/testing.md`. Grenregler aktiveres separat først
 etter verifisert GitHub-kjøring; deploygodkjenning og lokal-only-policy er
 uendret.
+
+## 2026-12-29 – Begrenset offline-støtte for kontoeide matlogger
+
+En åpen matlogg kan fortsatt brukes når nettfeil hindrer øktfornyelse.
+Kaldstart uten nett krever en gyldig lagret kontoøkt eller en aktiv lokal
+profil. Ved utløpt kontoøkt ber appen om nett og prøver å fornye økten for
+samme eier når forbindelsen er tilbake. Matloggen skal overleve både
+øktfeil og oppgradering. Se [offline-adferd](offline-behavior.md).

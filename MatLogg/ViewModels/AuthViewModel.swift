@@ -33,12 +33,23 @@ final class AuthViewModel: ObservableObject {
     private let localStore: any AuthSessionStore
     private let localProfileManager: any LocalProfileManaging
     private var pendingAccountSession: (user: User, localUser: User, shouldOnboard: Bool)?
+    private var accountRefresh: Task<AccountSessionRestoration, Never>?
+    private var needsOfflineRefresh = false
+    private var accountSignOut: Task<Void, Never>?
 
     var isAccountServiceConfigured: Bool { authRepository.isConfigured }
 
     var isLocalMode: Bool { currentUser?.isLocalProfile == true }
+    var isOfflineAccount: Bool {
+        if case .offlineAccount = authState { return true }
+        return false
+    }
+    var isAwaitingAccountNetwork: Bool {
+        if case .awaitingAccountNetwork = authState { return true }
+        return false
+    }
     var authenticatedUser: User? {
-        guard let currentUser, !currentUser.isLocalProfile else { return nil }
+        guard let currentUser, !currentUser.isLocalProfile, !isOfflineAccount else { return nil }
         return currentUser
     }
 
@@ -102,7 +113,15 @@ final class AuthViewModel: ObservableObject {
             await cancelLocalDataLink()
             return
         }
-        if let restored = await authRepository.restoreSession() {
+        if localStore.isAccountRestoreBlocked() {
+            if let localUser = localStore.getActiveLocalProfile() {
+                show(user: localUser, account: false)
+            }
+            return
+        }
+        let restoration = await authRepository.restoreSession()
+        guard !localStore.isAccountRestoreBlocked() else { return }
+        if case .restored(let restored) = restoration {
             let user = restored.preservingAppleNameSuggestion(previous: localStore.getStoredUser())
             if let pending = localStore.pendingLocalDataLink() {
                 let localUser = localStore.getActiveLocalProfile() ?? .local(id: pending.localOwnerId)
@@ -121,11 +140,29 @@ final class AuthViewModel: ObservableObject {
                 do { try await prepareAccountSession(user: user, shouldOnboard: false) }
                 catch { present(error) }
             } else {
+                guard localStore.getStoredUser().map({ $0.id == user.id }) ?? true else {
+                    requireAccountSignIn()
+                    return
+                }
                 localStore.storeUser(user)
+                errorMessage = nil
                 show(user: user, account: true)
             }
         } else if let localUser = localStore.getActiveLocalProfile() {
             show(user: localUser, account: false)
+        } else if case .expiredOffline(let ownerId) = restoration {
+            guard pendingDeletion == nil, localStore.pendingLocalDataLink() == nil,
+                  let user = localStore.getStoredUser(), user.id == ownerId, !user.isLocalProfile else {
+                requireAccountSignIn()
+                return
+            }
+            currentUser = nil
+            isOnboarding = false
+            errorMessage = "Koble til internett for å åpne matloggen. Oppføringene er fortsatt lagret på denne iPhonen."
+            authState = .awaitingAccountNetwork(ownerId: ownerId)
+        } else if case .rejected = restoration {
+            localStore.setAccountRestoreBlocked(true)
+            requireAccountSignIn()
         } else if localStore.getStoredUser() != nil {
             // A failed account restore must not silently replace its owner
             // with a fresh local profile and an apparently empty log.
@@ -137,8 +174,62 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
+    func refreshAccountSession() async {
+        guard !isRestoringSession, accountSignOut == nil, !isLoading, !isDeletingAccount,
+              pendingDeletion == nil, localStore.pendingLocalDataLink() == nil,
+              !localStore.isAccountRestoreBlocked() else { return }
+        let activeUser = currentUser
+        let ownerId: UUID
+        if case .awaitingAccountNetwork(let waitingOwnerId) = authState {
+            ownerId = waitingOwnerId
+        } else if let activeUser, !activeUser.isLocalProfile, activeUser.authProvider != "debug" {
+            ownerId = activeUser.id
+        } else {
+            return
+        }
+        guard localStore.getStoredUser()?.id == ownerId else { return }
+        if accountRefresh != nil {
+            needsOfflineRefresh = true
+            return
+        }
+        let refresh = Task { await authRepository.restoreSession() }
+        accountRefresh = refresh
+        let restoration = await refresh.value
+        accountRefresh = nil
+        let shouldRetry = needsOfflineRefresh
+        needsOfflineRefresh = false
+        guard !refresh.isCancelled, currentUser?.id == activeUser?.id,
+              activeUser != nil || isAwaitingAccountNetwork,
+              localStore.getStoredUser()?.id == ownerId else { return }
+
+        switch restoration {
+        case .restored(let user) where user.id == ownerId:
+            let user = user.preservingAppleNameSuggestion(previous: localStore.getStoredUser())
+            localStore.storeUser(user)
+            errorMessage = nil
+            show(user: user, account: true)
+            return
+        case .expiredOffline(let cachedOwnerId):
+            guard cachedOwnerId == ownerId else {
+                requireAccountSignIn()
+                return
+            }
+            fallthrough
+        case .unavailable:
+            if let activeUser { authState = .offlineAccount(user: activeUser) }
+        case .rejected:
+            localStore.setAccountRestoreBlocked(true)
+            requireAccountSignIn()
+            return
+        case .missing, .restored:
+            requireAccountSignIn()
+            return
+        }
+        if shouldRetry { await refreshAccountSession() }
+    }
+
     func continueLocally() {
-        guard pendingDeletion == nil, localStore.pendingLocalDataLink() == nil else { return }
+        guard !isAwaitingAccountNetwork, pendingDeletion == nil, localStore.pendingLocalDataLink() == nil else { return }
         errorMessage = nil
         pendingVerificationEmail = nil
         show(user: localStore.activateLocalProfile(), account: false)
@@ -258,11 +349,16 @@ final class AuthViewModel: ObservableObject {
         guard let currentUser else { return }
         localStore.setOnboardingCompleted(true, userId: currentUser.id)
         isOnboarding = false
-        authState = currentUser.isLocalProfile ? .local(user: currentUser) : .authenticated(user: currentUser)
+        if !isOfflineAccount {
+            authState = currentUser.isLocalProfile ? .local(user: currentUser) : .authenticated(user: currentUser)
+        }
     }
 
     @discardableResult
     func logout() -> Bool {
+        if !isLocalMode { localStore.setAccountRestoreBlocked(true) }
+        let refresh = accountRefresh
+        refresh?.cancel()
         let credentialsCleared = localStore.clearStoredCredentials()
         localStore.deactivateLocalMode()
         currentUser = nil
@@ -270,13 +366,26 @@ final class AuthViewModel: ObservableObject {
         pendingVerificationEmail = nil
         authState = .notAuthenticated
         errorMessage = credentialsCleared ? nil : SessionStorageError.credentialDeletionFailed.localizedDescription
-        Task { try? await authRepository.signOut() }
+        if accountSignOut == nil {
+            accountSignOut = Task {
+                // The SDK can finish persisting a refresh after the caller cancels it.
+                _ = await refresh?.value
+                try? await authRepository.signOut()
+                accountSignOut = nil
+            }
+        }
         return credentialsCleared
     }
 
     func handleSessionExpired() {
+        localStore.setAccountRestoreBlocked(true)
+        accountRefresh?.cancel()
         _ = localStore.clearStoredCredentials()
         localStore.deactivateLocalMode()
+        requireAccountSignIn()
+    }
+
+    private func requireAccountSignIn() {
         currentUser = nil
         isOnboarding = false
         errorMessage = "Økten din er utløpt. Logg inn på nytt. Dataene på denne enheten er beholdt."
@@ -285,7 +394,7 @@ final class AuthViewModel: ObservableObject {
 
     @discardableResult
     func deleteAccount() async -> Bool {
-        guard !isDeletingAccount, !isLoading, let currentUser, !currentUser.isLocalProfile else { return false }
+        guard !isDeletingAccount, !isLoading, let currentUser = authenticatedUser else { return false }
         isDeletingAccount = true
         errorMessage = nil
         defer { isDeletingAccount = false }
@@ -374,7 +483,7 @@ final class AuthViewModel: ObservableObject {
     }
 
     private func canStartAccountOperation() -> Bool {
-        guard !isLoading else { return false }
+        guard !isLoading, accountRefresh == nil, accountSignOut == nil else { return false }
         guard localStore.pendingLocalDataLink()?.phase != .canceling, pendingAccountSession == nil else {
             errorMessage = "Fullfør eller avbryt den ventende kontokoblingen først."
             return false
@@ -413,6 +522,7 @@ final class AuthViewModel: ObservableObject {
     private func prepareAccountSession(user: User, shouldOnboard: Bool) async throws {
         if let link = localStore.pendingLocalDataLink() {
             guard link.accountOwnerId == user.id else { throw AccountAuthError.pendingLinkAccountMismatch }
+            localStore.setAccountRestoreBlocked(false)
             let localUser = localStore.getActiveLocalProfile() ?? .local(id: link.localOwnerId)
             let pending = (user: user, localUser: localUser, shouldOnboard: link.shouldOnboard)
             pendingAccountSession = pending
@@ -429,6 +539,7 @@ final class AuthViewModel: ObservableObject {
             if summary.hasData {
                 localStore.setPendingLocalDataLink(.init(localOwnerId: localUser.id,
                     accountOwnerId: user.id, shouldOnboard: shouldOnboard))
+                localStore.setAccountRestoreBlocked(false)
                 pendingAccountSession = (user, localUser, shouldOnboard)
                 pendingLocalDataSummary = summary
                 authState = .awaitingLocalDataLink(localUser: localUser, accountUser: user)
@@ -442,6 +553,7 @@ final class AuthViewModel: ObservableObject {
         localStore.storeUser(user)
         localStore.consumeLocalProfile()
         localStore.setPendingLocalDataLink(nil)
+        localStore.setAccountRestoreBlocked(false)
         currentUser = user
         localStore.setOnboardingCompleted(!shouldOnboard, userId: user.id)
         isOnboarding = shouldOnboard && !localStore.hasCompletedOnboarding(userId: user.id)
@@ -463,9 +575,9 @@ final class AuthViewModel: ObservableObject {
 
     private func present(_ error: Error) {
         errorMessage = UserFacingError.message(error, fallback: "Kontohandlingen kunne ikke fullføres. Prøv igjen.")
-        if let currentUser {
+        if let currentUser, !isOfflineAccount {
             authState = currentUser.isLocalProfile ? .local(user: currentUser) : .authenticated(user: currentUser)
-        } else {
+        } else if currentUser == nil {
             authState = .error(errorMessage ?? "Innloggingen kunne ikke fullføres. Prøv igjen.")
         }
     }

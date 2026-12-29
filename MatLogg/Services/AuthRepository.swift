@@ -6,10 +6,18 @@ enum AccountRegistrationResult {
     case pendingEmailVerification(email: String)
 }
 
+nonisolated enum AccountSessionRestoration: Sendable {
+    case restored(User)
+    case expiredOffline(ownerId: UUID)
+    case missing
+    case rejected
+    case unavailable
+}
+
 protocol AccountAuthRepository {
     /// Configuration availability only; offline access must not depend on network reachability.
     var isConfigured: Bool { get }
-    func restoreSession() async -> User?
+    func restoreSession() async -> AccountSessionRestoration
     func signIn(email: String, password: String) async throws -> User
     func signUp(email: String, password: String) async throws -> AccountRegistrationResult
     func resendEmailVerification(to email: String) async throws
@@ -47,9 +55,9 @@ final class LegacyAccountAuthRepository: AccountAuthRepository {
         self.sessionStore = sessionStore
     }
 
-    func restoreSession() async -> User? {
-        guard sessionStore.getStoredToken() != nil else { return nil }
-        return sessionStore.getStoredUser()
+    func restoreSession() async -> AccountSessionRestoration {
+        guard sessionStore.getStoredToken() != nil, let user = sessionStore.getStoredUser() else { return .missing }
+        return .restored(user)
     }
 
     func signIn(email: String, password: String) async throws -> User {
@@ -127,6 +135,8 @@ nonisolated struct PendingLocalDataLink: Codable, Equatable, Sendable {
 }
 
 protocol AuthSessionStore {
+    func isAccountRestoreBlocked() -> Bool
+    func setAccountRestoreBlocked(_ blocked: Bool)
     func pendingLocalDataLink() -> PendingLocalDataLink?
     func setPendingLocalDataLink(_ link: PendingLocalDataLink?)
     func pendingProfileDeletion() -> PendingProfileDeletion?
@@ -221,7 +231,9 @@ private final class LocalDataLinkQAAuthRepository: AccountAuthRepository {
         email: "local-link@example.invalid", firstName: "", lastName: "", authProvider: "apple", createdAt: Date())
     private let defaults: UserDefaults
     init(defaults: UserDefaults) { self.defaults = defaults }
-    func restoreSession() async -> User? { defaults.bool(forKey: "session") ? user : nil }
+    func restoreSession() async -> AccountSessionRestoration {
+        defaults.bool(forKey: "session") ? .restored(user) : .missing
+    }
     func signIn(email: String, password: String) async throws -> User { throw AccountAuthError.unsupportedOperation }
     func signUp(email: String, password: String) async throws -> AccountRegistrationResult { throw AccountAuthError.unsupportedOperation }
     func resendEmailVerification(to email: String) async throws { throw AccountAuthError.unsupportedOperation }

@@ -441,6 +441,9 @@ struct APIServiceTests {
 }
 
 private final class APIAuthSessionStore: AuthSessionStore {
+    private var accountRestoreBlocked = false
+    func isAccountRestoreBlocked() -> Bool { accountRestoreBlocked }
+    func setAccountRestoreBlocked(_ blocked: Bool) { accountRestoreBlocked = blocked }
     var pendingLink: PendingLocalDataLink?
     func pendingLocalDataLink() -> PendingLocalDataLink? { pendingLink }
     func setPendingLocalDataLink(_ link: PendingLocalDataLink?) { pendingLink = link }

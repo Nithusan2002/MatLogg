@@ -1737,6 +1737,182 @@ struct AuthViewModelTests {
         #expect(!model.isOnboarding)
     }
 
+    @Test func coldStartWithExpiredOfflineSessionKeepsTheLogUntilReconnect() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = "OfflineAccount.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let url = directory.appendingPathComponent("log.sqlite")
+        let account = makeUser()
+        let repository = AccountAuthRepositorySpy()
+        repository.restorationOverride = .restored(account)
+        let sessions = AuthService(defaults: defaults)
+        sessions.storeUser(account)
+        sessions.setOnboardingCompleted(true, userId: account.id)
+
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let existing = FoodLog(userId: account.id, productId: UUID(), mealType: "frokost", amountG: 100,
+                               loggedDate: date, calories: 123, proteinG: 2, carbsG: 3, fatG: 4)
+        let firstStore = try LocalStore(databaseURL: url)
+        try firstStore.saveLog(existing)
+        let database = DatabaseService(store: firstStore, defaults: defaults)
+        let first = AuthViewModel(authRepository: repository, localStore: sessions, localProfileManager: database)
+        await first.restoreSession()
+        let ownerId = try #require(first.currentUser?.id)
+        #expect(ownerId == account.id)
+        #expect(first.authenticatedUser?.id == ownerId)
+        repository.restorationOverride = .expiredOffline(ownerId: ownerId)
+        await first.refreshAccountSession()
+        #expect(first.currentUser?.id == ownerId)
+        #expect(first.isOfflineAccount)
+        #expect(first.authenticatedUser == nil)
+        #expect(!first.isOnboarding)
+        #expect(!(await first.deleteAccount()))
+        #expect(repository.deleteCalls == 0)
+        #expect(try firstStore.loadAllLogs(userId: ownerId).map(\.id) == [existing.id])
+
+        let meal = FoodLog(userId: ownerId, productId: UUID(), mealType: "lunsj", amountG: 150,
+                           loggedDate: date, calories: 225, proteinG: 4, carbsG: 6, fatG: 8)
+        try await database.saveLog(meal)
+        let reopened = try LocalStore(databaseURL: url)
+        let restarted = AuthViewModel(authRepository: repository, localStore: AuthService(defaults: defaults),
+                                      localProfileManager: DatabaseService(store: reopened, defaults: defaults))
+        await restarted.restoreSession()
+        #expect(restarted.isAwaitingAccountNetwork)
+        #expect(restarted.currentUser == nil)
+        #expect(restarted.authenticatedUser == nil)
+        #expect(restarted.errorMessage?.contains("Koble til internett") == true)
+        restarted.continueLocally()
+        #expect(restarted.currentUser == nil)
+        let rows = try reopened.loadAllLogs(userId: account.id)
+        #expect(Set(rows.map(\.id)) == Set([existing.id, meal.id]))
+        #expect(rows.first(where: { $0.id == meal.id })?.calories == 225)
+        #expect(try reopened.loadAllLogs(userId: UUID()).isEmpty)
+        #expect(reopened.fetchPendingEvents(ownerUserId: account.id, limit: 10).count == 2)
+        #expect(sessions.getActiveLocalProfile() == nil)
+
+        repository.restorationOverride = .restored(account)
+        await restarted.refreshAccountSession()
+        #expect(restarted.currentUser?.id == account.id)
+        #expect(restarted.authenticatedUser?.id == account.id)
+        #expect(restarted.errorMessage == nil)
+    }
+
+    @Test(arguments: ["rejected", "different owner", "pending link", "pending deletion"])
+    func offlineAccountAccessRequiresMatchingEstablishedOwner(blocker: String) async {
+        let account = makeUser()
+        let store = AuthSessionStoreSpy(user: account)
+        let repository = AccountAuthRepositorySpy()
+        repository.restorationOverride = .expiredOffline(ownerId: account.id)
+        switch blocker {
+        case "rejected":
+            repository.restorationOverride = .rejected
+        case "different owner":
+            repository.restorationOverride = .expiredOffline(ownerId: UUID())
+        case "pending link":
+            store.pendingLink = .init(localOwnerId: UUID(), accountOwnerId: account.id, shouldOnboard: false)
+        case "pending deletion":
+            store.pendingDeletion = .init(ownerId: account.id, isLocalProfile: false, serverConfirmed: false)
+        default:
+            Issue.record("Unknown account access blocker")
+        }
+        let model = AuthViewModel(authRepository: repository, localStore: store,
+                                  localProfileManager: LocalProfileManagerSpy())
+        await model.restoreSession()
+        #expect(model.currentUser == nil)
+        #expect(model.authenticatedUser == nil)
+        #expect(!model.isAwaitingAccountNetwork)
+        #expect(store.user?.id == account.id)
+        #expect(store.localUser == nil)
+    }
+
+    @Test(arguments: [true, false])
+    func reconnectOnlyRestoresTheSameOfflineAccount(sameOwner: Bool) async {
+        let account = makeUser()
+        let store = AuthSessionStoreSpy(user: account)
+        let repository = AccountAuthRepositorySpy()
+        repository.restorationOverride = .expiredOffline(ownerId: account.id)
+        let model = AuthViewModel(authRepository: repository, localStore: store,
+                                  localProfileManager: LocalProfileManagerSpy())
+        await model.restoreSession()
+        #expect(model.currentUser == nil)
+        #expect(model.isAwaitingAccountNetwork)
+        repository.restorationOverride = .restored(sameOwner ? account : makeUser())
+        await model.refreshAccountSession()
+        #expect(model.currentUser?.id == (sameOwner ? account.id : nil))
+        #expect(model.authenticatedUser?.id == (sameOwner ? account.id : nil))
+        #expect(store.user?.id == account.id)
+    }
+
+    @Test func logoutStopsOfflineAccessEvenIfRefreshFinishesAfterward() async {
+        let account = makeUser()
+        let store = AuthSessionStoreSpy(user: account)
+        let repository = AccountAuthRepositorySpy()
+        repository.restorationOverride = .expiredOffline(ownerId: account.id)
+        let model = AuthViewModel(authRepository: repository, localStore: store,
+                                  localProfileManager: LocalProfileManagerSpy())
+        await model.restoreSession()
+        let (started, didStart) = AsyncStream<Void>.makeStream()
+        var reply: CheckedContinuation<AccountSessionRestoration, Never>?
+        repository.restoreOperation = {
+            await withCheckedContinuation { continuation in
+                reply = continuation
+                didStart.yield(())
+                didStart.finish()
+            }
+        }
+        let retry = Task { await model.refreshAccountSession() }
+        let restartedRepository = AccountAuthRepositorySpy()
+        restartedRepository.restoredUser = account
+        let restarted = AuthViewModel(authRepository: restartedRepository, localStore: store,
+                                      localProfileManager: LocalProfileManagerSpy())
+        for await _ in started {
+            #expect(model.logout())
+            await restarted.restoreSession()
+            #expect(restarted.currentUser == nil)
+            #expect(restarted.authenticatedUser == nil)
+            reply?.resume(returning: .restored(account))
+        }
+        await retry.value
+        #expect(model.currentUser == nil)
+        #expect(model.authenticatedUser == nil)
+        #expect(store.user == nil)
+        restartedRepository.callbackUser = account
+        await restarted.loginWithApple(identityToken: "synthetic", authorizationCode: nil, nonce: "synthetic")
+        #expect(restarted.authenticatedUser?.id == account.id)
+        #expect(!store.isAccountRestoreBlocked())
+    }
+
+    @Test func reconnectDuringRefreshRetriesAfterANetworkFailure() async {
+        let account = makeUser()
+        let store = AuthSessionStoreSpy(user: account)
+        let repository = AccountAuthRepositorySpy()
+        repository.restorationOverride = .expiredOffline(ownerId: account.id)
+        let model = AuthViewModel(authRepository: repository, localStore: store,
+                                  localProfileManager: LocalProfileManagerSpy())
+        await model.restoreSession()
+        let (started, didStart) = AsyncStream<Void>.makeStream()
+        var reply: CheckedContinuation<AccountSessionRestoration, Never>?
+        repository.restoreOperation = {
+            await withCheckedContinuation { continuation in
+                reply = continuation
+                didStart.yield(())
+                didStart.finish()
+            }
+        }
+        let retry = Task { await model.refreshAccountSession() }
+        for await _ in started {
+            await model.refreshAccountSession()
+            repository.restoreOperation = nil
+            repository.restorationOverride = .restored(account)
+            reply?.resume(returning: .expiredOffline(ownerId: account.id))
+        }
+        await retry.value
+        #expect(model.authenticatedUser?.id == account.id)
+    }
+
     @Test func restoreSessionPublishesOnlyAValidatedRepositoryUser() async {
         let user = makeUser()
         let repository = AccountAuthRepositorySpy()
@@ -2064,9 +2240,15 @@ private final class AccountAuthRepositorySpy: AccountAuthRepository {
     var registrationResult: AccountRegistrationResult?
     var callbackUser: User?
     var restoredUser: User?
+    var restorationOverride: AccountSessionRestoration?
+    var restoreOperation: (() async -> AccountSessionRestoration)?
     var resentAddress: String?
+    var deleteCalls = 0
 
-    func restoreSession() async -> User? { restoredUser }
+    func restoreSession() async -> AccountSessionRestoration {
+        if let restoreOperation { return await restoreOperation() }
+        return restorationOverride ?? restoredUser.map(AccountSessionRestoration.restored) ?? .missing
+    }
     func signIn(email: String, password: String) async throws -> User {
         guard let callbackUser else { throw TestRepositoryError.saveFailed }
         return callbackUser
@@ -2087,7 +2269,8 @@ private final class AccountAuthRepositorySpy: AccountAuthRepository {
     }
     func signOut() async throws { if let signOutError { throw signOutError } }
     func deleteAccount() async throws -> AccountDeletionReceipt {
-        AccountDeletionReceipt(
+        deleteCalls += 1
+        return AccountDeletionReceipt(
             code: "ACCOUNT_PENDING_DELETION",
             message: "Kontoen er markert for sletting",
             permanentDeletionAt: Date().addingTimeInterval(30 * 86_400)
@@ -2177,6 +2360,9 @@ struct AppStateTests {
 }
 
 private final class AuthSessionStoreSpy: AuthSessionStore {
+    private var accountRestoreBlocked = false
+    func isAccountRestoreBlocked() -> Bool { accountRestoreBlocked }
+    func setAccountRestoreBlocked(_ blocked: Bool) { accountRestoreBlocked = blocked }
     var pendingLink: PendingLocalDataLink?
     func pendingLocalDataLink() -> PendingLocalDataLink? { pendingLink }
     func setPendingLocalDataLink(_ link: PendingLocalDataLink?) { pendingLink = link }

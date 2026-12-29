@@ -28,8 +28,8 @@ Data kan gå tapt ved avinstallering eller tap av telefonen.
 
 ## Dette skal fungere uten nett
 
-For en bruker som allerede har en gyldig lokal sesjon og har åpnet appen minst
-én gang, skal følgende fungere rent lokalt:
+For en bruker som har en aktiv lokal profil eller tilgang til en eksisterende
+matlogg på denne iPhonen, skal følgende fungere rent lokalt:
 
 - vise dagsoversikt, historikk og tidligere lagrede næringssnapshots
 - opprette, redigere, flytte og slette matlogger
@@ -54,6 +54,18 @@ skal senere nettverksfeil aldri rulle tilbake eller skjule de lokale dataene.
 - serverbasert deling, kontosletting og andre handlinger som eksplisitt endrer
   servertilstand utenfor synkkøen
 - henting av endringer fra en annen enhet; synkkontrakt v1 støtter bare opplasting
+
+En gyldig lagret kontosesjon lar brukeren åpne sin lokale matlogg uten nett.
+Hvis økten har utløpt ved kaldstart og nettfeil hindrer fornyelse, ber appen
+brukeren koble til nett. Appen prøver igjen når nettet kommer tilbake og åpner
+loggen først når samme eier har en gyldig økt. En logg som allerede er åpen,
+kan fortsatt brukes lokalt hvis nettfeil hindrer fornyelse underveis.
+Kontohandlinger krever nett og gyldig økt. En aktiv lokal profil kan fortsatt
+åpnes uten nett.
+
+En manglende eller avvist økt, utlogging og ulik eier-ID sperrer tilgang til
+den kontoeide loggen. Lokale oppføringer beholdes ved utlogging og øktfeil.
+En appoppdatering skal bevare eksisterende oppføringer og eier-ID.
 
 Ved eksternt søk eller skanning uten nett skal lokale treff fortsatt vises og
 merkes som lagrede treff. Manglende lokalt treff er ikke det samme som at

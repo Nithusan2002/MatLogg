@@ -54,10 +54,38 @@ final class SupabaseService: AccountAuthRepository, SyncAPIClient {
         dateFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     }
 
-    func restoreSession() async -> User? {
-        guard let session = try? await client.auth.session,
-              !session.isExpired else { return nil }
-        return Self.mapUser(session.user)
+    func restoreSession() async -> AccountSessionRestoration {
+        guard let cached = client.auth.currentSession else { return .missing }
+        do {
+            let session = try await client.auth.session
+            guard session.expiresAt > Date().timeIntervalSince1970 else { return .unavailable }
+            return .restored(Self.mapUser(session.user))
+        } catch AuthError.sessionMissing {
+            // The SDK also uses this error after clearing a session rejected during refresh.
+            return .rejected
+        } catch AuthError.api(_, let code, _, let response)
+            where response.statusCode == 401 || response.statusCode == 403 || code == .userBanned || code == .userNotFound {
+            // Some rejections leave a cached session. Clear it before another offline launch.
+            try? await signOut()
+            return .rejected
+        } catch let error as URLError {
+            switch error.code {
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .timedOut,
+                 .dnsLookupFailed, .cannotFindHost, .cannotConnectToHost:
+                guard cached.isExpired,
+                      let current = client.auth.currentSession,
+                      current.user.id == cached.user.id else { return .unavailable }
+                // A failed proactive refresh does not expire a still-valid access token.
+                if current.expiresAt > Date().timeIntervalSince1970 {
+                    return .restored(Self.mapUser(current.user))
+                }
+                return .expiredOffline(ownerId: cached.user.id)
+            default:
+                return .unavailable
+            }
+        } catch {
+            return .unavailable
+        }
     }
 
     func signIn(email: String, password: String) async throws -> User {
@@ -177,7 +205,7 @@ final class SupabaseService: AccountAuthRepository, SyncAPIClient {
 
 final class UnavailableAccountAuthRepository: AccountAuthRepository {
     var isConfigured: Bool { false }
-    func restoreSession() async -> User? { nil }
+    func restoreSession() async -> AccountSessionRestoration { .unavailable }
     func signIn(email: String, password: String) async throws -> User { throw AccountAuthError.configurationMissing }
     func signUp(email: String, password: String) async throws -> AccountRegistrationResult { throw AccountAuthError.configurationMissing }
     func resendEmailVerification(to email: String) async throws { throw AccountAuthError.configurationMissing }
