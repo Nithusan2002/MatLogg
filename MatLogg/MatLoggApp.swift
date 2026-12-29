@@ -255,9 +255,16 @@ struct MatLoggContent: View {
                 profileExportViewModel.reset()
                 mealShareViewModel.reset()
                 personalDetailsViewModel.begin(details: .empty, userId: nil)
-                appState.updateAuthenticatedUser(authViewModel.authenticatedUser?.id)
                 mealReuseViewModel.reset()
                 savedMealsViewModel.reset()
+            }
+            .onChange(of: authViewModel.authenticatedUser?.id) { _, userId in
+                appState.updateAuthenticatedUser(userId)
+            }
+            .onChange(of: authViewModel.isAwaitingAccountNetwork) { _, isAwaitingNetwork in
+                if isAwaitingNetwork, networkMonitor.isConnected == true {
+                    Task { await authViewModel.refreshAccountSession() }
+                }
             }
             .onChange(of: authViewModel.currentUser?.id, initial: true) { _, owner in
                 healthIntegrationViewModel.selectOwner(owner)
@@ -320,14 +327,24 @@ struct MatLoggContent: View {
                 if phase == .background { suspendHealthReads() }
                 if phase == .active {
                     Task { await appState.triggerSync(reason: .foreground); await healthIntegrationViewModel.refresh() }
+                    if networkMonitor.isConnected == true || !authViewModel.isAwaitingAccountNetwork {
+                        Task { await authViewModel.refreshAccountSession() }
+                    }
                 }
             }
             .onChange(of: networkMonitor.restorationCount) { oldValue, newValue in
                 guard newValue > oldValue else { return }
-                Task { await appState.triggerSync(reason: .networkRestored) }
+                Task {
+                    await authViewModel.refreshAccountSession()
+                    await appState.triggerSync(reason: .networkRestored)
+                }
             }
             .onChange(of: networkMonitor.isConnected) { _, isConnected in
                 appState.updateNetworkAvailability(isConnected: isConnected)
+                if (isConnected == false && authViewModel.authenticatedUser != nil)
+                    || (isConnected == true && authViewModel.isAwaitingAccountNetwork) {
+                    Task { await authViewModel.refreshAccountSession() }
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .healthDomainDidChange)) { _ in
                 Task { await healthIntegrationViewModel.refresh() }

@@ -5,6 +5,73 @@ import Testing
 
 @MainActor
 struct SupabaseTransportTests {
+    @Test(arguments: [URLError.Code.notConnectedToInternet, .dnsLookupFailed])
+    func expiredCachedSessionSurvivesOfflineRefresh(errorCode: URLError.Code) async throws {
+        let session = accountSession(expired: true)
+        let harness = TransportHarness(error: URLError(errorCode),
+                                       storage: try TestAccountStorage(session: session))
+        guard case .expiredOffline(let ownerId) = await harness.service.restoreSession() else {
+            Issue.record("Expected offline access for the cached account")
+            return
+        }
+        #expect(ownerId == session.user.id)
+        #expect(harness.stub.requests.first?.url?.path == "/auth/v1/token")
+        guard case .expiredOffline = await harness.service.restoreSession() else {
+            Issue.record("Offline restoration removed the cached session")
+            return
+        }
+    }
+
+    @Test func rejectedRefreshClearsTheCachedSession() async throws {
+        let harness = TransportHarness(
+            status: 400, body: #"{"code":"refresh_token_not_found","message":"Refresh token does not exist"}"#,
+            headers: ["X-Supabase-Api-Version": "2024-01-01"],
+            storage: try TestAccountStorage(session: accountSession(expired: true))
+        )
+        guard case .rejected = await harness.service.restoreSession() else {
+            Issue.record("Expected the server's refresh rejection")
+            return
+        }
+        guard case .missing = await harness.service.restoreSession() else {
+            Issue.record("Rejected session remained in storage")
+            return
+        }
+        #expect(harness.stub.requests.count == 1)
+    }
+
+    @Test func validCachedSessionRestoresWithoutNetwork() async throws {
+        let session = accountSession(expired: false)
+        let harness = TransportHarness(error: URLError(.notConnectedToInternet),
+                                       storage: try TestAccountStorage(session: session))
+        guard case .restored(let user) = await harness.service.restoreSession() else {
+            Issue.record("Expected the valid cached session")
+            return
+        }
+        #expect(user.id == session.user.id)
+        #expect(harness.stub.requests.isEmpty)
+    }
+
+    @Test func sessionWithinProactiveRefreshWindowStillOpensWithoutNetwork() async throws {
+        var session = accountSession(expired: false)
+        session.expiresAt = Date().timeIntervalSince1970 + 20
+        let harness = TransportHarness(error: URLError(.notConnectedToInternet),
+                                       storage: try TestAccountStorage(session: session))
+        guard case .restored(let user) = await harness.service.restoreSession() else {
+            Issue.record("Expected the cached session to remain valid before its expiry time")
+            return
+        }
+        #expect(user.id == session.user.id)
+        #expect(harness.stub.requests.first?.url?.path == "/auth/v1/token")
+    }
+
+    private func accountSession(expired: Bool) -> Session {
+        Session(accessToken: "synthetic-access", tokenType: "bearer", expiresIn: 3600,
+                expiresAt: Date().timeIntervalSince1970 + (expired ? -120 : 3600),
+                refreshToken: "synthetic-refresh",
+                user: Supabase.User(id: UUID(), appMetadata: [:], userMetadata: [:],
+                                    aud: "authenticated", createdAt: Date(), updatedAt: Date()))
+    }
+
     @Test func uploadPreservesWireContractAndPartialResponse() async throws {
         let first = event(payload: Data("{\"label\":\"Blåbær\"}".utf8))
         let second = event()
@@ -134,7 +201,8 @@ struct TransportHarness {
     let stub: TransportStub
 
     init(status: Int = 201, body: String = "{\"ackedEventIds\":[],\"rejected\":[]}",
-         headers: [String: String] = [:], error: URLError? = nil, recoveryBody: String? = nil) {
+         headers: [String: String] = [:], error: URLError? = nil, recoveryBody: String? = nil,
+         storage: any AuthLocalStorage = EmptyTestAuthStorage()) {
         let host = "\(UUID().uuidString.lowercased()).example.test"
         stub = TransportStub(status: status, body: Data(body.utf8), headers: headers, error: error,
                              recoveryBody: recoveryBody.map { Data($0.utf8) })
@@ -142,9 +210,30 @@ struct TransportHarness {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncURLProtocol.self]
         let client = SupabaseClient(supabaseURL: URL(string: "https://\(host)")!, supabaseKey: "synthetic-publishable-key",
-            options: .init(auth: .init(storage: EmptyTestAuthStorage(), autoRefreshToken: false),
+            options: .init(auth: .init(storage: storage, storageKey: "test-account-session", autoRefreshToken: false),
                            global: .init(session: URLSession(configuration: config))))
         service = SupabaseService(client: client, callbackURL: URL(string: "matlogg://auth/callback")!)
+    }
+}
+
+nonisolated private final class TestAccountStorage: AuthLocalStorage, @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String: Data]
+
+    init(session: Session) throws {
+        values = ["test-account-session": try JSONEncoder().encode(session)]
+    }
+
+    func store(key: String, value: Data) throws {
+        lock.withLock { values[key] = value }
+    }
+
+    func retrieve(key: String) throws -> Data? {
+        lock.withLock { values[key] }
+    }
+
+    func remove(key: String) throws {
+        lock.withLock { values[key] = nil }
     }
 }
 

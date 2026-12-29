@@ -965,6 +965,8 @@ nonisolated enum AuthState: Sendable {
     case notAuthenticated
     case authenticating
     case local(user: User)
+    case offlineAccount(user: User)
+    case awaitingAccountNetwork(ownerId: UUID)
     case authenticated(user: User)
     case onboarding(user: User)
     case awaitingLocalDataLink(localUser: User, accountUser: User)

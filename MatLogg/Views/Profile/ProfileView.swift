@@ -335,7 +335,10 @@ private struct ProfileSettingsView: View {
                     NavigationLink("Logg inn eller opprett konto") { LoginView() }
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("Logget inn med \(authProviderLabel)", systemImage: authViewModel.currentUser?.authProvider == "apple" ? "apple.logo" : "person.crop.circle")
+                        Label(
+                            authViewModel.isOfflineAccount ? "Lokal tilgang. Kontoen krever en gyldig økt." : "Logget inn med \(authProviderLabel)",
+                            systemImage: authViewModel.isOfflineAccount ? "iphone" : (authViewModel.currentUser?.authProvider == "apple" ? "apple.logo" : "person.crop.circle")
+                        )
                             .font(AppTypography.bodyEmphasis)
                             .foregroundStyle(AppColors.ink)
                         if let email = authViewModel.currentUser?.email, !email.isEmpty {
@@ -388,7 +391,8 @@ private struct ProfileSettingsView: View {
                     if authViewModel.isDeletingAccount { ProgressView("Sletter …") }
                     if !authViewModel.isLocalMode {
                         Button("Slett konto", role: .destructive) { showDeleteConfirm = true }
-                            .disabled(authViewModel.isDeletingAccount || exportViewModel.isExporting)
+                            .disabled(authViewModel.isDeletingAccount || exportViewModel.isExporting
+                                || authViewModel.authenticatedUser == nil || appState.networkAvailability == .offline)
                     }
                 }
                 .listRowBackground(AppColors.surface)

@@ -35,6 +35,7 @@ final class AuthService {
     private let userDefaultsKey = "ml_current_user"
     private let localProfileKey = "ml_local_profile"
     private let localModeActiveKey = "ml_local_mode_active"
+    private let accountRestoreBlockedKey = "ml_account_restore_blocked"
     private let tokenKeychainKey = "ml_auth_token"
     private let defaults: UserDefaults
     private let keychain: any KeychainClient
@@ -45,6 +46,14 @@ final class AuthService {
     ) {
         self.defaults = defaults
         self.keychain = keychain
+    }
+
+    func isAccountRestoreBlocked() -> Bool {
+        defaults.bool(forKey: accountRestoreBlockedKey)
+    }
+
+    func setAccountRestoreBlocked(_ blocked: Bool) {
+        defaults.set(blocked, forKey: accountRestoreBlockedKey)
     }
     
     func pendingLocalDataLink() -> PendingLocalDataLink? {

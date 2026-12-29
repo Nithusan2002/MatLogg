@@ -28,18 +28,22 @@ struct WelcomeView: View {
                                 .font(AppTypography.hero)
                                 .foregroundColor(AppColors.deepInk)
                                 .accessibilityAddTraits(.isHeader)
-                            Text("Kom raskt i gang")
+                            Text(authViewModel.isAwaitingAccountNetwork ? "Du trenger nett" : "Kom raskt i gang")
                                 .font(AppTypography.title)
                                 .foregroundColor(AppColors.ink)
-                            Text("Matloggen lagres på denne iPhonen uten skybackup.")
-                                .font(AppTypography.body)
-                                .foregroundColor(AppColors.textSecondary)
+                            if !authViewModel.isAwaitingAccountNetwork {
+                                Text("Matloggen lagres på denne iPhonen uten skybackup.")
+                                    .font(AppTypography.body)
+                                    .foregroundColor(AppColors.textSecondary)
+                            }
                         }
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            WelcomeTrustRow(title: "Fungerer uten konto", systemImage: "iphone")
-                            WelcomeTrustRow(title: "Du kan logge uten nett", systemImage: "wifi.slash")
-                            WelcomeTrustRow(title: "Konto er valgfritt", systemImage: "person.crop.circle")
+                        if !authViewModel.isAwaitingAccountNetwork {
+                            VStack(alignment: .leading, spacing: 8) {
+                                WelcomeTrustRow(title: "Fungerer uten konto", systemImage: "iphone")
+                                WelcomeTrustRow(title: "Du kan logge uten nett", systemImage: "wifi.slash")
+                                WelcomeTrustRow(title: "Konto er valgfritt", systemImage: "person.crop.circle")
+                            }
                         }
 
                         Spacer(minLength: 8)
@@ -59,24 +63,31 @@ struct WelcomeView: View {
                                         .frame(minHeight: 44)
                                 }
                             }
-                            PrimaryButton(title: "Fortsett på denne iPhonen") {
-                                authViewModel.continueLocally()
-                            }
-                            .accessibilityIdentifier("welcome-continue-local")
-                            .disabled(authViewModel.pendingDeletion != nil)
+                            if authViewModel.isAwaitingAccountNetwork {
+                                PrimaryButton(title: "Prøv igjen") {
+                                    Task { await authViewModel.refreshAccountSession() }
+                                }
+                                .accessibilityIdentifier("welcome-retry-account")
+                            } else {
+                                PrimaryButton(title: "Fortsett på denne iPhonen") {
+                                    authViewModel.continueLocally()
+                                }
+                                .accessibilityIdentifier("welcome-continue-local")
+                                .disabled(authViewModel.pendingDeletion != nil)
 
-                            NavigationLink {
-                                LoginView()
-                            } label: {
-                                Text("Logg inn")
-                                    .font(AppTypography.bodyEmphasis)
-                                    .foregroundColor(AppColors.ink)
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(AppColors.surface, in: Capsule())
-                                    .overlay(Capsule().stroke(AppColors.separator, lineWidth: 1))
+                                NavigationLink {
+                                    LoginView()
+                                } label: {
+                                    Text("Logg inn")
+                                        .font(AppTypography.bodyEmphasis)
+                                        .foregroundColor(AppColors.ink)
+                                        .frame(maxWidth: .infinity, minHeight: 48)
+                                        .background(AppColors.surface, in: Capsule())
+                                        .overlay(Capsule().stroke(AppColors.separator, lineWidth: 1))
+                                }
+                                .accessibilityIdentifier("welcome-login")
+                                .disabled(authViewModel.pendingDeletion != nil)
                             }
-                            .accessibilityIdentifier("welcome-login")
-                            .disabled(authViewModel.pendingDeletion != nil)
 
                             if let url = PrivacyConstants.privacyPolicyURL {
                                 Link("Les personvernerklæringen", destination: url)

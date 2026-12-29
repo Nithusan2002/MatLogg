@@ -4,6 +4,18 @@ import Testing
 @testable import MatLogg
 
 struct AuthServiceTests {
+    @Test func accountRestoreBlockSurvivesCredentialRemovalAndRestart() {
+        let defaults = isolatedDefaults()
+        let service = AuthService(defaults: defaults, keychain: KeychainClientSpy())
+        #expect(!service.isAccountRestoreBlocked())
+        service.setAccountRestoreBlocked(true)
+        _ = service.clearStoredCredentials()
+        let restarted = AuthService(defaults: defaults, keychain: KeychainClientSpy())
+        #expect(restarted.isAccountRestoreBlocked())
+        restarted.setAccountRestoreBlocked(false)
+        #expect(!service.isAccountRestoreBlocked())
+    }
+
     @Test func pendingLinkSurvivesRestartAndIsClearedExplicitly() {
         let defaults = isolatedDefaults()
         let service = AuthService(defaults: defaults, keychain: KeychainClientSpy())
