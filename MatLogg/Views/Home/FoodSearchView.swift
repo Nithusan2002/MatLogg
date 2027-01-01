@@ -769,8 +769,7 @@ private struct FoodSearchContent: View {
                 searchFocused = false
                 Task { await viewModel.open(product) }
             } label: {
-                FoodSearchProductRow(product: product, isPreparing: viewModel.preparingProductID == product.id,
-                                     prefersCatalogImage: isUnifiedLogging && context == "recent")
+                FoodSearchProductRow(product: product, isPreparing: viewModel.preparingProductID == product.id)
             }
             .buttonStyle(.plain)
             .accessibilityValue(viewModel.preparingProductID == product.id ? "Åpner matvare" : "")
@@ -791,15 +790,13 @@ private struct FoodSearchContent: View {
 private struct FoodSearchProductRow: View {
     let product: Product
     let isPreparing: Bool
-    let prefersCatalogImage: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let presentation: FoodSearchRowPresentation
 
-    init(product: Product, isPreparing: Bool, prefersCatalogImage: Bool = false) {
+    init(product: Product, isPreparing: Bool) {
         self.product = product
         self.isPreparing = isPreparing
-        self.prefersCatalogImage = prefersCatalogImage
         presentation = FoodSearchRowPresentation(product: product)
     }
 
@@ -827,7 +824,7 @@ private struct FoodSearchProductRow: View {
     private var thumbnail: some View {
         ProductThumbnailView(url: product.displayImageURL.flatMap(URL.init(string:)), localData: product.localImageData,
                              foodGroup: product.foodGroup,
-                             catalogRequest: prefersCatalogImage ? CatalogProductImageRequest(product: product) : nil)
+                             catalogRequest: CatalogProductImageRequest(product: product))
     }
 
     private var labels: some View {

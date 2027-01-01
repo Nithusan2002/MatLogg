@@ -914,20 +914,21 @@ strekkode. Et vellykket tomt alternativt søk skjuler ikke en tidligere
 feil i primærsøket. Globalt navnesøk og selvstendig strekkodeskann
 bruker eksisterende oppslag.
 
-Den interne bildekandidaten med `KASSALAPP_PRODUCT_IMAGES=YES` kan sende
-`{"barcode":"7039010019828"}` til samme funksjon når et produktkort åpnes eller en produktminiatyr vises i
-«Nylig logget» eller i dagboken, også for tidligere dager.
+TestFlight-bygg med `KASSALAPP_PRODUCT_IMAGES=YES` kan sende
+`{"barcode":"7039010019828"}` til samme funksjon når et produktkort åpnes
+eller en produktminiatyr vises i Søk, «Nylig logget» eller dagboken. I Søk
+gjelder det også favoritter og lokale treff som vises mens brukeren skriver.
 Funksjonen validerer GTIN, bruker eksisterende fellesbudsjett og returnerer
 `barcode` og enten en godkjent HTTPS-bildelenke for eksakt GTIN eller
 `imageURL: null` ved bekreftet fravær. Nett- og leverandørfeil får egen
 feilstatus. iOS viser Kassalapp-bildet hvis det kan lastes og dekodes.
-Ved manglende eller ubrukelig bilde prøver kortet det lagrede OFF-bildet.
-Hvis også det mangler eller feiler, henter kortet bilde-URL for samme GTIN
+Ved manglende eller ubrukelig bilde prøver appen det lagrede OFF-bildet.
+Hvis også det mangler eller feiler, henter appen bilde-URL for samme GTIN
 fra OFF uten å hente næringsverdier.
 Egne bilder følger eksisterende lokal visning.
 
 Bildelenker caches per strekkode i appøkten i seks timer, og bekreftet
 fravær i ti minutter. Samtidige oppslag for samme strekkode samles.
-Dette er presentasjonsdata for kortet og synlige historikkrader. Vareposten og matloggen skrives
+Dette er presentasjonsdata for produktkortet og synlige produktminiatyrer. Vareposten og matloggen skrives
 ikke av bildeoppslaget. Eldre klienters `query`- og `includeImages`-format
 støttes videre. App Store-bygg bruker standardverdien `NO`.
