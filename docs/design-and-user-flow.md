@@ -991,10 +991,12 @@ allerede lagrede hendelser som lokale data. Produksjonssynk aktiveres ikke.
 
 ### Redigering av matlogging
 
-Redigeringsarket viser «Rediger logging», produktbilde/navn, eventuell merkevare og
-loggingens dato. Mengde og lagret porsjonsgrunnlag kommer først, deretter en kompakt
-næringsoppsummering beregnet fra loggingens opprinnelige næringssnapshot og måltidsvalg.
-Det gjøres ikke nye katalogoppslag for å åpne arket. «Lagre endringer» er deaktivert
+Det felles kortet bruker et bredt produktbilde i søk og skann, og et kompakt
+bilde med varenavn, eventuell merkevare og loggtid i «Endre loggføring».
+I begge moduser følger måltidsvalget rett etter mengden, før næringsboksene.
+Redigering bruker den lagrede mengden, porsjonsgrunnlaget og næringssnapshotet.
+Produktinformasjon åpnes separat og vises i dagboken når den lokale vareposten
+er tilgjengelig. Produktoppdatering kan startes fra søk og skann. «Lagre endringer» er deaktivert
 uten en gyldig, reell endring. Under lagring låses kontrollene og lukking; feil vises
 ved lagreknappen og beholder utkastet. Stor tekst bruker full arkhøyde.
 For tilgjengelige matvarer viser arket et hjerte øverst til høyre. Trykk legger
@@ -1036,15 +1038,14 @@ hele kladden lagres først med «Lagre endringer» og forkastes ved avbryt.
 
 ### Kildeinformasjon på produktkortet (2026-10-04)
 
-Produktinformasjon samler næringsinnhold per 100 g/ml og vurderingene i ett
-kort. En kort næringskilde vises når kildevisning er aktiv eller varen bruker
-Open Food Facts. «Kilde og oppdatering» samler næringskilde, eventuell annen
-bildekilde og tilgjengelig oppdateringsdato fra kilden i en utvidbar del.
-Oppdateringsmeldinger vises også når delen er lukket. Open Food Facts-lenken åpner produktet når gyldig
-strekkode finnes, ellers katalogens forside. Hentetidspunkt og Oppdater beholdes.
-Det separate Kilder-arket og info-knappen er fjernet. Datakilder, forbehold og
-Open Food Facts-lisenser finnes under Hjelp og støtte → Om MatLogg → Datakilder
-og lisenser. Kildedata og datoer beholdes i lagringen.
+Produktinformasjon samler næringsinnhold per 100 g/ml og vurderingene i en
+utvidbar del. Næringskilden ligger i detaljene for næringsinnhold. Når du åpner
+det store bildet i søk og skann, viser bildevisningen kilden til bildet som
+faktisk vises. For varer med gyldig strekkode går Open Food Facts-lenken til
+varen. Oppdater ligger under Produktinformasjon i søk og skann, og meldinger
+om oppdateringen vises også når delen er lukket. Kildedata og datoer beholdes i
+lagringen. Datakilder, forbehold og Open Food Facts-lisenser finnes under Hjelp
+og støtte → Om MatLogg → Datakilder og lisenser.
 
 «Legg til matvare» i lagret måltid bruker Loggfør-valgflaten i kladdkontekst,
 med søk, skanning og manuell registrering. Dato, kategori og måltidsgjenbruk

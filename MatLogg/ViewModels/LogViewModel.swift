@@ -140,6 +140,7 @@ final class LogViewModel: ObservableObject {
         mealProductImageData = [:]
         mealProductFoodGroups = [:]
         mealProductCatalogImages = [:]
+        mealCatalogProducts = [:]
         isSummaryLoading = true
         summaryErrorMessage = nil
     }
@@ -180,6 +181,7 @@ final class LogViewModel: ObservableObject {
     @Published private(set) var mealProductImageData: [UUID: Data] = [:]
     @Published private(set) var mealProductFoodGroups: [UUID: FoodGroup] = [:]
     @Published private(set) var mealProductCatalogImages: [UUID: CatalogProductImageRequest] = [:]
+    @Published private(set) var mealCatalogProducts: [UUID: Product] = [:]
     private var imageProductsRequestID = UUID()
 
     func loadMealProductImages(for logs: [FoodLog]) async {
@@ -202,6 +204,7 @@ final class LogViewModel: ObservableObject {
         mealProductFoodGroups = products.mapValues(\.foodGroup)
         mealProductImageURLs = products.compactMapValues { $0.displayImageURL.flatMap(URL.init(string:)) }
         mealProductCatalogImages = products.compactMapValues(CatalogProductImageRequest.init(product:))
+        mealCatalogProducts = products
     }
 
     func productNames(for logs: [FoodLog]) async throws -> [UUID: String] {
@@ -232,6 +235,7 @@ final class LogViewModel: ObservableObject {
             mealProductImageData = [:]
             mealProductFoodGroups = [:]
             mealProductCatalogImages = [:]
+            mealCatalogProducts = [:]
             return
         }
 

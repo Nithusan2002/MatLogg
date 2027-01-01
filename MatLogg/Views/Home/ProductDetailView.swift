@@ -17,11 +17,8 @@ struct ProductDetailView: View {
 }
 
 private struct ProductDetailContent: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.productImageRepository) private var imageRepository
     @Environment(\.productDetailImageLookup) private var imageLookup
-    @State private var showNutriScoreInfo = false
-    @State private var showProcessingInfo = false
     @StateObject private var detailModel: ProductDetailViewModel
     private var product: Product { detailModel.product }
 
@@ -46,7 +43,6 @@ private struct ProductDetailContent: View {
     @State private var selectedMealType = "lunsj"
     @State private var showImagePreview = false
     @State private var showNutritionImproving = true
-    @State private var showPer100g = false
     @State private var showManualValues = false
     private var isLogging: Bool { detailModel.isLogging }
     private var logError: String? { detailModel.logError }
@@ -54,246 +50,86 @@ private struct ProductDetailContent: View {
 
 
     var body: some View {
-        ZStack {
-            AppColors.background.ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                // Header
-                HStack {
-                    Button(action: { dismiss() }) {
-                        HStack {
-                            Image(systemName: "chevron.left")
-                            Text("Tilbake")
-                        }
-                        .font(AppTypography.body)
-                        .foregroundColor(AppColors.actionText)
-                        .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityIdentifier("product-detail-close")
-                    Spacer()
-
-                    Button(action: toggleFavorite) {
-                        Image(systemName: isFavorite ? "heart.fill" : "heart")
-                            .font(.system(size: 18))
-                            .foregroundColor(isFavorite ? AppColors.action : AppColors.textSecondary)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(isFavorite ? "Fjern fra favoritter" : "Legg til favoritt")
-                    .disabled(detailModel.isChangingFavorite || detailModel.favoriteError != nil)
+        FoodLoggingCard(mode: .add, amount: amountModel, meal: $selectedMealType,
+                        dateLabel: logDateLabel, isSaving: isLogging,
+                        nutrition: { amount in
+                            guard let amount else { return nil }
+                            return detailModel.nutrition(for: amount)
+                        }) {
+            cardHeader
+        } identity: {
+            if let error = detailModel.favoriteError {
+                ErrorMessageView(error)
+                Button("Prøv igjen") {
+                    Task { await detailModel.loadFavorite(owner: authViewModel.currentUser?.id) }
                 }
-                .padding()
-
-                ScrollView {
-                    VStack(spacing: 12) {
-                        if let error = detailModel.favoriteError {
-                            ErrorMessageView(error)
-                            Button("Prøv igjen") {
-                                Task { await detailModel.loadFavorite(owner: authViewModel.currentUser?.id) }
-                            }
-                            .frame(minHeight: 44)
-                        }
-                        // Product Hero
-                        heroView
-                            .onTapGesture {
-                                if imageUrl != nil || product.localImageData != nil {
-                                    showImagePreview = true
-                                }
-                            }
-                            .padding(.horizontal)
-
-                        Text(product.name)
-                            .font(AppTypography.title)
-                            .foregroundColor(AppColors.ink)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 24)
-                        if let brand = product.brand, !brand.isEmpty {
-                            Text(brand)
-                                .font(AppTypography.caption)
-                                .foregroundColor(AppColors.textSecondary)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal)
-                        }
-
-
-                        if product.source == "user" {
-                            CardContainer {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    FoodGroupPicker(selection: Binding(
-                                        get: { product.selectedFoodGroup.flatMap(FoodGroup.init(rawValue:)) },
-                                        set: { group in
-                                            Task { await detailModel.updateFoodGroup(group, owner: authViewModel.currentUser?.id) }
-                                        }
-                                    ))
-                                    .disabled(detailModel.isSavingFoodGroup || isLogging)
-                                    if let error = detailModel.foodGroupError {
-                                        ErrorMessageView(error)
-                                    }
-                                }
-                            }
-                            .padding(.horizontal)
-                        }
-
-                        ProductLoggingSection(amountModel: amountModel, product: product, isLogging: isLogging,
-                            selectedMealType: $selectedMealType, logDateLabel: logDateLabel,
-                            nutritionForAmount: detailModel.nutrition)
-                            .padding(.horizontal)
-
-                        if product.nutritionPreparation == .prepared {
-                            Button("Registrer verdier fra pakken") { showManualValues = true }
-                                .font(AppTypography.body)
-                                .foregroundStyle(AppColors.actionText)
-                                .frame(minHeight: 44)
-                                .disabled(isLogging)
-                                .accessibilityIdentifier("prepared-register-manual-values")
-                        }
-
-                        CardContainer {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("Produktinformasjon")
-                                .font(AppTypography.sectionTitle)
-                                .foregroundColor(AppColors.ink)
-                                DisclosureGroup(isExpanded: $showPer100g) {
-                                    VStack(spacing: 8) {
-                                        NutritionRowView(
-                                        label: "Energi",
-                                        value: per100Energy(product)
-                                        )
-                                        NutritionRowView(
-                                        label: "Protein",
-                                        value: per100Grams(product.proteinGPer100g)
-                                        )
-                                        NutritionRowView(
-                                        label: "Fett",
-                                        value: per100Grams(product.fatGPer100g)
-                                        )
-                                        optionalNutritionRow("Hvorav mettet fett", grams: product.saturatedFatGPer100g, indented: true)
-                                        optionalNutritionRow("Hvorav enumettet fett", grams: product.monounsaturatedFatGPer100g, indented: true)
-                                        optionalNutritionRow("Hvorav flerumettet fett", grams: product.polyunsaturatedFatGPer100g, indented: true)
-                                        NutritionRowView(
-                                        label: "Karbohydrat",
-                                        value: per100Grams(product.carbsGPer100g)
-                                        )
-                                        optionalNutritionRow("Hvorav sukkerarter", grams: product.sugarGPer100g, indented: true)
-                                        optionalNutritionRow("Hvorav stivelse", grams: product.starchGPer100g, indented: true)
-                                        optionalNutritionRow("Hvorav sukkeralkoholer", grams: product.polyolsGPer100g, indented: true)
-                                        optionalNutritionRow("Kostfiber", grams: product.fiberGPer100g)
-                                        optionalNutritionRow("Salt", grams: product.saltGPer100g)
-                                    }
-                                    .padding(.top, 8)
-                                } label: {
-                                    Text("Næringsinnhold per 100 \(product.amountUnit.rawValue)\(product.nutritionPreparation == .prepared ? " tilberedt mat" : "")")
-                                    .font(AppTypography.bodyEmphasis)
-                                    .foregroundColor(AppColors.ink)
-                                    .frame(minHeight: 44, alignment: .leading)
-                                }
-                                if detailModel.processingInfo != nil {
-                                    Divider()
-                                    Button { showNutriScoreInfo = true } label: {
-                                        let layout = dynamicTypeSize.isAccessibilitySize
-                                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                                            : AnyLayout(HStackLayout(spacing: 12))
-                                        layout {
-                                            Text("Nutri-Score").font(AppTypography.bodyEmphasis)
-                                            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                                            HStack(spacing: 12) {
-                                                if let info = detailModel.nutriScoreInfo {
-                                                    NutriScoreLogo(info: info, width: dynamicTypeSize.isAccessibilitySize ? 88 : 80)
-                                                } else {
-                                                    Text("Ikke tilgjengelig").font(AppTypography.secondary)
-                                                        .foregroundColor(AppColors.textSecondary)
-                                                }
-                                                Image(systemName: "chevron.right")
-                                                .foregroundColor(AppColors.textSecondary)
-                                            }
-                                        }
-                                        .foregroundColor(AppColors.ink)
-                                        .frame(maxWidth: .infinity, minHeight: 56)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("productNutriScoreInfo")
-                                    .accessibilityHint("Åpner forklaring og kilde")
-                                    Divider()
-                                    Button { showProcessingInfo = true } label: {
-                                        HStack(spacing: 12) {
-                                            VStack(alignment: .leading, spacing: 6) {
-                                                Text("Bearbeidingsgrad")
-                                                    .font(AppTypography.bodyEmphasis)
-                                                if let presentation = detailModel.processingPresentation,
-                                                   let isUltraProcessed = presentation.isUltraProcessed,
-                                                   let info = detailModel.processingInfo {
-                                                    Text(info.groupTitle)
-                                                        .font(AppTypography.secondaryEmphasis)
-                                                        .foregroundColor(AppColors.ink)
-                                                        .fixedSize(horizontal: false, vertical: true)
-                                                        .padding(.horizontal, 12)
-                                                        .padding(.vertical, 8)
-                                                        .background(
-                                                            isUltraProcessed
-                                                                ? AppColors.processingUltraSurface
-                                                                : AppColors.processingNonUltraSurface,
-                                                            in: RoundedRectangle(cornerRadius: 12)
-                                                        )
-                                                } else {
-                                                    Text("Ikke tilgjengelig")
-                                                        .font(AppTypography.secondaryEmphasis)
-                                                        .foregroundColor(AppColors.ink)
-                                                        .fixedSize(horizontal: false, vertical: true)
-                                                        .padding(.horizontal, 12)
-                                                        .padding(.vertical, 8)
-                                                        .background(
-                                                            AppColors.processingUnknownSurface,
-                                                            in: RoundedRectangle(cornerRadius: 12)
-                                                        )
-                                                }
-                                                Text("Kilde: Open Food Facts")
-                                                    .font(AppTypography.caption)
-                                                    .foregroundColor(AppColors.textSecondary)
-                                            }
-                                            Spacer(minLength: 8)
-                                            Image(systemName: "chevron.right")
-                                            .foregroundColor(AppColors.textSecondary)
-                                        }
-                                        .foregroundColor(AppColors.ink)
-                                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("productProcessingInfo")
-                                    .accessibilityHint("Åpner forklaring, ingredienser og kilde")
-                                }
-                                sourceAndRefresh
-                            }
-                        }
-                        .padding(.horizontal)
-
-                    }
-                    .padding(.vertical)
-                    .padding(.bottom, 24)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .accessibilityIdentifier("product-detail-scroll")
-
-                // Add Button
-                if let logError {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.circle.fill")
-                        Text(logError)
-                        Spacer()
-                        Button("Prøv igjen", action: logProduct)
-                            .font(AppTypography.captionEmphasis)
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .font(AppTypography.caption)
-                    .foregroundColor(AppColors.actionText)
-                    .padding(.horizontal)
-                    .accessibilityElement(children: .combine)
-                }
-
-                ProductLogButton(amountModel: amountModel, selectedMealType: selectedMealType,
-                    unit: product.amountUnit, isLogging: isLogging, onLog: logProduct)
-
+                .frame(minHeight: 44)
             }
+            FoodLoggingIdentity(mode: .add, name: product.name, brand: product.brand) {
+                if imageUrl != nil || product.localImageData != nil {
+                    Button { showImagePreview = true } label: { heroView }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Vis produktbildet")
+                        .accessibilityIdentifier("food-card-photo")
+                } else {
+                    heroView
+                }
+            }
+        } details: {
+            if product.source == "user" {
+                CardContainer {
+                    VStack(alignment: .leading, spacing: 8) {
+                        FoodGroupPicker(selection: Binding(
+                            get: { product.selectedFoodGroup.flatMap(FoodGroup.init(rawValue:)) },
+                            set: { group in
+                                Task { await detailModel.updateFoodGroup(group, owner: authViewModel.currentUser?.id) }
+                            }
+                        ))
+                        .disabled(detailModel.isSavingFoodGroup || isLogging)
+                        if let error = detailModel.foodGroupError {
+                            ErrorMessageView(error)
+                        }
+                    }
+                }
+            }
+
+
+            if product.nutritionPreparation == .prepared {
+                Button("Registrer verdier fra pakken") { showManualValues = true }
+                    .font(AppTypography.body)
+                    .foregroundStyle(AppColors.actionText)
+                    .frame(minHeight: 44)
+                    .disabled(isLogging)
+                    .accessibilityIdentifier("prepared-register-manual-values")
+            }
+            FoodCardProductInformation(product: product) {
+                if detailModel.canRefresh {
+                    Divider()
+                    refreshProductButton.frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        } footer: {
+            if let message = detailModel.refreshMessage {
+                Text(message)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .accessibilityIdentifier("productRefreshMessage")
+            }
+            if let logError {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.circle.fill")
+                    Text(logError)
+                    Spacer()
+                    Button("Prøv igjen", action: logProduct)
+                        .font(AppTypography.captionEmphasis)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.actionText)
+                .accessibilityElement(children: .combine)
+            }
+            ProductLogButton(amountModel: amountModel, selectedMealType: selectedMealType,
+                             unit: product.amountUnit, isLogging: isLogging, onLog: logProduct)
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -341,99 +177,25 @@ private struct ProductDetailContent: View {
             }
         }
         .sheet(isPresented: $showImagePreview) {
-            ImagePreviewView(imageUrl: imageUrl?.absoluteString, localData: product.localImageData)
-        }
-        .sheet(isPresented: $showNutriScoreInfo) {
-            ProductNutriScoreSheet(productName: product.name, info: detailModel.nutriScoreInfo,
-                                  sourceURL: detailModel.processingSourceURL, fetchedAt: product.fetchedAt,
-                                  excludedProteinValue: detailModel.excludedProteinValue)
-        }
-        .sheet(isPresented: $showProcessingInfo) {
-            if let info = detailModel.processingInfo, let presentation = detailModel.processingPresentation {
-                ProductProcessingInfoSheet(productName: product.name, info: info,
-                                           sourceURL: detailModel.processingSourceURL,
-                                           presentation: presentation, fetchedAt: product.fetchedAt)
-            }
+            ImagePreviewView(imageUrl: imageUrl?.absoluteString, localData: product.localImageData,
+                             source: usesCatalogImageLookup ? detailModel.catalogImage?.source ?? .none : product.imageSource)
         }
     }
 
-    @ViewBuilder
-    private var sourceAndRefresh: some View {
-        let showsNutritionSource = preferencesViewModel.showNutritionSource || (product.nutritionSource == .openFoodFacts || product.nutritionSource == .kassalapp)
-        let showsImageSource = displayedImageSource == .openFoodFacts && product.nutritionSource != .openFoodFacts
-
-        if showsNutritionSource || showsImageSource || detailModel.canRefresh {
-            Divider()
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    productSource
-                    Spacer(minLength: 0)
-                    refreshProductButton
+    private var cardHeader: some View {
+        MatLoggSheetHeader(title: "Legg til matvare", isCloseDisabled: isLogging,
+                            closeIdentifier: "product-detail-close") { dismiss() }
+            .overlay(alignment: .trailing) {
+                Button(action: toggleFavorite) {
+                    Image(systemName: isFavorite ? "heart.fill" : "heart")
+                        .font(.system(size: 18))
+                        .foregroundStyle(isFavorite ? AppColors.action : AppColors.textSecondary)
+                        .frame(width: 44, height: 44)
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    productSource
-                    refreshProductButton
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.plain)
+                .accessibilityLabel(isFavorite ? "Fjern fra favoritter" : "Legg til favoritt")
+                .disabled(detailModel.isChangingFavorite || detailModel.favoriteError != nil)
             }
-        }
-
-        if let message = detailModel.refreshMessage {
-            Text(message)
-                .font(AppTypography.caption)
-                .foregroundColor(AppColors.textSecondary)
-                .accessibilityIdentifier("productRefreshMessage")
-        }
-    }
-
-    @ViewBuilder
-    private var productSource: some View {
-        if product.nutritionSource == .openFoodFacts {
-            VStack(alignment: .leading, spacing: 0) {
-                openFoodFactsLink("Kilde: Open Food Facts")
-                if displayedImageSource == .kassalapp, imageUrl != nil {
-                    Text("Bildelenke fra Kassalapp")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.textSecondary)
-                }
-            }
-        } else if product.nutritionSource == .kassalapp {
-            Text("Næringsdata og bildelenke fra Kassalapp")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColors.textSecondary)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                if preferencesViewModel.showNutritionSource {
-                    Text("Kilde: \(product.nutritionSource.displayName)")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.textSecondary)
-                }
-                if displayedImageSource == .openFoodFacts {
-                    openFoodFactsLink("Bildekilde: Open Food Facts")
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func openFoodFactsLink(_ title: String) -> some View {
-        if let url = detailModel.processingSourceURL {
-            Link(destination: url) {
-                HStack(spacing: 4) {
-                    Text(title)
-                    Image(systemName: "arrow.up.right")
-                        .accessibilityHidden(true)
-                }
-                .font(AppTypography.caption)
-                .frame(minHeight: 44, alignment: .leading)
-            }
-            .foregroundStyle(AppColors.actionText)
-            .accessibilityHint("Åpner varen hos Open Food Facts")
-        } else {
-            Text(title)
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColors.textSecondary)
-        }
     }
 
     @ViewBuilder
@@ -508,12 +270,6 @@ private struct ProductDetailContent: View {
         return product.displayImageURL.flatMap(URL.init(string:))
     }
 
-    private var displayedImageSource: ImageSource {
-        if usesCatalogImageLookup { return detailModel.catalogImage?.source ?? .none }
-        return product.imageSource
-    }
-
-
     private func toggleFavorite() {
         Task {
             guard let userId = authViewModel.currentUser?.id else { return }
@@ -533,9 +289,19 @@ private struct ProductDetailContent: View {
 struct ImagePreviewView: View {
     let imageUrl: String?
     var localData: Data? = nil
+    var source: ImageSource = .none
     @Environment(\.dismiss) var dismiss
     @State private var scale: CGFloat = 1.0
     @State private var lastScale: CGFloat = 1.0
+
+    private var attribution: String? {
+        guard localData == nil, imageUrl != nil else { return nil }
+        switch source {
+        case .openFoodFacts: return "Bilde fra Open Food Facts"
+        case .kassalapp: return "Bildelenke fra Kassalapp"
+        case .user, .none: return nil
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -555,6 +321,12 @@ struct ImagePreviewView: View {
 
                 ProductPhotoView(localData: localData, url: imageUrl.flatMap(URL.init(string:)))
                     .padding(16)
+                if let attribution {
+                    Text(attribution)
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .accessibilityIdentifier("product-image-attribution")
+                }
 
                 Spacer()
             }
@@ -564,88 +336,175 @@ struct ImagePreviewView: View {
 
 // MARK: - Supporting Views
 
-private struct ProductLoggingSection: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ObservedObject var amountModel: AmountSelectionViewModel
+struct FoodCardProductInformation<Actions: View>: View {
     let product: Product
-    let isLogging: Bool
-    @Binding var selectedMealType: String
-    let logDateLabel: String
-    let nutritionForAmount: (Double?) -> NutritionBreakdown
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-    }
+    @ViewBuilder let actions: Actions
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @EnvironmentObject private var preferences: PreferencesViewModel
+    @State private var isExpanded = false
+    @State private var showPer100g = false
+    @State private var showNutriScoreInfo = false
+    @State private var showProcessingInfo = false
 
     var body: some View {
-        let selectedAmount = amountModel.amount
-        let amount = selectedAmount ?? 0
-        let nutrition = nutritionForAmount(selectedAmount)
+        let catalog = ProductCatalogPresentation(product: product)
         CardContainer {
-            VStack(spacing: 12) {
-                PortionAmountInput(model: amountModel)
-                    .disabled(isLogging)
-
-                Text("Næringsinnhold for din mengde")
-                    .font(AppTypography.caption)
-                    .foregroundColor(AppColors.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                LazyVGrid(columns: columns, spacing: 8) {
-                    SummaryPill(
-                        label: "Energi",
-                        value: "\(NutritionDisplay.wholeCalories(nutrition.calories)) kcal",
-                        tintColor: AppColors.energyTint
-                    )
-                    SummaryPill(
-                        label: "Proteiner",
-                        value: String(format: "%.1f g", locale: Locale(identifier: "nb_NO"), nutrition.protein),
-                        tintColor: AppColors.macroProteinTint
-                    )
-                    SummaryPill(
-                        label: "Karbohydrater",
-                        value: String(format: "%.1f g", locale: Locale(identifier: "nb_NO"), nutrition.carbs),
-                        tintColor: AppColors.macroCarbTint
-                    )
-                    SummaryPill(
-                        label: "Fett",
-                        value: String(format: "%.1f g", locale: Locale(identifier: "nb_NO"), nutrition.fat),
-                        tintColor: AppColors.macroFatTint
-                    )
-                }
-
-                if amount <= 0.0001 {
-                    Text("Skriv inn mengde i \(product.amountUnit.spokenName)")
-                        .font(AppTypography.caption)
-                        .foregroundColor(AppColors.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-
-                Divider()
-                    .padding(.vertical, 4)
-
-                Text("Måltid")
-                    .font(AppTypography.bodyEmphasis)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundColor(AppColors.ink)
-
-                Label(logDateLabel, systemImage: "calendar")
-                    .font(AppTypography.caption)
-                    .foregroundColor(AppColors.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(MealPresentation.all) { meal in
-                        MealChip(
-                            title: meal.title,
-                            isSelected: selectedMealType == meal.key,
-                            fillsWidth: true,
-                            action: { selectedMealType = meal.key }
-                        )
-                        .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 12) {
+                Button { isExpanded.toggle() } label: {
+                    HStack(spacing: 8) {
+                        Text("Produktinformasjon")
+                            .font(AppTypography.sectionTitle)
+                        Spacer(minLength: 0)
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                            .foregroundStyle(AppColors.action)
+                            .accessibilityHidden(true)
                     }
+                    .foregroundStyle(AppColors.ink)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityValue(isExpanded ? "Utvidet" : "Skjult")
+                .accessibilityIdentifier("food-card-product-information")
+                if isExpanded {
+                    DisclosureGroup(isExpanded: $showPer100g) {
+                        VStack(spacing: 8) {
+                            NutritionRowView(
+                            label: "Energi",
+                            value: per100Energy(product)
+                            )
+                            NutritionRowView(
+                            label: "Protein",
+                            value: per100Grams(product.proteinGPer100g)
+                            )
+                            NutritionRowView(
+                            label: "Fett",
+                            value: per100Grams(product.fatGPer100g)
+                            )
+                            optionalNutritionRow("Hvorav mettet fett", grams: product.saturatedFatGPer100g, indented: true)
+                            optionalNutritionRow("Hvorav enumettet fett", grams: product.monounsaturatedFatGPer100g, indented: true)
+                            optionalNutritionRow("Hvorav flerumettet fett", grams: product.polyunsaturatedFatGPer100g, indented: true)
+                            NutritionRowView(
+                            label: "Karbohydrat",
+                            value: per100Grams(product.carbsGPer100g)
+                            )
+                            optionalNutritionRow("Hvorav sukkerarter", grams: product.sugarGPer100g, indented: true)
+                            optionalNutritionRow("Hvorav stivelse", grams: product.starchGPer100g, indented: true)
+                            optionalNutritionRow("Hvorav sukkeralkoholer", grams: product.polyolsGPer100g, indented: true)
+                            optionalNutritionRow("Kostfiber", grams: product.fiberGPer100g)
+                            optionalNutritionRow("Salt", grams: product.saltGPer100g)
+                            nutritionSource
+                        }
+                        .padding(.top, 8)
+                    } label: {
+                        Text("Næringsinnhold per 100 \(product.amountUnit.rawValue)\(product.nutritionPreparation == .prepared ? " tilberedt mat" : "")")
+                        .font(AppTypography.bodyEmphasis)
+                        .foregroundColor(AppColors.ink)
+                        .frame(minHeight: 44, alignment: .leading)
+                    }
+                    if catalog.processingInfo != nil {
+                        Divider()
+                        Button { showNutriScoreInfo = true } label: {
+                            let layout = dynamicTypeSize.isAccessibilitySize
+                                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                                : AnyLayout(HStackLayout(spacing: 12))
+                            layout {
+                                Text("Nutri-Score").font(AppTypography.bodyEmphasis)
+                                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                                HStack(spacing: 12) {
+                                    if let info = catalog.nutriScoreInfo {
+                                        NutriScoreLogo(info: info, width: dynamicTypeSize.isAccessibilitySize ? 88 : 80)
+                                    } else {
+                                        Text("Ikke tilgjengelig").font(AppTypography.secondary)
+                                            .foregroundColor(AppColors.textSecondary)
+                                    }
+                                    Image(systemName: "chevron.right")
+                                    .foregroundColor(AppColors.textSecondary)
+                                }
+                            }
+                            .foregroundColor(AppColors.ink)
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("productNutriScoreInfo")
+                        .accessibilityHint("Åpner forklaring og kilde")
+                        Divider()
+                        Button { showProcessingInfo = true } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("Bearbeidingsgrad")
+                                        .font(AppTypography.bodyEmphasis)
+                                    if let presentation = catalog.processingPresentation,
+                                       let isUltraProcessed = presentation.isUltraProcessed,
+                                       let info = catalog.processingInfo {
+                                        Text(info.groupTitle)
+                                            .font(AppTypography.secondaryEmphasis)
+                                            .foregroundColor(AppColors.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 8)
+                                            .background(
+                                                isUltraProcessed
+                                                    ? AppColors.processingUltraSurface
+                                                    : AppColors.processingNonUltraSurface,
+                                                in: RoundedRectangle(cornerRadius: 12)
+                                            )
+                                    } else {
+                                        Text("Ikke tilgjengelig")
+                                            .font(AppTypography.secondaryEmphasis)
+                                            .foregroundColor(AppColors.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 8)
+                                            .background(
+                                                AppColors.processingUnknownSurface,
+                                                in: RoundedRectangle(cornerRadius: 12)
+                                            )
+                                    }
+                                }
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right")
+                                .foregroundColor(AppColors.textSecondary)
+                            }
+                            .foregroundColor(AppColors.ink)
+                            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("productProcessingInfo")
+                        .accessibilityHint("Åpner forklaring, ingredienser og kilde")
+                    }
+                    actions
+                }
+            }
+        }
+        .sheet(isPresented: $showNutriScoreInfo) {
+            ProductNutriScoreSheet(productName: product.name, info: catalog.nutriScoreInfo,
+                                   sourceURL: catalog.processingSourceURL, fetchedAt: product.fetchedAt,
+                                   excludedProteinValue: catalog.excludedProteinValue)
+        }
+        .sheet(isPresented: $showProcessingInfo) {
+            if let info = catalog.processingInfo, let presentation = catalog.processingPresentation {
+                ProductProcessingInfoSheet(productName: product.name, info: info,
+                                           sourceURL: catalog.processingSourceURL,
+                                           presentation: presentation, fetchedAt: product.fetchedAt)
+            }
+        }
+    }
 
+    @ViewBuilder private var nutritionSource: some View {
+        if preferences.showNutritionSource || product.nutritionSource == .openFoodFacts || product.nutritionSource == .kassalapp {
+            let catalog = ProductCatalogPresentation(product: product)
+            if product.nutritionSource == .openFoodFacts, let url = catalog.processingSourceURL {
+                Link(product.nutritionSource.displayName, destination: url)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.actionText)
+                    .frame(minHeight: 44)
+            } else {
+                Text(product.nutritionSource.displayName)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textSecondary)
             }
         }
     }
@@ -657,15 +516,25 @@ private struct ProductLogButton: View {
     let unit: AmountUnit
     let isLogging: Bool
     let onLog: () -> Void
+
+    private var mealTitle: String {
+        switch selectedMealType {
+        case "frokost": "frokosten"
+        case "lunsj": "lunsjen"
+        case "middag": "middagen"
+        case "snacks": "kveldsmaten"
+        default: selectedMealType
+        }
+    }
+
     var body: some View {
         let amount = amountModel.amount ?? 0
         let isEnabled = amountModel.isValid && !isLogging
         PrimaryButton(
-            title: isLogging ? "Lagrer …" : "Legg til \(selectedMealType) · \(PortionDisplay.number(Double(amount))) \(unit.rawValue)",
+            title: isLogging ? "Lagrer …" : "Legg til i \(mealTitle) · \(PortionDisplay.number(Double(amount))) \(unit.rawValue)",
             systemImage: "plus.circle.fill",
             action: onLog
         )
-        .padding()
         .accessibilityIdentifier("product-log-save")
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1.0 : 0.5)

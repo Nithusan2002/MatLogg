@@ -783,15 +783,8 @@ final class MatLoggUITests: XCTestCase {
         edit.tap()
         let editor = app.scrollViews["log-editor-scroll"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        let lunchChoice = app.buttons["Flytt til Lunsj"]
         let saveChanges = app.buttons["Lagre endringer"]
-        for _ in 0..<5 {
-            if lunchChoice.isHittable && lunchChoice.frame.maxY < saveChanges.frame.minY { break }
-            editor.swipeUp()
-        }
-        XCTAssertTrue(lunchChoice.isHittable)
-        lunchChoice.tap()
-        XCTAssertTrue(lunchChoice.isSelected)
+        selectFoodCardMeal("Lunsj", in: app)
         XCTAssertTrue(saveChanges.isEnabled)
         saveChanges.tap()
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: editor)
@@ -824,20 +817,10 @@ final class MatLoggUITests: XCTestCase {
         row.tap()
         let editor = app.scrollViews["log-editor-scroll"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        let lunchChoice = app.buttons["Flytt til Lunsj"]
-        let breakfastChoice = app.buttons["Flytt til Frokost"]
         let saveChanges = app.buttons["Lagre endringer"]
-        for _ in 0..<5 {
-            if lunchChoice.isHittable && lunchChoice.frame.maxY < saveChanges.frame.minY { break }
-            editor.swipeUp()
-        }
-        // Always change the meal, including when this synthetic row was moved
-        // by an earlier run against the same demo database.
-        let moveToBreakfast = lunchChoice.isSelected
-        let destination = moveToBreakfast ? breakfastChoice : lunchChoice
-        XCTAssertTrue(destination.isHittable)
-        destination.tap()
-        XCTAssertTrue(destination.isSelected)
+        let picker = revealFoodCardMealPicker(in: app)
+        let destination = (picker.value as? String) == "Lunsj" ? "Frokost" : "Lunsj"
+        selectFoodCardMeal(destination, in: app)
         XCTAssertTrue(saveChanges.isEnabled)
         saveChanges.tap()
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: editor)
@@ -851,8 +834,31 @@ final class MatLoggUITests: XCTestCase {
         revealDiaryElement(restoredRow, in: app)
         XCTAssertTrue(restoredRow.waitForExistence(timeout: 8), "Den redigerte matloggen skal overleve omstart med samme ID og dato.")
         restoredRow.tap()
-        XCTAssertTrue(app.buttons["Flytt til Frokost"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons[moveToBreakfast ? "Flytt til Frokost" : "Flytt til Lunsj"].isSelected, "Valgt måltid skal være lagret etter omstart.")
+        XCTAssertEqual(revealFoodCardMealPicker(in: app).value as? String, destination,
+                       "Valgt måltid skal være lagret etter omstart.")
+    }
+
+    @MainActor
+    private func revealFoodCardMealPicker(in app: XCUIApplication) -> XCUIElement {
+        let picker = app.buttons["food-card-meal-picker"]
+        let editor = app.scrollViews["log-editor-scroll"]
+        let save = app.buttons["Lagre endringer"]
+        for _ in 0..<5 {
+            if picker.isHittable && picker.frame.maxY < save.frame.minY { break }
+            editor.swipeUp()
+        }
+        XCTAssertTrue(picker.isHittable)
+        return picker
+    }
+
+    @MainActor
+    private func selectFoodCardMeal(_ title: String, in app: XCUIApplication) {
+        let picker = revealFoodCardMealPicker(in: app)
+        picker.tap()
+        let choice = app.buttons[title].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.tap()
+        XCTAssertEqual(picker.value as? String, title)
     }
 
     @MainActor
@@ -1321,13 +1327,7 @@ final class MatLoggUITests: XCTestCase {
             add(retry)
         }
         XCTAssertTrue(openedOnFirstTap, "Første trykk skal åpne redigering; andretrykk er bare diagnostikk.")
-        let lunchChoice = app.buttons["Flytt til Lunsj"]
-        for _ in 0..<5 {
-            if lunchChoice.isHittable && lunchChoice.frame.maxY < app.buttons["Lagre endringer"].frame.minY { break }
-            editor.swipeUp()
-        }
-        XCTAssertTrue(lunchChoice.isHittable)
-        lunchChoice.tap()
+        selectFoodCardMeal("Lunsj", in: app)
         XCTAssertTrue(app.buttons["Lagre endringer"].isEnabled, "Måltidsvalget skal aktivere lagring.")
         app.buttons["Lagre endringer"].tap()
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: editor)
@@ -1376,7 +1376,7 @@ final class MatLoggUITests: XCTestCase {
 
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: favorite)
         waitForExpectations(timeout: 5)
-        XCTAssertGreaterThan(favorite.frame.midX, app.staticTexts["Rediger logging"].frame.midX)
+        XCTAssertGreaterThan(favorite.frame.midX, app.staticTexts["Endre loggføring"].frame.midX)
         if favorite.label == removeLabel {
             favorite.tap()
         }

@@ -206,6 +206,7 @@ private struct LoggContent: View {
             imageURL: screen.imageURLs[log.productId],
             imageData: screen.imageData[log.productId],
             catalogImage: screen.catalogImages[log.productId],
+            catalogProduct: logViewModel.mealCatalogProducts[log.productId],
             foodGroup: screen.foodGroups[log.productId] ?? .other,
             favorites: screen.names[log.productId] == nil ? nil : productViewModel.favoriteRepository,
             onSave: { request in
@@ -520,6 +521,7 @@ struct EditLogView: View {
     let imageURL: URL?
     let imageData: Data?
     let catalogImage: CatalogProductImageRequest?
+    let catalogProduct: Product?
     let foodGroup: FoodGroup
     let onSave: LogEditOperation
     private let showsFavorite: Bool
@@ -527,7 +529,8 @@ struct EditLogView: View {
     @StateObject private var model: EditLogViewModel
 
     init(log: FoodLog, productName: String, brand: String? = nil, imageURL: URL? = nil, imageData: Data? = nil,
-         catalogImage: CatalogProductImageRequest? = nil, foodGroup: FoodGroup = .other,
+         catalogImage: CatalogProductImageRequest? = nil, catalogProduct: Product? = nil,
+         foodGroup: FoodGroup = .other,
          favorites: (any ProductFavoriteRepository)?, onSave: @escaping LogEditOperation) {
         self.log = log
         self.productName = productName
@@ -535,6 +538,7 @@ struct EditLogView: View {
         self.imageURL = imageURL
         self.imageData = imageData
         self.catalogImage = catalogImage
+        self.catalogProduct = catalogProduct
         self.foodGroup = foodGroup
         self.onSave = onSave
         showsFavorite = favorites != nil
@@ -543,93 +547,48 @@ struct EditLogView: View {
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                MatLoggSheetHeader(title: "Rediger logging", isCloseDisabled: model.isSaving) { dismiss() }
+            FoodLoggingCard(mode: .edit, amount: model.amount, meal: $model.mealType, dateLabel: nil,
+                            isSaving: model.isSaving, nutrition: { _ in model.nutrition }) {
+                MatLoggSheetHeader(title: "Endre loggføring", isCloseDisabled: model.isSaving) { dismiss() }
                     .overlay(alignment: .trailing) {
                         if showsFavorite, authViewModel.currentUser?.id == log.userId {
                             favoriteButton
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-
+            } identity: {
                 if let error = model.favoriteError {
                     ErrorMessageView(error)
-                        .font(AppTypography.caption)
-                        .padding(.horizontal, 16)
                     Button("Prøv igjen") {
                         Task { await model.loadFavorite(owner: authViewModel.currentUser?.id) }
                     }
                     .frame(minHeight: 44)
                 }
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack(alignment: .top, spacing: 12) {
-                            ProductThumbnailView(url: imageURL, localData: imageData, foodGroup: foodGroup,
-                                                 imagePadding: 2, catalogRequest: catalogImage)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(productName)
-                                    .font(AppTypography.bodyEmphasis)
-                                    .foregroundStyle(AppColors.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if let brand, !brand.isEmpty {
-                                    Text(brand)
-                                        .font(AppTypography.secondary)
-                                        .foregroundStyle(AppColors.textSecondary)
-                                }
-                                Text("Logget \(log.loggedDate.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(AppTypography.secondary)
-                                    .foregroundStyle(AppColors.textSecondary)
-                            }
-                        }
-                        CardContainer {
-                            VStack(alignment: .leading, spacing: 16) {
-                                PortionAmountInput(model: model.amount)
-                                    .disabled(model.isSaving)
-
-                                nutritionSummary
-
-                                Divider().overlay(AppColors.separator)
-
-                                Text("Måltid")
-                                    .font(AppTypography.bodyEmphasis)
-                                    .foregroundStyle(AppColors.ink)
-
-                                mealButtons
-                            }
-                        }
-
-                    }
-                    .padding(16)
+                FoodLoggingIdentity(mode: .edit, name: productName, brand: brand,
+                                    loggedOn: "Logget \(log.loggedDate.formatted(date: .abbreviated, time: .omitted)) · \(log.loggedTime.formatted(date: .omitted, time: .shortened))") {
+                    ProductThumbnailView(url: imageURL, localData: imageData, foodGroup: foodGroup,
+                                         size: 62, imagePadding: 2, catalogRequest: catalogImage)
                 }
-                .accessibilityIdentifier("log-editor-scroll")
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 8) {
-                    if let error = model.error {
-                        ErrorMessageView(error).font(AppTypography.caption)
-                    }
-                    PrimaryButton(title: model.isSaving ? "Lagrer …" : "Lagre endringer") {
-                        Task { if await model.save(onSave) { dismiss() } }
-                    }
-                    .disabled(!model.canSave)
+            } details: {
+                if let catalogProduct {
+                    FoodCardProductInformation(product: catalogProduct) { EmptyView() }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(AppColors.background)
+            } footer: {
+                if let error = model.error {
+                    ErrorMessageView(error).font(AppTypography.caption)
+                }
+                PrimaryButton(title: model.isSaving ? "Lagrer …" : "Lagre endringer") {
+                    Task { if await model.save(onSave) { dismiss() } }
+                }
+                .disabled(!model.canSave)
             }
-            .background(AppColors.background.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Ferdig") { hideKeyboard() }
-                        .foregroundColor(AppColors.actionText)
+                        .foregroundStyle(AppColors.actionText)
                 }
             }
-
         }
         .task(id: authViewModel.currentUser?.id) {
             await model.loadFavorite(owner: authViewModel.currentUser?.id)
@@ -663,52 +622,6 @@ struct EditLogView: View {
         .disabled(model.isFavorite == nil || model.favoriteError != nil || model.isChangingFavorite || model.isSaving)
         .accessibilityLabel(isFavorite ? "Fjern fra favoritter" : "Legg til favoritt")
         .accessibilityIdentifier("log-editor-favorite")
-    }
-
-    @ViewBuilder private var nutritionSummary: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Næring for valgt mengde")
-                .font(AppTypography.secondary)
-                .foregroundStyle(AppColors.textSecondary)
-            if let nutrition = model.nutrition {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 240 : 130))], spacing: 8) {
-                    SummaryPill(label: "Energi", value: "\(NutritionDisplay.wholeCalories(nutrition.calories)) kcal", tintColor: AppColors.energyTint)
-                    SummaryPill(label: "Proteiner", value: "\(nutrition.protein.formatted(.number.precision(.fractionLength(1)))) g", tintColor: AppColors.macroProteinTint)
-                    SummaryPill(label: "Karbohydrater", value: "\(nutrition.carbs.formatted(.number.precision(.fractionLength(1)))) g", tintColor: AppColors.macroCarbTint)
-                    SummaryPill(label: "Fett", value: "\(nutrition.fat.formatted(.number.precision(.fractionLength(1)))) g", tintColor: AppColors.macroFatTint)
-                }
-                Text("Beregnet fra næringsverdiene i loggingen.")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.textSecondary)
-            } else {
-                Text("Næring kan ikke beregnes. Kontroller mengden og loggingens næringsgrunnlag.")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.textSecondary)
-            }
-        }
-    }
-
-    @ViewBuilder private var mealButtons: some View {
-        LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2),
-            spacing: 8
-        ) {
-            ForEach(MealPresentation.all) { option in
-                mealButton(option)
-            }
-        }
-    }
-
-    private func mealButton(_ option: MealPresentation) -> some View {
-        MealChip(
-            title: option.title,
-            isSelected: model.mealType == option.key,
-            fillsWidth: true,
-            action: { model.mealType = option.key }
-        )
-        .frame(maxWidth: .infinity)
-        .disabled(model.isSaving)
-        .accessibilityLabel("Flytt til \(option.title)")
     }
 
 }

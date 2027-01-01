@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PortionAmountInput: View {
     @ObservedObject var model: AmountSelectionViewModel
+    var showsOnlyConvertedTotal = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsServingSource = false
     @ScaledMetric(relativeTo: .body) private var amountControlWidth: CGFloat = 120
@@ -73,9 +74,9 @@ struct PortionAmountInput: View {
             } else {
                 amountField
             }
-            if model.selectedServing != nil, let summary = model.amountSummary {
+            if model.selectedServing != nil, let summary = model.amountSummary, let amount = model.amount {
                 HStack {
-                    Text(summary)
+                    Text(showsOnlyConvertedTotal ? "Tilsvarer \(PortionDisplay.number(amount)) \(model.unit.rawValue)" : summary)
                         .font(AppTypography.bodyEmphasis)
                         .foregroundStyle(AppColors.ink)
                         .fixedSize(horizontal: false, vertical: true)

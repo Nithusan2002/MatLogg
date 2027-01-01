@@ -106,35 +106,6 @@ final class ProductDetailViewModel: ObservableObject {
         }
     }
 
-    var nutriScoreInfo: ProductNutriScoreInfo? {
-        product.source == "openfoodfacts" ? product.nutriScoreInfo : nil
-    }
-
-    var excludedProteinValue: String? {
-        guard let calculation = nutriScoreInfo?.calculation,
-              calculation.proteinExclusionReason != nil,
-              calculation.preparation == ((product.nutritionPreparation ?? .asSold) == .prepared ? "prepared" : "as_sold"),
-              let basis = calculation.nutritionBasis,
-              product.nutritionBasis == basis,
-              product.proteinGPer100g.isFinite, product.proteinGPer100g >= 0 else { return nil }
-        return "\(product.proteinGPer100g.formatted(.number.locale(Locale(identifier: "nb_NO")).precision(.fractionLength(0...2)))) g"
-    }
-
-    var processingInfo: ProductProcessingInfo? {
-        guard product.source == "openfoodfacts" else { return nil }
-        return product.processingInfo ?? ProductProcessingInfo(novaGroup: nil, markers: [:], ingredients: nil)
-    }
-
-    var processingPresentation: ProductProcessingPresentation? {
-        processingInfo.map(ProductProcessingPresentation.init)
-    }
-
-    var processingSourceURL: URL? {
-        guard let code = product.barcodeEan, !code.isEmpty,
-              code.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
-        return URL(string: "https://world.openfoodfacts.org/product/\(code)")
-    }
-
     var canRefresh: Bool { product.canRefreshCatalogData }
 
     func nutrition(for amount: Double?) -> NutritionBreakdown {
@@ -178,6 +149,39 @@ final class ProductDetailViewModel: ObservableObject {
         } catch {
             if manually { refreshMessage = BarcodeLookupFailure.classify(error).message }
         }
+    }
+}
+
+nonisolated struct ProductCatalogPresentation {
+    let product: Product
+
+    var nutriScoreInfo: ProductNutriScoreInfo? {
+        product.source == "openfoodfacts" ? product.nutriScoreInfo : nil
+    }
+
+    var excludedProteinValue: String? {
+        guard let calculation = nutriScoreInfo?.calculation,
+              calculation.proteinExclusionReason != nil,
+              calculation.preparation == ((product.nutritionPreparation ?? .asSold) == .prepared ? "prepared" : "as_sold"),
+              let basis = calculation.nutritionBasis,
+              product.nutritionBasis == basis,
+              product.proteinGPer100g.isFinite, product.proteinGPer100g >= 0 else { return nil }
+        return "\(product.proteinGPer100g.formatted(.number.locale(Locale(identifier: "nb_NO")).precision(.fractionLength(0...2)))) g"
+    }
+
+    var processingInfo: ProductProcessingInfo? {
+        guard product.source == "openfoodfacts" else { return nil }
+        return product.processingInfo ?? ProductProcessingInfo(novaGroup: nil, markers: [:], ingredients: nil)
+    }
+
+    var processingPresentation: ProductProcessingPresentation? {
+        processingInfo.map(ProductProcessingPresentation.init)
+    }
+
+    var processingSourceURL: URL? {
+        guard let code = product.barcodeEan, !code.isEmpty,
+              code.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        return URL(string: "https://world.openfoodfacts.org/product/\(code)")
     }
 }
 

@@ -577,6 +577,7 @@ private struct HomeTabContent: View {
             imageURL: overviewModel.products[log.productId]?.displayImageURL.flatMap(URL.init(string:)),
             imageData: overviewModel.products[log.productId]?.localImageData,
             catalogImage: overviewModel.products[log.productId].flatMap(CatalogProductImageRequest.init(product:)),
+            catalogProduct: overviewModel.products[log.productId],
             foodGroup: overviewModel.products[log.productId]?.foodGroup ?? .other,
             favorites: overviewModel.products[log.productId] == nil ? nil : productViewModel.favoriteRepository,
             onSave: { request in

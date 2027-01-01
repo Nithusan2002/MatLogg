@@ -3,6 +3,7 @@ import SwiftUI
 struct MatLoggSheetHeader: View {
     let title: String
     var isCloseDisabled = false
+    var closeIdentifier = "sheet-close"
     let onClose: () -> Void
 
     var body: some View {
@@ -17,6 +18,7 @@ struct MatLoggSheetHeader: View {
             .buttonStyle(.plain)
             .disabled(isCloseDisabled)
             .accessibilityLabel("Avbryt")
+            .accessibilityIdentifier(closeIdentifier)
 
             Text(title)
                 .font(AppTypography.sectionTitle)

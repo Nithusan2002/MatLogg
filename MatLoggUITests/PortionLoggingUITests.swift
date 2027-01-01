@@ -16,10 +16,14 @@ final class PortionLoggingUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 8))
         search.tap()
         search.typeText("Porsjonstestbrød")
-        if app.buttons["Search"].exists { app.buttons["Search"].tap() }
+        let hideKeyboard = app.buttons["food-search-hide-keyboard"]
+        if hideKeyboard.exists { hideKeyboard.tap() }
         let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'food-search-' AND label CONTAINS[c] 'Porsjonstestbrød'")).firstMatch
         reveal(result, in: app)
         result.tap()
+        let productInfo = app.buttons["food-card-product-information"]
+        reveal(productInfo, in: app)
+        productInfo.tap()
         let processing = app.buttons["productProcessingInfo"]
         reveal(processing, in: app)
         let total = app.staticTexts["portion-total"]

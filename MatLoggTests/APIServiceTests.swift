@@ -38,8 +38,8 @@ struct APIServiceTests {
                     proteinGPer100g: 1.7, carbsGPer100g: 21, fatGPer100g: 0,
                     nutritionBasis: productBasis,
                     nutriScoreInfo: ProductNutriScoreInfo(grade: "C", version: "2023", calculation: calculation))
-                let model = ProductDetailViewModel(product: product, repository: ProteinNoIORepository())
-                #expect(model.excludedProteinValue == (productBasis == .per100g && preparation == "as_sold" ? "1,7 g" : nil))
+                let presentation = ProductCatalogPresentation(product: product)
+                #expect(presentation.excludedProteinValue == (productBasis == .per100g && preparation == "as_sold" ? "1,7 g" : nil))
             }
         }
     }
@@ -493,11 +493,4 @@ private final class HTTPClientStub: HTTPClientProtocol {
         let (response, data) = try handler(request, timeout)
         return HTTPClientResponse(data: data, response: response)
     }
-}
-
-@MainActor
-private struct ProteinNoIORepository: BarcodeLookupRepository {
-    func cached(barcode: String, owner: UUID?) -> Product? { nil }
-    func fetch(barcode: String) async throws -> Product { throw BarcodeLookupFailure.unavailable }
-    func refresh(_ product: Product, manually: Bool) async throws -> Product? { nil }
 }
