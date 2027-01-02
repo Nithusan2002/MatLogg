@@ -1,4 +1,4 @@
-# MatLogg på Supabase
+# Spor Mat på Supabase
 
 Denne mappen er teknisk sannhetskilde for den nye serverplattformen. SQL-skjema,
 RLS, RPC-er og funksjoner skal endres med versjonerte migrasjoner og kode her;
@@ -25,6 +25,21 @@ Lag `Config/Supabase-Debug.xcconfig.local` med lokal eller staging URL og
 publishable key. Release bruker tilsvarende ignorerte
 `Config/Supabase-Release.xcconfig.local`. Secret/service-role key skal aldri
 ligge i Xcode-konfigurasjon eller appen.
+
+### Lokal kontroll av synkbryteren
+
+Sjekk den lokale synkbryteren med en tom batch. Sett
+`LOCAL_SUPABASE_KEY` til den offentlige klientnøkkelen og
+`LOCAL_ACCESS_TOKEN` til et gyldig access token for en lokal testbruker.
+Med standard lokal konfigurasjon svarer funksjonen `503 SYNC_DISABLED`.
+
+```bash
+curl -i http://127.0.0.1:55321/functions/v1/sync-events \
+  -H "apikey: ${LOCAL_SUPABASE_KEY:?Sett lokal klientnøkkel}" \
+  -H "Authorization: Bearer ${LOCAL_ACCESS_TOKEN:?Sett token for lokal testbruker}" \
+  -H 'Content-Type: application/json' \
+  --data '{"deviceId":"10000000-0000-4000-8000-000000000001","clientTime":"2026-01-01T12:00:00Z","events":[]}'
+```
 
 ## Staging og produksjon
 

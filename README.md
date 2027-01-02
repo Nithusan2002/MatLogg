@@ -9,10 +9,11 @@ oppfølging av egne mål. Matlogger, mål og profildata lagres på enheten i SQL
 Du kan bruke appen uten konto og loggføre med lokale varer uten nett.
 Skybackup og synk mellom enheter er foreløpig utilgjengelig.
 
-`MatLogg` er fortsatt navnet på GitHub-repoet, Xcode-prosjektet og appens scheme.
 Denne README-en beskriver `main`.
 
 [Nettside og bildedemo](https://spormat.no/) · [TestFlight-beta](https://testflight.apple.com/join/zyjV4nHm) · [Personvern](https://spormat.no/personvern.html)
+
+<img src="matlogg-web/public/landing/diary-hero-mobile.jpg" alt="Hjem i Spor Mat med dagens kalorier, vann og måltider" width="250">
 
 ## Innhold
 
@@ -45,6 +46,8 @@ Med tillatelse til å arbeide med kildekoden trenger du en Mac med Xcode og
 en installert iOS-simulator. CI bruker Xcode 26.2. Appens minste
 støttede iOS-versjon er 17.0.
 
+GitHub-repoet, Xcode-prosjektet og schemet bruker det tekniske navnet `MatLogg`.
+
 ```bash
 git clone --branch main https://github.com/Nithusan2002/MatLogg.git
 cd MatLogg
@@ -54,6 +57,16 @@ open MatLogg.xcodeproj
 Velg scheme **MatLogg** og en iPhone-simulator i Xcode, og trykk **⌘R**.
 For å kjøre på en fysisk iPhone må du konfigurere kodesignering i Xcode.
 Lokal matlogging fungerer uten konto, API-nøkkel eller Supabase.
+
+Bygg for simulator fra terminalen i repo-roten.
+
+```bash
+xcodebuild build \
+  -project MatLogg.xcodeproj \
+  -scheme MatLogg \
+  -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO
+```
 
 ### Lokal Supabase
 
@@ -90,27 +103,6 @@ og miljøkonfigurasjon.
 I et Debug-bygg kan du slå på **Demomodus** under **Profil** for å prøve
 logging med en egen demoprofil og et medfølgende produktutvalg.
 
-### Bygg fra terminalen
-
-```bash
-xcodebuild build \
-  -project MatLogg.xcodeproj \
-  -scheme MatLogg \
-  -destination 'generic/platform=iOS Simulator' \
-  CODE_SIGNING_ALLOWED=NO
-```
-
-### Forhåndsvis landingssiden
-
-Fra repo-roten, med Node.js 22.12 eller nyere. Åpne den lokale adressen Vite
-skriver ut.
-
-```bash
-cd matlogg-web
-npm ci
-npm run dev
-```
-
 ## API
 
 Supabase er serverplattformen for valgfri konto og de implementerte
@@ -123,18 +115,8 @@ og har backend-synk deaktivert. Innlogging endrer ikke opplastingspolicyen.
 | `DELETE` eller `POST /functions/v1/delete-account` | Supabase access token | Ber om sletting av den innloggede kontoen. |
 | `POST /functions/v1/purge-accounts` | Intern cron-hemmelighet | Prøver utestående kontoslettinger på nytt. |
 
-Sjekk den lokale synkbryteren med en tom batch. Sett
-`LOCAL_SUPABASE_KEY` til den offentlige klientnøkkelen og
-`LOCAL_ACCESS_TOKEN` til et gyldig access token for en lokal testbruker.
-Med standard lokal konfigurasjon svarer funksjonen `503 SYNC_DISABLED`.
-
-```bash
-curl -i http://127.0.0.1:55321/functions/v1/sync-events \
-  -H "apikey: ${LOCAL_SUPABASE_KEY:?Sett lokal klientnøkkel}" \
-  -H "Authorization: Bearer ${LOCAL_ACCESS_TOKEN:?Sett token for lokal testbruker}" \
-  -H 'Content-Type: application/json' \
-  --data '{"deviceId":"10000000-0000-4000-8000-000000000001","clientTime":"2026-01-01T12:00:00Z","events":[]}'
-```
+Se [lokal kontroll av synkbryteren](supabase/README.md#lokal-kontroll-av-synkbryteren)
+for et eksempel på kall til `sync-events`.
 
 Se [synkkontrakt v1](docs/sync-contract-v1.md) for payload, idempotens og
 retry. Se [katalogflyten på `main`](docs/specs/06-api-endpoints.md#gjeldende-katalogflyt-på-main)
@@ -161,6 +143,9 @@ Dekningsrapportene fra Supabase CI #233 ligger under **Artifacts** i hvert sitt 
 - [iOS-dekning (`ios-unit-test-coverage`), forsøk 3](https://github.com/Nithusan2002/MatLogg/actions/runs/51002907020/attempts/3#artifacts)
 - [Edge Functions-dekning (`edge-function-coverage`), forsøk 1](https://github.com/Nithusan2002/MatLogg/actions/runs/51002907020/attempts/1#artifacts)
 
+For nyere rapporter, åpne en kjøring under [Supabase CI på `main`](https://github.com/Nithusan2002/MatLogg/actions/workflows/supabase-ci.yml?query=branch%3Amain)
+og se under **Artifacts**.
+
 For lokale målinger, databasetester og valg av testnivå, se
 [testveiledningen](docs/testing.md).
 
@@ -172,7 +157,7 @@ For lokale målinger, databasetester og valg av testnivå, se
 | [`MatLoggTests/`](MatLoggTests/) og [`MatLoggUITests/`](MatLoggUITests/) | Enhets-, integrasjons- og UI-tester |
 | [`supabase/`](supabase/) | Edge Functions, SQL-migrasjoner og tilgangsregler |
 | [`backend/`](backend/) | Legacy-backend med NestJS og Prisma |
-| [`matlogg-web/`](matlogg-web/) | Landingsside og bildedemo |
+| [`matlogg-web/`](matlogg-web/) | Landingsside, bildedemo og [lokal forhåndsvisning](matlogg-web/README.md) |
 | [`matlogg-legal/`](matlogg-legal/) | Personvern og juridiske tekster |
 | [`docs/`](docs/README.md) | Produktspesifikasjoner og teknisk dokumentasjon |
 
